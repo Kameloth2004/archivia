@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from .inventory import EXTENSIONS
+from .media_preferences import autoplay_enabled
 
 
 VIDEO_EXTENSIONS = frozenset(EXTENSIONS["video"])
@@ -290,6 +291,10 @@ class LocalVideoPlayer(QWidget):
         kind = "Áudio" if self._is_audio else "Vídeo"
         self.status_label.setText(f"{kind} pronto. Clique em Reproduzir.")
         self.player.setSource(QUrl.fromLocalFile(str(path)))
+        # Preferência global, aplicada somente no player aberto pelo usuário.
+        # A geração de miniaturas utiliza serviço independente e não a consulta.
+        if autoplay_enabled():
+            self.player.play()
 
     def release(self) -> None:
         """Para a reprodução e solta o handle do arquivo ao navegar/fechar."""
