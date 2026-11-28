@@ -82,6 +82,19 @@ class AudioThumbnailV2Tests(unittest.TestCase):
         self.assertEqual(_embedded_pictures(flac)[0][1], cover)
         self.assertEqual(_embedded_pictures(mp4)[0][1], cover)
 
+    def test_read_mp3_embedded_front_cover_when_mutagen_available(self):
+        try:
+            import mutagen
+        except ImportError:
+            self.skipTest("Mutagen opcional não instalado")
+        cover = self.png_bytes()
+        fake_tag = SimpleNamespace(FrameID="APIC", type=3, data=cover)
+        media = SimpleNamespace(tags={"APIC:cover": fake_tag}, pictures=[])
+        with patch("mutagen.File", return_value=media):
+            image = read_audio_artwork(self.audio, max_side=32)
+        self.assertFalse(image.isNull())
+        self.assertLessEqual(max(image.width(), image.height()), 32)
+
     def test_missing_artwork_uses_music_symbol(self):
         with patch("archivia.audio_thumbnails.read_audio_artwork",
                    return_value=QImage()):
