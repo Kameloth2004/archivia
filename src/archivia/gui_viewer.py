@@ -28,7 +28,7 @@ from .metadata import read_file_metadata
 from .metadata.reader import format_metadata_report
 from .gui_metadata_raw import RawMetadataDialog
 from .image_decode import decode_preview
-from .gui_video import LocalVideoPlayer, VIDEO_EXTENSIONS
+from .gui_video import LocalVideoPlayer, MEDIA_EXTENSIONS, AUDIO_EXTENSIONS
 
 
 IMAGE_EXTENSIONS = frozenset({
@@ -459,17 +459,19 @@ class FilePreviewDialog(QDialog):
         )
 
     def _start_preview_if_image(self) -> None:
-        if self.file.suffix.lower() in VIDEO_EXTENSIONS:
+        if self.file.suffix.lower() in MEDIA_EXTENSIONS:
             try:
                 verified_file(self.root, self.file, self.expected)
                 self.video_player.open_local(self.file)
                 self.display.setCurrentWidget(self.video_player)
+                is_audio = self.file.suffix.lower() in AUDIO_EXTENSIONS
                 self.hint_label.setText(
-                    "Reprodução manual: Play/Pause/Parar, avanço e retrocesso de 10s"
-                    "  |  ←/→: arquivo anterior/próximo  |  Esc: fechar"
+                    ("Áudio" if is_audio else "Vídeo") +
+                    ": Play/Pause/Parar, avançar/voltar 10s"
+                    "  |  ←/→: navegar arquivos  |  Esc: fechar"
                 )
             except (OSError, ValueError, RuntimeError) as exc:
-                self.placeholder.setText(f"Vídeo não disponível: {exc}")
+                self.placeholder.setText(f"Mídia não disponível: {exc}")
             return
         if self.file.suffix.lower() not in IMAGE_EXTENSIONS:
             self.placeholder.setText(
