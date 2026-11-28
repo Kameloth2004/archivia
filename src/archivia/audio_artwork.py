@@ -84,7 +84,7 @@ def decode_embedded_artwork(raw: bytes, *, max_side: int = ARTWORK_SIDE) -> QIma
 def read_audio_artwork(path: str | Path, *, max_side: int = ARTWORK_SIDE) -> QImage:
     """Lê tags em modo somente leitura; imagem vazia quando não existe capa."""
     try:
-        from mutagen import File as open_audio
+        from mutagen import File as open_audio, MutagenError
     except ImportError:
         return QImage()
     try:
@@ -95,6 +95,6 @@ def read_audio_artwork(path: str | Path, *, max_side: int = ARTWORK_SIDE) -> QIm
             image = decode_embedded_artwork(raw, max_side=max_side)
             if not image.isNull():
                 return image
-    except (OSError, ValueError, TypeError, RuntimeError):
+    except (OSError, ValueError, TypeError, RuntimeError, MutagenError):
         pass
     return QImage()
