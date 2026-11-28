@@ -18,7 +18,8 @@ from .metadata.reader import format_metadata_report
 from .gui_metadata_raw import RawMetadataDialog
 from .gui_viewer import FilePreviewDialog
 from .video_thumbnails import VideoThumbnailService
-from .gui_video import VIDEO_EXTENSIONS
+from .gui_video import VIDEO_EXTENSIONS, AUDIO_EXTENSIONS
+from .audio_thumbnails import generate_audio_thumbnail
 from .image_decode import decode_preview
 
 from PySide6.QtWidgets import (
@@ -102,6 +103,47 @@ class _ThumbnailTask(QRunnable):
                 )
         except (OSError, RuntimeError, ValueError):
             # Falhas de decodificação mantêm o ícone normal do arquivo.
+            return
+
+
+class _AudioThumbnailTask(QRunnable):
+    """Extrai capa de áudio fora da thread principal; retorna ícone caso ausente."""
+
+    def __init__(
+        self, root: Path, path: str, size: int, modified_ns: int,
+        generation: int, events: _ThumbnailEvents,
+    ) -> None:
+        super().__init__()
+        self.root, self.path = root, path
+        self.size, self.modified_ns = size, modified_ns
+        self.generation, self.events = generation, events
+
+    def run(self) -> None:
+        try:
+            source = Path(self.path).absolute()
+            root = self.root.absolute()
+            parts = source.relative_to(root).parts
+            if not parts or root.is_symlink() or _junction(root):
+                return
+            current = root
+            for part in parts:
+                current = current / part
+                if current.is_symlink() or _junction(current):
+                    return
+            before = source.stat(follow_symlinks=False)
+            if (not source.is_file()
+                    or (before.st_size, before.st_mtime_ns)
+                    != (self.size, self.modified_ns)):
+                return
+            image = generate_audio_thumbnail(self.path, _THUMB_SIZE.width())
+            after = source.stat(follow_symlinks=False)
+            if (after.st_size, after.st_mtime_ns) != (self.size, self.modified_ns):
+                return
+            if not image.isNull():
+                self.events.ready.emit(
+                    self.path, self.size, self.modified_ns, self.generation, image,
+                )
+        except (OSError, RuntimeError, ValueError):
             return
 
 
@@ -479,10 +521,11 @@ class ExplorerPanel(QWidget):
             path = Path(path_text)
             suffix = path.suffix.lower()
             is_video = suffix in VIDEO_EXTENSIONS
-            if suffix not in _IMAGE_EXTENSIONS and not is_video:
+            is_audio = suffix in AUDIO_EXTENSIONS
+            if suffix not in _IMAGE_EXTENSIONS and not is_video and not is_audio:
                 continue
             size, mtime = meta[1], meta[2]
-            if not is_video and size > _MAX_THUMB_BYTES:
+            if not is_video and not is_audio and size > _MAX_THUMB_BYTES:
                 continue
             key = (path_text, size, mtime)
             cached = self._cache.get(key)
@@ -495,6 +538,11 @@ class ExplorerPanel(QWidget):
                 continue
             if is_video:
                 self._video_thumbs.request(path_text, size, mtime, generation)
+            elif is_audio:
+                self._queued.add(queued)
+                self._pool.start(_AudioThumbnailTask(
+                    self._root, path_text, size, mtime, generation, self._events,
+                ))
             else:
                 self._queued.add(queued)
                 self._pool.start(_ThumbnailTask(

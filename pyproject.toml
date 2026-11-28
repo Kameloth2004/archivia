@@ -14,6 +14,7 @@ dependencies = []
 gui = ["PySide6>=6.6,<7"]
 metadata = ["Pillow>=10,<13"]
 images = ["Pillow>=11.3,<13"]
+audio = ["mutagen>=1.47,<2"]
 
 [project.scripts]
 archivia = "archivia.cli:main"
