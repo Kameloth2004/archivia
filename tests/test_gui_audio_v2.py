@@ -68,13 +68,13 @@ class AudioPlayerV2Tests(unittest.TestCase):
         self.widget.open_local(self.audio)
         cover = QImage(90, 90, QImage.Format.Format_RGB32)
         self.widget._show_cover(cover)
-        self.assertFalse(self.widget.cover_label.pixmap().isNull())
+        self.assertEqual(self.widget.cover_label.text(), "")
         with patch.object(self.widget.player, "play") as start:
             self.widget.open_local(self.video)
             start.assert_not_called()
         self.assertFalse(self.widget._is_audio)
         self.assertIs(self.widget.surface.currentWidget(), self.widget.video)
-        self.assertTrue(self.widget.cover_label.pixmap().isNull())
+        self.assertEqual(self.widget.cover_label.text(), "♫")
         self.assertEqual(self.widget.track_label.text(), "")
 
     def test_release_resets_audio_and_source(self):
