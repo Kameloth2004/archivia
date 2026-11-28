@@ -32,6 +32,7 @@ from .gui_theme import ARCHIVIA_STYLESHEET
 from .gui_icons import icon_for
 from .gui_date_field import CalendarDateEdit
 from .gui_sidebar import NavigationSidebar
+from .media_preferences import autoplay_enabled, set_autoplay_enabled
 from .gui_explorer import ExplorerPanel
 from .gui_expanding_report import ExpandingReport
 from .gui_tables import fill_table
@@ -783,6 +784,26 @@ class ArchivIAWindow(QMainWindow):
         date_settings_layout.addWidget(self.date_format_info)
         self.date_format_select.currentIndexChanged.connect(self._change_date_format)
         settings_layout.addWidget(date_settings)
+
+        media_settings = QGroupBox("Preferências de reprodução")
+        media_settings_layout = QVBoxLayout(media_settings)
+        self.media_autoplay_checkbox = QCheckBox(
+            "Reproduzir áudios e vídeos automaticamente ao abrir no visualizador"
+        )
+        self.media_autoplay_checkbox.setObjectName("archiviaAutoplayPreference")
+        self.media_autoplay_checkbox.setToolTip(
+            "Ao abrir áudio ou vídeo na Biblioteca, a reprodução começa sem clicar em Play."
+        )
+        self.media_autoplay_checkbox.setChecked(autoplay_enabled(self._settings))
+        self.media_autoplay_checkbox.toggled.connect(self._change_media_autoplay)
+        media_settings_layout.addWidget(self.media_autoplay_checkbox)
+        info = QLabel(
+            "Desativado por padrão. Não reproduz miniaturas nem arquivos ao navegar "
+            "pela lista; aplica-se apenas ao abrir o visualizador multimídia."
+        )
+        info.setWordWrap(True)
+        media_settings_layout.addWidget(info)
+        settings_layout.addWidget(media_settings)
         settings_layout.addStretch(1)
 
         # A mesma configuração de modelo é utilizada pela tela principal.
@@ -1033,6 +1054,9 @@ class ArchivIAWindow(QMainWindow):
         footer.addWidget(self.version_label)
         root.addLayout(footer)
         self.setCentralWidget(content)
+
+    def _change_media_autoplay(self, enabled: bool) -> None:
+        set_autoplay_enabled(enabled, self._settings)
 
     def _refresh_date_placeholders(self) -> None:
         hint = DATE_FORMATS[self._date_format][1]
