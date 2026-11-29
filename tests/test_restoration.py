@@ -61,3 +61,61 @@ class RestorationTests(unittest.TestCase):
         for kwargs in ({"min_period": 2}, {"max_period": 2}, {"limit": 0}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 analyze_horizontal_bands(image, **kwargs)
+
+
+try:
+    import cv2
+except ImportError:
+    cv2 = None
+
+from archivia.restoration import detect_dust, repair_masked_pixels
+
+
+@unittest.skipIf(np is None or cv2 is None, "Optional restoration dependencies not installed")
+class DustRepairTests(unittest.TestCase):
+    def test_dark_and_bright_candidates(self):
+        image = np.full((64, 64, 3), 120, dtype=np.uint8)
+        image[12, 14] = 0
+        image[40, 42] = 255
+        original = image.copy()
+        mask = detect_dust(image)
+        self.assertEqual(int(mask.sum()), 2)
+        self.assertTrue(mask[12, 14] and mask[40, 42])
+        self.assertFalse(detect_dust(image, polarity="dark")[40, 42])
+        self.assertFalse(detect_dust(image, polarity="bright")[12, 14])
+        np.testing.assert_array_equal(image, original)
+
+    def test_clean_image_and_long_line(self):
+        image = np.full((64, 64), 120, dtype=np.uint8)
+        self.assertFalse(detect_dust(image).any())
+        image[20, 10:50] = 0
+        self.assertFalse(detect_dust(image).any())
+
+    def test_protected_pixels_and_outside_mask(self):
+        image = np.full((64, 64, 3), 120, dtype=np.uint8)
+        image[12, 14] = 0
+        image[40, 42] = 255
+        original = image.copy()
+        protected = np.zeros((64, 64), dtype=bool)
+        protected[40, 42] = True
+        mask = detect_dust(image)
+        allowed = mask & ~protected
+        self.assertFalse(detect_dust(image, protected_mask=protected)[40, 42])
+        for method in ("telea", "ns"):
+            result = repair_masked_pixels(image, mask, protected_mask=protected, method=method)
+            np.testing.assert_array_equal(result[~allowed], image[~allowed])
+            self.assertLess(np.max(abs(result[12, 14].astype(int) - 120)), 10)
+        np.testing.assert_array_equal(image, original)
+
+    def test_empty_and_invalid_masks(self):
+        image = np.full((64, 64), 120, dtype=np.uint8)
+        mask = np.zeros(image.shape, dtype=bool)
+        result = repair_masked_pixels(image, mask)
+        np.testing.assert_array_equal(result, image)
+        self.assertFalse(np.shares_memory(result, image))
+        with self.assertRaises(ValueError):
+            repair_masked_pixels(image, ~mask)
+        with self.assertRaises(ValueError):
+            repair_masked_pixels(image, mask.astype(np.uint8))
+        with self.assertRaises(ValueError):
+            detect_dust(image, threshold=0)
