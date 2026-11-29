@@ -190,3 +190,55 @@ def repair_masked_pixels(image, mask, *, radius: float = 3.0,
     repaired = cv2.inpaint(image, effective.astype(np.uint8) * 255, radius, flag)
     result[effective] = repaired[effective]
     return result
+
+
+def detect_scratches(image, *, threshold: int = 35, min_length: int = 12,
+                     max_width: int = 3, polarity: str = "both",
+                     protected_mask=None):
+    """Suggest elongated contrast outliers; never repair or infer facial damage.
+
+    Length and width are approximate rotated pixel extents. Disconnected
+    segments are assessed independently, never joined across intact pixels.
+    """
+    import cv2
+    import numpy as np
+
+    _validate_repair_image(image)
+    if type(threshold) is not int or not 1 <= threshold <= 255:
+        raise ValueError("Threshold must be an integer from 1 to 255")
+    if type(max_width) is not int or not 1 <= max_width <= 7:
+        raise ValueError("Max width must be an integer from 1 to 7")
+    if type(min_length) is not int or not 4 * max_width <= min_length <= 10000:
+        raise ValueError("Min length must be at least four times max width")
+    if polarity not in ("both", "dark", "bright"):
+        raise ValueError("Invalid polarity")
+    if protected_mask is not None:
+        if (not isinstance(protected_mask, np.ndarray)
+                or protected_mask.dtype != np.bool_
+                or protected_mask.shape != image.shape[:2]):
+            raise ValueError("Expected boolean protected mask matching image")
+    gray = image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (2 * max_width + 3,) * 2)
+    result = np.zeros(gray.shape, dtype=bool)
+    operations = {"bright": cv2.MORPH_TOPHAT, "dark": cv2.MORPH_BLACKHAT}
+    for kind in (("bright", "dark") if polarity == "both" else (polarity,)):
+        response = cv2.morphologyEx(gray, operations[kind], kernel)
+        binary = (response >= threshold).astype(np.uint8)
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
+        keep = np.zeros(count, dtype=bool)
+        for index in range(1, count):
+            x, y, w, h, area = map(int, stats[index])
+            if area < min_length // 2 or max(w, h) < min_length / 2:
+                continue
+            if min(x, y) == 0 or x + w == gray.shape[1] or y + h == gray.shape[0]:
+                continue
+            yy, xx = np.nonzero(labels[y:y+h, x:x+w] == index)
+            points = np.column_stack((xx, yy)).astype(np.float32)
+            _, sides, _ = cv2.minAreaRect(points)
+            length, width = max(sides) + 1, min(sides) + 1
+            if length >= min_length and width <= max_width + 0.5 and length / width >= 4:
+                keep[index] = True
+        result |= keep[labels]
+    if protected_mask is not None:
+        result &= ~protected_mask
+    return result
