@@ -1,0 +1,44 @@
+# ArchivIA — Restauração fotográfica local
+
+## Decisão de produto (29/11/2026)
+
+Por solicitação explícita do usuário, acrescentar um módulo opcional e reutilizável de preservação fotográfica. Esta é uma extensão delimitada de SCOPE.md, não uma autorização para transformar o ArchivIA em editor genérico. O inventário, catálogo, organização e agente continuam independentes.
+
+## Contrato
+
+- Processamento local, sem rede, telemetria ou downloads durante execução.
+- Preservar geometria, expressão, idade aparente e textura original; não embelezar nem inventar marcas faciais. Pixels destruídos não podem ser recuperados com garantia de fidelidade.
+- Núcleo recebe arrays e devolve novos arrays, sem acesso ao sistema de arquivos, SQLite, Qt, Ollama ou GPU. Não alterar o array original.
+- Futuro adaptador de exportação: prévia, aprovação explícita, destino novo, recusa de sobrescrita, registro de parâmetros e vínculo ao original. Nenhum executor nesta fase.
+- Dependências opcionais; instalação básica continua sem NumPy/PyTorch obrigatórios. PySide6 é a interface futura, sem Gradio adicional.
+- Testes sintéticos em tests/, sem publicar retratos pessoais ou pesos.
+
+## Sequência
+
+1. Núcleo CPU: análise de frequência vertical e redução seletiva de bandas horizontais com NumPy FFT. Período explicitamente escolhido; sem detecção automática decisória.
+2. Validar em imagens sintéticas e cópias locais privadas; comparar regiões dos olhos e boca, dimensões e diferenças. Não prometer remoção perfeita.
+3. Máscaras de poeira e riscos; OpenCV inpainting localizado, com prévia da máscara e proteção de regiões sensíveis.
+4. Correção de cores e ruído opcional.
+5. Integração PySide6 em janela dedicada; comparação sincronizada, desfazer e exportação segura.
+6. LaMa opcional, limitado à máscara; avaliar Microsoft Bringing Old Photos Back to Life separadamente (dependências antigas; sem aprimoramento facial).
+7. Kandinsky ImageSR opcional: reaproveitar pesos externos, criatividade baixa, comparação e liberação de VRAM.
+8. Histórico de derivados, lote e eventual ferramenta Ollama somente após contratos de segurança e validação.
+9. Homologação offline e perfis de distribuição.
+
+## Primeira implementação
+
+Filtro experimental em memória, CPU, sem I/O. Estima componente comum às linhas usando mediana horizontal por canal, seleciona frequências próximas ao período informado e subtrai apenas a componente selecionada. Intensidade 0 preserva exatamente os pixels. Não é um filtro de riscos nem um restaurador generativo. Pode afetar detalhes horizontais reais, não serve para todos os padrões e exige comparação visual. Sem interface ou exportação nesta fase.
+
+Os perfis oficiais existentes (Standard e dois Lite) permanecem; a distribuição definitiva dos motores neurais será definida após medição e homologação.
+
+## Aceite
+
+Testes sintéticos: redução de bandas conhecidas, preservação de dimensões/tipo, entrada intacta, intensidade zero, validação de parâmetros e imagem constante. Executar suíte anterior e testes novos no Windows. Nenhuma fotografia pessoal no Git. Não alegar homologação até obter resultados reais.
+
+## Diagnóstico de bandas — segunda etapa
+
+`analyze_horizontal_bands(image, min_period=3, max_period=32, limit=5)` retorna candidatos ordenados por amplitude estimada, com período em pixels e razão espectral. Usa diferenças do perfil mediano por linha, janela Hann e FFT; refina picos por interpolação. Não aplica o filtro automaticamente. A razão espectral não é probabilidade nem prova de dano: texturas horizontais reais podem produzir picos, e linhas irregulares ou inclinadas podem não ser identificadas. Os limiares iniciais (razão 8 e amplitude 1 nível de intensidade) são experimentais. Três testes novos cobrem período fracionário sintético, ausência de bandas em constante/gradiente e parâmetros inválidos. Homologação Windows e fotografia real pendentes.
+
+## Detecção e reparo de partículas — etapa seguinte
+
+`detect_dust()` identifica candidatos claros/escuros por contraste com a mediana local 5×5 e componentes conexos compactos, com limiar e área máxima configuráveis. Não altera a imagem. `repair_masked_pixels()` usa OpenCV Telea ou Navier-Stokes, copia somente pixels da máscara efetiva e respeita máscara booleana de proteção opcional. Máscaras acima de 10% da área são recusadas nesta fase. Esses limites são conservadores e experimentais; detalhes legítimos podem ser confundidos com poeira. Revisar a máscara antes de reparar. Não há detecção facial automática, interface, exportação ou alterações no inventário. OpenCV headless é dependência opcional do perfil restoration, para evitar introduzir outra interface gráfica. Quatro testes sintéticos novos; homologação Windows e calibração real pendentes.
