@@ -34,3 +34,7 @@ Os perfis oficiais existentes (Standard e dois Lite) permanecem; a distribuiçã
 ## Aceite
 
 Testes sintéticos: redução de bandas conhecidas, preservação de dimensões/tipo, entrada intacta, intensidade zero, validação de parâmetros e imagem constante. Executar suíte anterior e testes novos no Windows. Nenhuma fotografia pessoal no Git. Não alegar homologação até obter resultados reais.
+
+## Diagnóstico de bandas — segunda etapa
+
+`analyze_horizontal_bands(image, min_period=3, max_period=32, limit=5)` retorna candidatos ordenados por amplitude estimada, com período em pixels e razão espectral. Usa diferenças do perfil mediano por linha, janela Hann e FFT; refina picos por interpolação. Não aplica o filtro automaticamente. A razão espectral não é probabilidade nem prova de dano: texturas horizontais reais podem produzir picos, e linhas irregulares ou inclinadas podem não ser identificadas. Os limiares iniciais (razão 8 e amplitude 1 nível de intensidade) são experimentais. Três testes novos cobrem período fracionário sintético, ausência de bandas em constante/gradiente e parâmetros inválidos. Homologação Windows e fotografia real pendentes.
