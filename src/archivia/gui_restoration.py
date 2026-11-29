@@ -29,21 +29,36 @@ def load_restoration_image(root, path, expected):
     image = reader.read()
     if image.isNull():
         raise ValueError(reader.errorString())
-    if image.hasAlphaChannel():
-        raise ValueError("Imagens com canal alfa ainda não são aceitas.")
     verified_file(root, path, expected)
-    image = image.convertToFormat(QImage.Format.Format_RGB888)
+    channels = 4 if image.hasAlphaChannel() else 3
+    format_ = QImage.Format.Format_RGBA8888 if channels == 4 else QImage.Format.Format_RGB888
+    image = image.convertToFormat(format_)
     return np.frombuffer(image.constBits(), dtype=np.uint8).reshape(
         image.height(), image.bytesPerLine()
-    )[:, :image.width()*3].reshape(image.height(), image.width(), 3).copy()
+    )[:, :image.width()*channels].reshape(image.height(), image.width(), channels).copy()
 
 
 def array_to_image(array):
     import numpy as np
     array = np.ascontiguousarray(array)
-    height, width = array.shape[:2]
-    return QImage(array.data, width, height, width * 3,
-                  QImage.Format.Format_RGB888).copy()
+    if array.dtype != np.uint8 or array.ndim != 3 or array.shape[2] not in (3, 4):
+        raise ValueError("Expected uint8 RGB or RGBA array")
+    height, width, channels = array.shape
+    format_ = QImage.Format.Format_RGBA8888 if channels == 4 else QImage.Format.Format_RGB888
+    return QImage(array.data, width, height, width * channels, format_).copy()
+
+
+def apply_preview_filter(source, function, params):
+    """Keep alpha and fully transparent RGB intact; motor remains RGB-only."""
+    import numpy as np
+    if source.shape[2] == 3:
+        return function(source, **params)
+    rgb = np.ascontiguousarray(source[:, :, :3])
+    adjusted = function(rgb, **params)
+    result = source.copy()
+    visible = source[:, :, 3] > 0
+    result[:, :, :3][visible] = adjusted[visible]
+    return result
 
 
 # labels, function name, parameter bounds/default/step.
@@ -190,7 +205,7 @@ class RestorationDialog(QDialog):
         function = getattr(restoration, FILTERS[self.filter.currentText()][0])
         params = {key: field.value() for key, field in self._fields.items()}
         source = self._source
-        self._start(lambda: function(source, **params), self._show_result)
+        self._start(lambda: apply_preview_filter(source, function, params), self._show_result)
 
     def _show_result(self, result):
         self.after.set_image(array_to_image(result))
