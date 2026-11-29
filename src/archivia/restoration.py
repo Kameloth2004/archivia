@@ -383,3 +383,62 @@ def white_balance_reference(image, reference_mask, *, strength: float = 0.5,
     srgb = np.where(v <= 0.0031308, 12.92 * v, 1.055 * v ** (1 / 2.4) - 0.055)
     result[effective] = np.clip(np.rint(srgb * 255), 0, 255).astype(np.uint8)
     return result
+
+
+def adjust_tone(image, *, brightness: float = 0.0, contrast: float = 1.0,
+                exposure: float = 0.0, gamma: float = 1.0,
+                shadows: float = 0.0, highlights: float = 0.0,
+                mask=None, protected_mask=None):
+    """Adjust tone in memory, accepting uint8 RGB or grayscale.
+
+    Exposure is in EV on linear sRGB; remaining controls act on perceptual
+    Lab lightness (grayscale uses the same Lab conversion).
+    Positive shadows/highlights lift the respective tonal range.
+    Neutral defaults return an exact copy; only selected pixels are replaced.
+    Strong adjustments may clip colors or lose tonal detail.
+    """
+    import cv2
+    import numpy as np
+
+    _validate_repair_image(image)
+    effective = np.ones(image.shape[:2], dtype=bool)
+    for name, value in (("mask", mask), ("protected_mask", protected_mask)):
+        if value is not None:
+            if not isinstance(value, np.ndarray) or value.dtype != np.bool_ or value.shape != effective.shape:
+                raise ValueError("Expected boolean " + name + " matching image")
+            effective &= value if name == "mask" else ~value
+    for name, value, lower, upper in (
+        ("brightness", brightness, -1, 1), ("contrast", contrast, 0.5, 2),
+        ("exposure", exposure, -3, 3), ("gamma", gamma, 0.25, 4),
+        ("shadows", shadows, -1, 1), ("highlights", highlights, -1, 1),
+    ):
+        if not math.isfinite(value) or not lower <= value <= upper:
+            raise ValueError("Invalid " + name)
+    result = image.copy()
+    if not effective.any() or (brightness == exposure == shadows == highlights == 0
+                              and contrast == gamma == 1):
+        return result
+
+    rgb = (image if image.ndim == 3 else np.repeat(image[:, :, None], 3, axis=2))
+    rgb = rgb.astype(np.float32) / 255
+    if exposure != 0:
+        linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+        linear = np.clip(linear * (2 ** exposure), 0, 1)
+        rgb = np.where(linear <= 0.0031308, 12.92 * linear,
+                       1.055 * linear ** (1 / 2.4) - 0.055).astype(np.float32)
+    if brightness != 0 or contrast != 1 or gamma != 1 or shadows != 0 or highlights != 0:
+        lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
+        tone = lab[:, :, 0] / 100
+        tone = np.clip((tone - 0.5) * contrast + 0.5 + 0.25 * brightness, 0, 1)
+        tone = tone ** (1 / gamma)
+        # Smooth, disjoint ranges; preserve the black and white endpoints.
+        shadow_weight = np.maximum(1 - 2 * tone, 0)
+        highlight_weight = np.maximum(2 * tone - 1, 0)
+        tone += 2 * tone * (1 - tone) * (shadows * shadow_weight + highlights * highlight_weight)
+        lab[:, :, 0] = np.clip(tone, 0, 1) * 100
+        rgb = cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+    adjusted = np.clip(np.rint(rgb * 255), 0, 255).astype(np.uint8)
+    if image.ndim == 2:
+        adjusted = cv2.cvtColor(adjusted, cv2.COLOR_RGB2GRAY)
+    result[effective] = adjusted[effective]
+    return result
