@@ -42,3 +42,9 @@ Testes sintéticos: redução de bandas conhecidas, preservação de dimensões/
 ## Detecção e reparo de partículas — etapa seguinte
 
 `detect_dust()` identifica candidatos claros/escuros por contraste com a mediana local 5×5 e componentes conexos compactos, com limiar e área máxima configuráveis. Não altera a imagem. `repair_masked_pixels()` usa OpenCV Telea ou Navier-Stokes, copia somente pixels da máscara efetiva e respeita máscara booleana de proteção opcional. Máscaras acima de 10% da área são recusadas nesta fase. Esses limites são conservadores e experimentais; detalhes legítimos podem ser confundidos com poeira. Revisar a máscara antes de reparar. Não há detecção facial automática, interface, exportação ou alterações no inventário. OpenCV headless é dependência opcional do perfil restoration, para evitar introduzir outra interface gráfica. Quatro testes sintéticos novos; homologação Windows e calibração real pendentes.
+
+## Homologação v2 e detecção de riscos
+
+Em 29/11/2026, o usuário confirmou aprovação dos testes do módulo inicial e da suíte completa na v2; contagem total não informada. A branch de desenvolvimento é `feat/v2-media-autoplay-setting-2026-11-28` e o diretório local é `D:/PROJETOS/archivia_v2`.
+
+`detect_scratches()` sugere máscaras de riscos claros e escuros por top-hat/black-hat morfológico e componentes conexos com retângulo orientado. Parâmetros iniciais: threshold=35, min_length=12, max_width=3, polarity=both; a razão comprimento/largura mínima é 4. Segmentos desconectados são avaliados separadamente, sem preencher lacunas. Componentes que tocam a borda são excluídos conservadoramente. Máscara de proteção opcional; reparo separado via `repair_masked_pixels()`. Não distingue semanticamente cabelo, olhos ou texturas de riscos. Cinco novos testes sintéticos aguardam execução no Windows. Nenhuma nova dependência, interface ou alteração de arquivos de mídia.
