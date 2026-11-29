@@ -12,6 +12,7 @@ from .gui_viewer import verified_file, PREVIEW_MAX_BYTES
 from .gui_restoration_view import RestorationView
 from .restoration_diagnostics import measured_period, preview_difference
 from . import restoration
+from .restoration_session import RestorationSession
 
 MAX_PIXELS = 8_000_000
 
@@ -104,6 +105,12 @@ FILTERS = {
         ("bandwidth", "Largura de banda (bins FFT)", 0.5, 2, 1, 0.1),
         ("strength", "Intensidade", 0, 1, 0.75, 0.05),
     )),
+    "Linhas horizontais (adaptativo)": ("reduce_residual_bands", (
+        ("radius", "Raio vertical (px)", 2, 32, 4, 1),
+        ("threshold", "Limiar", 0, 100, 4, 1),
+        ("strength", "Intensidade", 0, 1, 0.75, 0.05),
+        ("max_shift", "Correção máxima", 1, 100, 30, 1),
+    )),
     "Cores": ("adjust_color", (
         ("temperature", "Temperatura", -1, 1, 0, 0.05),
         ("tint", "Verde / magenta", -1, 1, 0, 0.05),
@@ -148,6 +155,7 @@ class RestorationDialog(QDialog):
         self.setWindowTitle("ArchivIA — Restauração fotográfica")
         self.resize(1180, 680)
         self._source = None
+        self._session = None
         self._worker = None
         self._fields = {}
         self._syncing = False
@@ -212,11 +220,21 @@ class RestorationDialog(QDialog):
         row = QHBoxLayout()
         self.preview = QPushButton("Gerar prévia")
         self.preview.clicked.connect(self._preview)
-        self.reset = QPushButton("Restaurar prévia")
+        self.apply_button = QPushButton("Aplicar filtro")
+        self.apply_button.clicked.connect(self._apply)
+        self.undo_button = QPushButton("Desfazer")
+        self.undo_button.clicked.connect(self._undo)
+        self.redo_button = QPushButton("Refazer")
+        self.redo_button.clicked.connect(self._redo)
+        self.history_button = QPushButton("Histórico")
+        self.history_button.clicked.connect(self._history)
+        self.original_button = QPushButton("Voltar ao original")
+        self.original_button.clicked.connect(self._original)
+        self.reset = QPushButton("Descartar prévia")
         self.reset.clicked.connect(self._reset)
         self.close_button = QPushButton("Fechar")
         self.close_button.clicked.connect(self.reject)
-        for button in (self.preview, self.reset, self.close_button):
+        for button in (self.preview, self.apply_button, self.reset, self.undo_button, self.redo_button, self.history_button, self.original_button, self.close_button):
             row.addWidget(button)
         outer.addLayout(row)
         self.metrics = QLabel("Diferença: —")
@@ -287,7 +305,7 @@ class RestorationDialog(QDialog):
     def _detect(self):
         if self._source is None or self._worker is not None:
             return
-        source = self._source[:, :, :3]
+        source = self._session.current[:, :, :3]
         self._start(lambda: restoration.analyze_horizontal_bands(source, max_period=128, limit=10),
                     self._show_candidates)
 
@@ -328,16 +346,36 @@ class RestorationDialog(QDialog):
         self.before.clear_guides()
         self.fft_panel.setVisible(name == "Linhas horizontais (FFT)")
         for key, label, low, high, default, step in FILTERS[name][1]:
-            field = QSpinBox() if key == "harmonics" else QDoubleSpinBox()
-            if key != "harmonics":
+            field = QSpinBox() if key in ("harmonics", "radius") else QDoubleSpinBox()
+            if key not in ("harmonics", "radius"):
                 field.setDecimals(2)
             if key == "period" and self._source is not None:
                 high = min(high, self._source.shape[0] / 3)
+            if key == "radius" and self._source is not None:
+                high = min(high, (self._source.shape[0]-1)//2)
             field.setRange(low, high)
             field.setSingleStep(step)
             field.setValue(default)
             self.form.addRow(label, field)
             self._fields[key] = field
+            field.valueChanged.connect(self._invalidate_pending)
+        self._invalidate_pending()
+
+    def _invalidate_pending(self, *_args):
+        if self._session is not None and self._session.pending is not None:
+            self._session.discard()
+            self.after.replace_image(array_to_image(self._session.current))
+            self.metrics.setText("Prévia descartada — gere uma nova prévia.")
+        if hasattr(self, "apply_button"):
+            self._update_history_buttons()
+
+    def _update_history_buttons(self):
+        ready = self._session is not None and self._worker is None
+        self.apply_button.setEnabled(bool(ready and self._session.pending is not None))
+        self.undo_button.setEnabled(bool(ready and self._session.can_undo))
+        self.redo_button.setEnabled(bool(ready and self._session.can_redo))
+        self.history_button.setEnabled(bool(ready))
+        self.original_button.setEnabled(bool(ready))
 
     def _start(self, operation, callback):
         self.preview.setEnabled(False)
@@ -353,6 +391,7 @@ class RestorationDialog(QDialog):
         self._worker.ready.connect(callback)
         self._worker.failed.connect(lambda error: self.status.setText(error))
         self._worker.finished.connect(self._finished)
+        self._update_history_buttons()
         self._worker.start()
 
     def _finished(self):
@@ -364,9 +403,11 @@ class RestorationDialog(QDialog):
             field.setEnabled(self._source is not None)
         self.preview.setEnabled(self._source is not None)
         self.reset.setEnabled(self._source is not None)
+        self._update_history_buttons()
 
     def _loaded(self, source):
-        self._source = source
+        self._session = RestorationSession(source)
+        self._source = self._session.original
         self._syncing = True
         try:
             self.before.set_image(array_to_image(source))
@@ -382,24 +423,70 @@ class RestorationDialog(QDialog):
             return
         function = getattr(restoration, FILTERS[self.filter.currentText()][0])
         params = {key: field.value() for key, field in self._fields.items()}
-        source = self._source
+        self._invalidate_pending()
+        name = self.filter.currentText()
+        source = self._session.current
         def operation():
             result = apply_preview_filter(source, function, params)
-            return result, preview_difference(source, result)
+            return result, preview_difference(self._source, result), name, params
         self._start(operation, self._show_result)
 
     def _show_result(self, payload):
-        result, metrics = payload
+        result, metrics, name, params = payload
+        self._session.stage(result, name, params)
         self.after.replace_image(array_to_image(result))
         self.metrics.setText(f"Pixels visíveis alterados: {metrics['changed_percent']:.2f}% | Diferença RGB média: {metrics['mean']:.2f}/255 | Máxima: {metrics['maximum']}/255")
-        self.status.setText("Prévia pronta. Cada filtro parte do original; nada foi salvo.")
+        self.status.setText("Prévia pronta. Clique em Aplicar filtro para acumular o tratamento em memória.")
+
+    def _display_current(self, message):
+        self.after.replace_image(array_to_image(self._session.current))
+        self.metrics.setText("Estado aplicado em memória — métricas serão recalculadas na próxima prévia.")
+        self.status.setText(message)
+        self._update_history_buttons()
+
+    def _apply(self):
+        if self._session is not None and self._worker is None and self._session.apply():
+            self._display_current("Filtro aplicado em memória. O próximo filtro parte deste resultado.")
+
+    def _undo(self):
+        if self._session is not None and self._worker is None:
+            self._session.undo()
+            self._display_current("Tratamento desfeito.")
+
+    def _redo(self):
+        if self._session is not None and self._worker is None:
+            self._session.redo()
+            self._display_current("Tratamento refeito.")
+
+    def _original(self):
+        if self._session is not None and self._worker is None:
+            from PySide6.QtWidgets import QMessageBox
+            if QMessageBox.question(self, "Voltar ao original", "Descartar todos os tratamentos desta sessão?") != QMessageBox.StandardButton.Yes:
+                return
+            self._session.reset()
+            self._display_current("Original restaurado. Histórico descartado.")
+
+    def _history(self):
+        if self._session is None or self._worker is not None:
+            return
+        from PySide6.QtWidgets import QPlainTextEdit
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Histórico recente de restauração")
+        layout = QVBoxLayout(dialog)
+        report = QPlainTextEdit()
+        report.setReadOnly(True)
+        report.setPlainText("\n".join(f"{i+1}. {name}: {params}" for i, (name, params) in enumerate(self._session.history)))
+        layout.addWidget(report)
+        button = QPushButton("Fechar")
+        button.clicked.connect(dialog.accept)
+        layout.addWidget(button)
+        dialog.resize(620, 320)
+        dialog.exec()
 
     def _reset(self):
-        if self._source is not None and self._worker is None:
-            self.after.replace_image(array_to_image(self._source))
-            self.metrics.setText("Diferença: 0% | média 0/255")
-            self._build_fields(self.filter.currentText())
-            self.status.setText("Prévia original restaurada.")
+        if self._session is not None and self._worker is None:
+            self._session.discard()
+            self._display_current("Prévia descartada. Tratamentos aplicados preservados.")
 
     def reject(self):
         if self._worker is not None:
