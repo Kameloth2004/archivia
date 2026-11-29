@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QThread, Signal, Qt, QTimer
-from PySide6.QtGui import QImage, QImageReader
+from PySide6.QtGui import QImage, QImageReader, QPainter, QColor
 from PySide6.QtWidgets import (
     QDialog, QLabel, QPushButton, QVBoxLayout, QHBoxLayout, QFormLayout,
     QComboBox, QDoubleSpinBox, QWidget, QSplitter, QInputDialog, QSpinBox,
@@ -14,6 +14,39 @@ from .restoration_diagnostics import measured_period, preview_difference
 from . import restoration
 
 MAX_PIXELS = 8_000_000
+
+
+class PeakChart(QWidget):
+    """Graph of detected peaks, not the full FFT spectrum."""
+    def __init__(self, candidates, parent=None):
+        super().__init__(parent)
+        self.candidates = sorted(candidates, key=lambda item: item['period'])
+        self.setMinimumSize(540, 280)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor('#ffffff'))
+        painter.setPen(QColor('#13435b'))
+        left, top, bottom = 46, 25, self.height() - 42
+        width = self.width() - left - 20
+        height = bottom - top
+        peak = max((item['amplitude'] for item in self.candidates), default=1)
+        painter.drawLine(left, top, left, bottom)
+        painter.drawLine(left, bottom, left + width, bottom)
+        for i in range(5):
+            y = round(bottom - height * i / 4)
+            painter.setPen(QColor('#13435b'))
+            painter.drawText(3, y + 4, f'{peak*i/4:.1f}')
+        count = max(len(self.candidates), 1)
+        cell = width / count
+        for i, item in enumerate(self.candidates):
+            x = round(left + (i + .5) * cell)
+            bar = max(1, round(height * item['amplitude'] / peak))
+            painter.fillRect(x - 10, bottom - bar, 20, bar, QColor('#0799af'))
+            painter.setPen(QColor('#13435b'))
+            painter.drawText(x - 19, bottom + 15, f"{item['period']:.2f}")
+        painter.drawText(left, self.height()-6, 'Período (px) — amplitude estimada (níveis de intensidade)')
+        painter.end()
 
 
 def load_restoration_image(root, path, expected):
@@ -119,6 +152,7 @@ class RestorationDialog(QDialog):
         self._fields = {}
         self._syncing = False
         self._measure_points = []
+        self._peak_data = []
         self._sync_timer = QTimer(self)
         self._sync_timer.setSingleShot(True)
         self._sync_timer.timeout.connect(self._sync_pending)
@@ -164,7 +198,10 @@ class RestorationDialog(QDialog):
         self.candidates = QComboBox()
         self.candidates.addItem("Períodos detectados…", None)
         self.candidates.currentIndexChanged.connect(self._select_candidate)
-        for widget in (self.measure, self.detect, self.candidates):
+        self.graph = QPushButton("Gráfico de picos")
+        self.graph.setEnabled(False)
+        self.graph.clicked.connect(self._show_graph)
+        for widget in (self.measure, self.detect, self.candidates, self.graph):
             diagnostic_row.addWidget(widget)
         outer.addWidget(self.fft_panel)
         self.form = QFormLayout()
@@ -255,6 +292,8 @@ class RestorationDialog(QDialog):
                     self._show_candidates)
 
     def _show_candidates(self, candidates):
+        self._peak_data = candidates
+        self.graph.setEnabled(bool(candidates))
         self.candidates.blockSignals(True)
         self.candidates.clear()
         self.candidates.addItem("Selecione um período…" if candidates else "Nenhum pico detectado", None)
@@ -263,6 +302,18 @@ class RestorationDialog(QDialog):
                                     item["period"])
         self.candidates.blockSignals(False)
         self.status.setText("Selecione um candidato; a análise não confirma que seja um dano.")
+
+    def _show_graph(self):
+        if not self._peak_data:
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle('FFT — Picos detectados')
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(PeakChart(self._peak_data, dialog))
+        close = QPushButton('Fechar')
+        close.clicked.connect(dialog.accept)
+        layout.addWidget(close)
+        dialog.exec()
 
     def _select_candidate(self, index):
         value = self.candidates.itemData(index)
