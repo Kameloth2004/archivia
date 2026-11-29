@@ -292,3 +292,66 @@ class ColorTests(unittest.TestCase):
             white_balance_reference(np.full_like(self.image, 255), self.mask)
         with self.assertRaises(ValueError):
             white_balance_reference(self.image, self.mask, strength=2)
+
+
+from archivia.restoration import adjust_tone
+
+
+@unittest.skipIf(np is None or cv2 is None, "Optional restoration dependencies not installed")
+class ToneTests(unittest.TestCase):
+    def setUp(self):
+        self.image = np.tile(np.arange(256, dtype=np.uint8), (16, 1))
+
+    def test_neutral_and_input_unchanged(self):
+        original = self.image.copy()
+        result = adjust_tone(self.image)
+        np.testing.assert_array_equal(result, original)
+        self.assertFalse(np.shares_memory(result, self.image))
+        adjust_tone(self.image, brightness=0.2, gamma=1.1)
+        np.testing.assert_array_equal(self.image, original)
+
+    def test_brightness_and_contrast(self):
+        self.assertGreater(adjust_tone(self.image, brightness=0.3)[0,128], 128)
+        self.assertLess(adjust_tone(self.image, brightness=-0.3)[0,128], 128)
+        result = adjust_tone(self.image, contrast=1.3)
+        self.assertLess(result[0,48], 48)
+        self.assertGreater(result[0,200], 200)
+
+    def test_exposure_linear_and_gamma(self):
+        brighter = adjust_tone(self.image, exposure=1)
+        self.assertAlmostEqual(int(brighter[0,128]), 176, delta=2)
+        self.assertLess(adjust_tone(self.image, exposure=-1)[0,128], 128)
+        self.assertGreater(adjust_tone(self.image, gamma=2)[0,128], 128)
+        self.assertLess(adjust_tone(self.image, gamma=0.5)[0,128], 128)
+
+    def test_shadows_and_highlights(self):
+        lifted = adjust_tone(self.image, shadows=0.5)
+        self.assertGreater(lifted[0,48], 48)
+        self.assertAlmostEqual(int(lifted[0,220]), 220, delta=1)
+        highlights = adjust_tone(self.image, highlights=-0.5)
+        self.assertLess(highlights[0,220], 220)
+        self.assertAlmostEqual(int(highlights[0,48]), 48, delta=1)
+        for result in (lifted, highlights):
+            self.assertEqual(int(result[0,0]), 0)
+            self.assertEqual(int(result[0,255]), 255)
+
+    def test_rgb_selection_and_protection(self):
+        image = np.full((32,32,3), (120,100,80), dtype=np.uint8)
+        mask = np.zeros(image.shape[:2], dtype=bool)
+        mask[5:25,5:25] = True
+        protected = np.zeros_like(mask)
+        protected[12:18,12:18] = True
+        result = adjust_tone(image, brightness=0.4, mask=mask, protected_mask=protected)
+        effective = mask & ~protected
+        np.testing.assert_array_equal(result[~effective], image[~effective])
+        self.assertTrue(np.any(result[effective] != image[effective]))
+        self.assertEqual(result.shape, image.shape)
+        self.assertEqual(result.dtype, np.uint8)
+
+    def test_invalid_parameters(self):
+        for kwargs in ({"brightness": 2}, {"contrast": 0}, {"exposure": 4},
+                       {"gamma": 0}, {"shadows": -2}, {"highlights": float("nan")},
+                       {"mask": np.zeros((2,2), dtype=bool)},
+                       {"protected_mask": np.zeros(self.image.shape, dtype=np.uint8)}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                adjust_tone(self.image, **kwargs)
