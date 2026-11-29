@@ -1,14 +1,16 @@
 """Bancada de restauração: prévias em memória, nenhuma exportação."""
 from __future__ import annotations
 
-from PySide6.QtCore import QThread, Signal, Qt
+from PySide6.QtCore import QThread, Signal, Qt, QTimer
 from PySide6.QtGui import QImage, QImageReader
 from PySide6.QtWidgets import (
     QDialog, QLabel, QPushButton, QVBoxLayout, QHBoxLayout, QFormLayout,
-    QComboBox, QDoubleSpinBox, QWidget, QSplitter,
+    QComboBox, QDoubleSpinBox, QWidget, QSplitter, QInputDialog, QSpinBox,
 )
 
-from .gui_viewer import verified_file, ZoomImageView, PREVIEW_MAX_BYTES
+from .gui_viewer import verified_file, PREVIEW_MAX_BYTES
+from .gui_restoration_view import RestorationView
+from .restoration_diagnostics import measured_period, preview_difference
 from . import restoration
 
 MAX_PIXELS = 8_000_000
@@ -64,7 +66,9 @@ def apply_preview_filter(source, function, params):
 # labels, function name, parameter bounds/default/step.
 FILTERS = {
     "Linhas horizontais (FFT)": ("reduce_horizontal_bands", (
-        ("period", "Período (px)", 3, 128, 12, 0.1),
+        ("period", "Período (px)", 2.01, 128, 12, 0.01),
+        ("harmonics", "Harmônicas", 1, 8, 1, 1),
+        ("bandwidth", "Largura de banda (bins FFT)", 0.5, 2, 1, 0.1),
         ("strength", "Intensidade", 0, 1, 0.75, 0.05),
     )),
     "Cores": ("adjust_color", (
@@ -113,14 +117,22 @@ class RestorationDialog(QDialog):
         self._source = None
         self._worker = None
         self._fields = {}
-        self._controls = None
+        self._syncing = False
+        self._measure_points = []
+        self._sync_timer = QTimer(self)
+        self._sync_timer.setSingleShot(True)
+        self._sync_timer.timeout.connect(self._sync_pending)
+        self._sync_source = None
         outer = QVBoxLayout(self)
         title = QLabel(path.name)
         title.setTextFormat(Qt.TextFormat.PlainText)
         outer.addWidget(title)
         outer.addWidget(QLabel("Prévia experimental em memória — o original não será alterado."))
         split = QSplitter(Qt.Orientation.Horizontal)
-        self.before, self.after = ZoomImageView(), ZoomImageView()
+        self.before, self.after = RestorationView(), RestorationView()
+        self.before.view_changed.connect(lambda: self._queue_sync(self.before))
+        self.after.view_changed.connect(lambda: self._queue_sync(self.after))
+        self.before.point_selected.connect(self._measure_point)
         for label, view in (("Original", self.before), ("Prévia", self.after)):
             panel = QWidget()
             layout = QVBoxLayout(panel)
@@ -133,12 +145,30 @@ class RestorationDialog(QDialog):
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, m=method: self._zoom(m))
             zoom.addWidget(button)
+        self.coordinates = QLabel("X: —  Y: —")
+        self.before.position_changed.connect(self.coordinates.setText)
+        self.after.position_changed.connect(self.coordinates.setText)
+        zoom.addWidget(self.coordinates)
         zoom.addStretch()
         outer.addLayout(zoom)
         self.filter = QComboBox()
         self.filter.addItems(FILTERS)
         outer.addWidget(self.filter)
+        self.fft_panel = QWidget()
+        diagnostic_row = QHBoxLayout(self.fft_panel)
+        diagnostic_row.setContentsMargins(0, 0, 0, 0)
+        self.measure = QPushButton("Medir período")
+        self.measure.clicked.connect(self._begin_measure)
+        self.detect = QPushButton("Detectar frequências")
+        self.detect.clicked.connect(self._detect)
+        self.candidates = QComboBox()
+        self.candidates.addItem("Períodos detectados…", None)
+        self.candidates.currentIndexChanged.connect(self._select_candidate)
+        for widget in (self.measure, self.detect, self.candidates):
+            diagnostic_row.addWidget(widget)
+        outer.addWidget(self.fft_panel)
         self.form = QFormLayout()
+        self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
         outer.addLayout(self.form)
         self.filter.currentTextChanged.connect(self._build_fields)
         self._build_fields(self.filter.currentText())
@@ -152,23 +182,106 @@ class RestorationDialog(QDialog):
         for button in (self.preview, self.reset, self.close_button):
             row.addWidget(button)
         outer.addLayout(row)
+        self.metrics = QLabel("Diferença: —")
+        outer.addWidget(self.metrics)
         self.status = QLabel()
         self.status.setWordWrap(True)
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         outer.addWidget(self.status)
         self._start(lambda: load_restoration_image(root, path, expected), self._loaded)
 
+    def _queue_sync(self, source):
+        if not self._syncing and self._source is not None:
+            self._sync_source = source
+            self._sync_timer.start(0)
+
+    def _sync_pending(self):
+        source = self._sync_source
+        if source is None or self._syncing:
+            return
+        self._syncing = True
+        try:
+            target = self.after if source is self.before else self.before
+            target.match_view(source)
+        finally:
+            self._syncing = False
+
     def _zoom(self, method):
-        for view in (self.before, self.after):
-            getattr(view, method)()
+        self._syncing = True
+        try:
+            getattr(self.before, method)()
+            self.after.match_view(self.before)
+        finally:
+            self._syncing = False
+
+    def _begin_measure(self):
+        if self._source is None or self._worker is not None:
+            return
+        self._measure_points.clear()
+        self.before.clear_guides()
+        self.before.set_measurement(True)
+        self.status.setText("Clique na primeira e na última linha no painel Original.")
+
+    def _measure_point(self, y):
+        if not self.before.measuring:
+            return
+        self._measure_points.append(y)
+        self.before.add_guide(y)
+        if len(self._measure_points) < 2:
+            self.status.setText("Clique na última linha.")
+            return
+        self.before.set_measurement(False)
+        lines, ok = QInputDialog.getInt(self, "Medir período",
+            "Quantas linhas foram contadas, incluindo as duas extremidades?", 11, 2, 10000)
+        if ok:
+            try:
+                period = measured_period(*self._measure_points, lines)
+                field = self._fields["period"]
+                if not field.minimum() <= period <= field.maximum():
+                    raise ValueError("Período fora do intervalo do filtro.")
+                field.setValue(period)
+                self.status.setText(f"Período medido: {period:.2f} px. Gere a prévia.")
+            except ValueError as exc:
+                self.status.setText(str(exc))
+        else:
+            self.status.setText("Medição cancelada.")
+        self.before.clear_guides()
+
+    def _detect(self):
+        if self._source is None or self._worker is not None:
+            return
+        source = self._source[:, :, :3]
+        self._start(lambda: restoration.analyze_horizontal_bands(source, max_period=128, limit=10),
+                    self._show_candidates)
+
+    def _show_candidates(self, candidates):
+        self.candidates.blockSignals(True)
+        self.candidates.clear()
+        self.candidates.addItem("Selecione um período…" if candidates else "Nenhum pico detectado", None)
+        for item in candidates:
+            self.candidates.addItem(f"{item['period']:.2f} px | amplitude {item['amplitude']:.2f} | razão {item['spectral_ratio']:.1f}",
+                                    item["period"])
+        self.candidates.blockSignals(False)
+        self.status.setText("Selecione um candidato; a análise não confirma que seja um dano.")
+
+    def _select_candidate(self, index):
+        value = self.candidates.itemData(index)
+        if value is not None and "period" in self._fields:
+            self._fields["period"].setValue(value)
 
     def _build_fields(self, name):
         while self.form.rowCount():
             self.form.removeRow(0)
         self._fields = {}
+        self.before.set_measurement(False)
+        self.before.clear_guides()
+        self.fft_panel.setVisible(name == "Linhas horizontais (FFT)")
         for key, label, low, high, default, step in FILTERS[name][1]:
-            field = QDoubleSpinBox()
-            field.setDecimals(2)
+            field = QSpinBox() if key == "harmonics" else QDoubleSpinBox()
+            if key != "harmonics":
+                field.setDecimals(2)
+            if key == "period" and self._source is not None:
+                high = min(high, self._source.shape[0] / 3)
             field.setRange(low, high)
             field.setSingleStep(step)
             field.setValue(default)
@@ -179,6 +292,11 @@ class RestorationDialog(QDialog):
         self.preview.setEnabled(False)
         self.reset.setEnabled(False)
         self.filter.setEnabled(False)
+        self.before.set_measurement(False)
+        self.before.clear_guides()
+        self.fft_panel.setEnabled(False)
+        for field in self._fields.values():
+            field.setEnabled(False)
         self.status.setText("Processando…")
         self._worker = _RestorationWorker(operation, self)
         self._worker.ready.connect(callback)
@@ -190,13 +308,22 @@ class RestorationDialog(QDialog):
         worker, self._worker = self._worker, None
         worker.deleteLater()
         self.filter.setEnabled(True)
+        self.fft_panel.setEnabled(self._source is not None)
+        for field in self._fields.values():
+            field.setEnabled(self._source is not None)
         self.preview.setEnabled(self._source is not None)
         self.reset.setEnabled(self._source is not None)
 
     def _loaded(self, source):
         self._source = source
-        self.before.set_image(array_to_image(source))
-        self.after.set_image(array_to_image(source))
+        self._syncing = True
+        try:
+            self.before.set_image(array_to_image(source))
+            self.after.set_image(array_to_image(source))
+            self.after.match_view(self.before)
+        finally:
+            self._syncing = False
+        self._build_fields(self.filter.currentText())
         self.status.setText(f"{source.shape[1]} × {source.shape[0]} px — escolha um filtro.")
 
     def _preview(self):
@@ -205,15 +332,21 @@ class RestorationDialog(QDialog):
         function = getattr(restoration, FILTERS[self.filter.currentText()][0])
         params = {key: field.value() for key, field in self._fields.items()}
         source = self._source
-        self._start(lambda: apply_preview_filter(source, function, params), self._show_result)
+        def operation():
+            result = apply_preview_filter(source, function, params)
+            return result, preview_difference(source, result)
+        self._start(operation, self._show_result)
 
-    def _show_result(self, result):
-        self.after.set_image(array_to_image(result))
+    def _show_result(self, payload):
+        result, metrics = payload
+        self.after.replace_image(array_to_image(result))
+        self.metrics.setText(f"Pixels visíveis alterados: {metrics['changed_percent']:.2f}% | Diferença RGB média: {metrics['mean']:.2f}/255 | Máxima: {metrics['maximum']}/255")
         self.status.setText("Prévia pronta. Cada filtro parte do original; nada foi salvo.")
 
     def _reset(self):
         if self._source is not None and self._worker is None:
-            self.after.set_image(array_to_image(self._source))
+            self.after.replace_image(array_to_image(self._source))
+            self.metrics.setText("Diferença: 0% | média 0/255")
             self._build_fields(self.filter.currentText())
             self.status.setText("Prévia original restaurada.")
 
