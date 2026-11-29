@@ -6,7 +6,7 @@ try:
 except ImportError:
     np = None
 
-from archivia.restoration import reduce_horizontal_bands
+from archivia.restoration import analyze_horizontal_bands, reduce_horizontal_bands
 
 
 @unittest.skipIf(np is None, "Optional restoration dependency not installed")
@@ -38,3 +38,26 @@ class RestorationTests(unittest.TestCase):
                 reduce_horizontal_bands(image, **kwargs)
         with self.assertRaises(ValueError):
             reduce_horizontal_bands(image.astype(float), period=12)
+
+
+    def test_detect_period(self):
+        y = np.arange(192)
+        clean = np.tile(np.linspace(70, 170, 80), (192, 1))
+        dirty = np.rint(clean + 15 * np.sin(2 * np.pi * y[:, None] / 11.5)).astype(np.uint8)
+        original = dirty.copy()
+        candidates = analyze_horizontal_bands(dirty)
+        self.assertTrue(candidates)
+        self.assertAlmostEqual(candidates[0]["period"], 11.5, delta=0.5)
+        np.testing.assert_array_equal(dirty, original)
+
+    def test_no_bands_in_constant_or_gradient(self):
+        constant = np.full((96, 64, 3), 120, dtype=np.uint8)
+        gradient = np.tile(np.arange(96, dtype=np.uint8)[:, None], (1, 64))
+        self.assertEqual(analyze_horizontal_bands(constant), [])
+        self.assertEqual(analyze_horizontal_bands(gradient), [])
+
+    def test_detection_validation(self):
+        image = np.zeros((96, 64), dtype=np.uint8)
+        for kwargs in ({"min_period": 2}, {"max_period": 2}, {"limit": 0}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                analyze_horizontal_bands(image, **kwargs)
