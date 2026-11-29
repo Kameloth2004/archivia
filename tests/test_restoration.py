@@ -224,3 +224,71 @@ class StainTests(unittest.TestCase):
                 correct_masked_stain(self.image, mask, reference_mask=ref)
         with self.assertRaises(ValueError):
             correct_masked_stain(self.image[:,:,0], self.mask, reference_mask=self.reference)
+
+
+from archivia.restoration import adjust_color, white_balance_reference
+
+
+@unittest.skipIf(np is None or cv2 is None, "Optional restoration dependencies not installed")
+class ColorTests(unittest.TestCase):
+    def setUp(self):
+        self.image = np.full((32, 32, 3), (150, 130, 110), dtype=np.uint8)
+        self.mask = np.zeros((32, 32), dtype=bool)
+        self.mask[8:24, 8:24] = True
+
+    def test_neutral_and_source_unchanged(self):
+        original = self.image.copy()
+        result = adjust_color(self.image)
+        np.testing.assert_array_equal(result, original)
+        self.assertFalse(np.shares_memory(result, self.image))
+        adjust_color(self.image, temperature=0.4, tint=-0.2)
+        np.testing.assert_array_equal(self.image, original)
+
+    def test_temperature_and_tint_direction(self):
+        lab = lambda im: cv2.cvtColor(im.astype(np.float32)/255, cv2.COLOR_RGB2LAB)[16,16]
+        before = lab(self.image)
+        warmer = lab(adjust_color(self.image, temperature=0.4))
+        greener = lab(adjust_color(self.image, tint=-0.4))
+        self.assertGreater(warmer[2], before[2]+5)
+        self.assertLess(greener[1], before[1]-5)
+        self.assertAlmostEqual(float(warmer[0]), float(before[0]), delta=1)
+
+    def test_desaturation_and_hue(self):
+        gray = adjust_color(self.image, saturation=0)
+        self.assertLessEqual(int(np.ptp(gray[16,16])), 2)
+        rotated = adjust_color(self.image, hue=90)
+        self.assertFalse(np.array_equal(rotated, self.image))
+
+    def test_selection_and_protection(self):
+        protected = np.zeros_like(self.mask)
+        protected[12:16,12:16] = True
+        effective = self.mask & ~protected
+        for result in (adjust_color(self.image, temperature=0.5, mask=self.mask,
+                                    protected_mask=protected),
+                       white_balance_reference(self.image, self.mask, strength=1,
+                                               mask=self.mask, protected_mask=protected)):
+            np.testing.assert_array_equal(result[~effective], self.image[~effective])
+            self.assertTrue(np.any(result[effective] != self.image[effective]))
+            self.assertEqual(result.dtype, np.uint8)
+            self.assertEqual(result.shape, self.image.shape)
+
+    def test_white_balance_reference(self):
+        full = white_balance_reference(self.image, self.mask, strength=1)
+        half = white_balance_reference(self.image, self.mask, strength=0.5)
+        zero = white_balance_reference(self.image, self.mask, strength=0)
+        self.assertLessEqual(int(np.ptp(full[16,16])), 2)
+        self.assertLess(int(np.ptp(half[16,16])), int(np.ptp(self.image[16,16])))
+        np.testing.assert_array_equal(zero, self.image)
+
+    def test_invalid_parameters_and_reference(self):
+        for kwargs in ({"temperature": 2}, {"tint": -2}, {"saturation": -1},
+                       {"hue": 181}, {"temperature": float("nan")},
+                       {"mask": self.mask.astype(np.uint8)}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                adjust_color(self.image, **kwargs)
+        with self.assertRaises(ValueError):
+            white_balance_reference(self.image, np.zeros_like(self.mask))
+        with self.assertRaises(ValueError):
+            white_balance_reference(np.full_like(self.image, 255), self.mask)
+        with self.assertRaises(ValueError):
+            white_balance_reference(self.image, self.mask, strength=2)
