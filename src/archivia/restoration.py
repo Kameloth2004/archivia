@@ -442,3 +442,60 @@ def adjust_tone(image, *, brightness: float = 0.0, contrast: float = 1.0,
         adjusted = cv2.cvtColor(adjusted, cv2.COLOR_RGB2GRAY)
     result[effective] = adjusted[effective]
     return result
+
+
+def reduce_noise(image, *, strength: float = 0.35, luminance: float = 6.0,
+                 chroma: float = 8.0, preserve_detail: float = 0.75,
+                 mask=None, protected_mask=None):
+    """Conservative CPU non-local means denoising of uint8 RGB or grayscale.
+
+    Luminance and chroma are OpenCV filter strengths, not percentages.
+    Strong local gradients reduce the blend when preserve_detail is enabled.
+    Grain and subtle texture may still be attenuated; review the preview.
+    """
+    import cv2
+    import numpy as np
+
+    _validate_repair_image(image)
+    effective = np.ones(image.shape[:2], dtype=bool)
+    for name, value in (("mask", mask), ("protected_mask", protected_mask)):
+        if value is not None:
+            if not isinstance(value, np.ndarray) or value.dtype != np.bool_ or value.shape != effective.shape:
+                raise ValueError("Expected boolean " + name + " matching image")
+            effective &= value if name == "mask" else ~value
+    for name, value, lower, upper in (
+        ("strength", strength, 0, 1), ("luminance", luminance, 0, 20),
+        ("chroma", chroma, 0, 20), ("preserve_detail", preserve_detail, 0, 1),
+    ):
+        if not math.isfinite(value) or not lower <= value <= upper:
+            raise ValueError("Invalid " + name)
+    result = image.copy()
+    if not effective.any() or strength == 0 or (luminance == 0 and (image.ndim == 2 or chroma == 0)):
+        return result
+
+    def filtered(channel, amount):
+        if amount == 0:
+            return channel
+        return cv2.fastNlMeansDenoising(channel, None, float(amount), 7, 21)
+
+    if image.ndim == 2:
+        candidate = filtered(image, luminance)
+        gray = image
+    else:
+        lab = cv2.cvtColor(image, cv2.COLOR_RGB2LAB)
+        for index, amount in enumerate((luminance, chroma, chroma)):
+            lab[:, :, index] = filtered(lab[:, :, index], amount)
+        candidate = cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+        gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+    smooth = cv2.GaussianBlur(gray.astype(np.float32), (3, 3), 0)
+    gx = cv2.Sobel(smooth, cv2.CV_32F, 1, 0, ksize=3, scale=0.125)
+    gy = cv2.Sobel(smooth, cv2.CV_32F, 0, 1, ksize=3, scale=0.125)
+    edges = np.clip(cv2.magnitude(gx, gy) / 24.0, 0, 1)
+    weights = strength * (1 - preserve_detail * edges)
+    weights = weights[effective]
+    if image.ndim == 3:
+        weights = weights[:, None]
+    original = image[effective].astype(np.float32)
+    blended = original + weights * (candidate[effective].astype(np.float32) - original)
+    result[effective] = np.clip(np.rint(blended), 0, 255).astype(np.uint8)
+    return result
