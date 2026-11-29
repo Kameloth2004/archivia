@@ -107,3 +107,86 @@ def analyze_horizontal_bands(image, *, min_period: float = 3.0,
                                "amplitude": amplitude})
     candidates.sort(key=lambda item: item["amplitude"], reverse=True)
     return candidates[:limit]
+
+
+def _validate_repair_image(image):
+    import numpy as np
+    if not isinstance(image, np.ndarray) or image.dtype != np.uint8:
+        raise ValueError("Expected uint8 numpy array")
+    if image.ndim not in (2, 3) or (image.ndim == 3 and image.shape[2] != 3):
+        raise ValueError("Expected grayscale or RGB image")
+    if min(image.shape[:2]) < 7:
+        raise ValueError("Image too small")
+
+
+def detect_dust(image, *, threshold: int = 35, max_area: int = 16,
+                polarity: str = "both", protected_mask=None):
+    """Return a boolean candidate mask for small isolated contrast outliers.
+
+    Candidates are not proven damage: legitimate details may be selected.
+    Review the mask before applying repair. True in protected_mask forbids repair.
+    """
+    import cv2
+    import numpy as np
+
+    _validate_repair_image(image)
+    if type(threshold) is not int or not 1 <= threshold <= 255:
+        raise ValueError("Threshold must be an integer from 1 to 255")
+    if type(max_area) is not int or not 1 <= max_area <= 100:
+        raise ValueError("Max area must be an integer from 1 to 100")
+    if polarity not in ("both", "dark", "bright"):
+        raise ValueError("Invalid polarity")
+    if protected_mask is not None:
+        if (not isinstance(protected_mask, np.ndarray)
+                or protected_mask.dtype != np.bool_
+                or protected_mask.shape != image.shape[:2]):
+            raise ValueError("Expected boolean protected mask matching image")
+    gray = image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+    background = cv2.medianBlur(gray, 5)
+    residual = gray.astype(np.int16) - background.astype(np.int16)
+    result = np.zeros(gray.shape, dtype=bool)
+    for sign in ((-1, 1) if polarity == "both" else ((-1,) if polarity == "dark" else (1,))):
+        binary = (sign * residual >= threshold).astype(np.uint8)
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
+        keep = np.zeros(count, dtype=bool)
+        for index in range(1, count):
+            x, y, w, h, area = stats[index]
+            if (area <= max_area and max(w, h) <= 2 * min(w, h) + 1
+                    and x > 0 and y > 0 and x + w < gray.shape[1]
+                    and y + h < gray.shape[0]):
+                keep[index] = True
+        result |= keep[labels]
+    if protected_mask is not None:
+        result &= ~protected_mask
+    return result
+
+
+def repair_masked_pixels(image, mask, *, radius: float = 3.0,
+                         method: str = "telea", protected_mask=None):
+    """Return a repaired copy; every pixel outside the effective mask is identical."""
+    import cv2
+    import numpy as np
+
+    _validate_repair_image(image)
+    if not isinstance(mask, np.ndarray) or mask.dtype != np.bool_ or mask.shape != image.shape[:2]:
+        raise ValueError("Expected boolean mask matching image")
+    if not math.isfinite(radius) or not 1 <= radius <= 10:
+        raise ValueError("Radius must be between 1 and 10")
+    if method not in ("telea", "ns"):
+        raise ValueError("Invalid inpainting method")
+    effective = mask.copy()
+    if protected_mask is not None:
+        if (not isinstance(protected_mask, np.ndarray)
+                or protected_mask.dtype != np.bool_
+                or protected_mask.shape != image.shape[:2]):
+            raise ValueError("Expected boolean protected mask matching image")
+        effective &= ~protected_mask
+    result = image.copy()
+    if not effective.any():
+        return result
+    if effective.mean() > 0.10:
+        raise ValueError("Repair mask exceeds 10 percent of image; review required")
+    flag = cv2.INPAINT_TELEA if method == "telea" else cv2.INPAINT_NS
+    repaired = cv2.inpaint(image, effective.astype(np.uint8) * 255, radius, flag)
+    result[effective] = repaired[effective]
+    return result
