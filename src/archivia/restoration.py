@@ -242,3 +242,58 @@ def detect_scratches(image, *, threshold: int = 35, min_length: int = 12,
     if protected_mask is not None:
         result &= ~protected_mask
     return result
+
+
+def correct_masked_stain(image, mask, *, reference_mask, strength: float = 0.5,
+                         max_shift: float = 40.0, protected_mask=None):
+    """Correct a selected color cast using an explicitly selected clean reference.
+
+    Estimate a robust Lab chroma offset only; preserve Lab lightness before
+    RGB conversion. No texture synthesis or automatic stain classification.
+    Reference must depict comparable material/skin under comparable lighting.
+    """
+    import cv2
+    import numpy as np
+
+    _validate_repair_image(image)
+    if image.ndim != 3:
+        raise ValueError("Stain chroma correction requires RGB")
+    for name, value in (("mask", mask), ("reference_mask", reference_mask)):
+        if not isinstance(value, np.ndarray) or value.dtype != np.bool_ or value.shape != image.shape[:2]:
+            raise ValueError("Expected boolean " + name + " matching image")
+    if not math.isfinite(strength) or not 0 <= strength <= 1:
+        raise ValueError("Strength must be between 0 and 1")
+    if not math.isfinite(max_shift) or not 0 < max_shift <= 80:
+        raise ValueError("Max shift must be between 0 and 80 Lab units")
+    if (mask & reference_mask).any():
+        raise ValueError("Reference must not overlap stain selection")
+    effective = mask.copy()
+    if protected_mask is not None:
+        if (not isinstance(protected_mask, np.ndarray)
+                or protected_mask.dtype != np.bool_
+                or protected_mask.shape != image.shape[:2]):
+            raise ValueError("Expected boolean protected mask matching image")
+        effective &= ~protected_mask
+    result = image.copy()
+    if not effective.any() or strength == 0:
+        return result
+    if effective.mean() > 0.10:
+        raise ValueError("Stain mask exceeds 10 percent of image; review required")
+    if reference_mask.sum() < 16 or effective.sum() < 16:
+        raise ValueError("At least 16 pixels required in selection and reference")
+    lab = cv2.cvtColor(image.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+    chroma = lab[:, :, 1:]
+    offset = np.median(chroma[reference_mask], axis=0) - np.median(chroma[effective], axis=0)
+    magnitude = float(np.linalg.norm(offset))
+    if magnitude == 0:
+        return result
+    offset *= min(1.0, max_shift / magnitude) * strength
+    # Feather inside selection only, including at image boundaries.
+    padded = np.pad(effective.astype(np.uint8), 1)
+    distance = cv2.distanceTransform(padded, cv2.DIST_L2, 5)[1:-1, 1:-1]
+    weights = np.minimum(distance / 3.0, 1.0)
+    chroma[effective] += weights[effective, None] * offset
+    rgb = cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+    corrected = np.clip(np.rint(rgb * 255), 0, 255).astype(np.uint8)
+    result[effective] = corrected[effective]
+    return result
