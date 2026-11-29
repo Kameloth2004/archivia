@@ -1,0 +1,216 @@
+"""Bancada de restauração: prévias em memória, nenhuma exportação."""
+from __future__ import annotations
+
+from PySide6.QtCore import QThread, Signal, Qt
+from PySide6.QtGui import QImage, QImageReader
+from PySide6.QtWidgets import (
+    QDialog, QLabel, QPushButton, QVBoxLayout, QHBoxLayout, QFormLayout,
+    QComboBox, QDoubleSpinBox, QWidget, QSplitter,
+)
+
+from .gui_viewer import verified_file, ZoomImageView, PREVIEW_MAX_BYTES
+from . import restoration
+
+MAX_PIXELS = 8_000_000
+
+
+def load_restoration_image(root, path, expected):
+    import numpy as np
+    info = verified_file(root, path, expected)
+    if info.st_size > PREVIEW_MAX_BYTES:
+        raise ValueError("Arquivo acima de 80 MiB.")
+    reader = QImageReader(str(path))
+    reader.setAutoTransform(True)
+    size = reader.size()
+    if not size.isValid() or not 0 < size.width() * size.height() <= MAX_PIXELS:
+        raise ValueError("Imagem inválida ou acima de 8 megapixels.")
+    if reader.supportsAnimation() or reader.imageCount() > 1:
+        raise ValueError("Somente imagens estáticas de uma página nesta etapa.")
+    image = reader.read()
+    if image.isNull():
+        raise ValueError(reader.errorString())
+    if image.hasAlphaChannel():
+        raise ValueError("Imagens com canal alfa ainda não são aceitas.")
+    verified_file(root, path, expected)
+    image = image.convertToFormat(QImage.Format.Format_RGB888)
+    return np.frombuffer(image.constBits(), dtype=np.uint8).reshape(
+        image.height(), image.bytesPerLine()
+    )[:, :image.width()*3].reshape(image.height(), image.width(), 3).copy()
+
+
+def array_to_image(array):
+    import numpy as np
+    array = np.ascontiguousarray(array)
+    height, width = array.shape[:2]
+    return QImage(array.data, width, height, width * 3,
+                  QImage.Format.Format_RGB888).copy()
+
+
+# labels, function name, parameter bounds/default/step.
+FILTERS = {
+    "Linhas horizontais (FFT)": ("reduce_horizontal_bands", (
+        ("period", "Período (px)", 3, 128, 12, 0.1),
+        ("strength", "Intensidade", 0, 1, 0.75, 0.05),
+    )),
+    "Cores": ("adjust_color", (
+        ("temperature", "Temperatura", -1, 1, 0, 0.05),
+        ("tint", "Verde / magenta", -1, 1, 0, 0.05),
+        ("saturation", "Saturação", 0, 2, 1, 0.05),
+        ("hue", "Rotação de tonalidade", -180, 180, 0, 1),
+    )),
+    "Ajustes tonais": ("adjust_tone", (
+        ("brightness", "Luminosidade", -1, 1, 0, 0.05),
+        ("contrast", "Contraste", 0.5, 2, 1, 0.05),
+        ("exposure", "Exposição (EV)", -3, 3, 0, 0.1),
+        ("gamma", "Gama", 0.25, 4, 1, 0.05),
+        ("shadows", "Sombras", -1, 1, 0, 0.05),
+        ("highlights", "Realces", -1, 1, 0, 0.05),
+    )),
+    "Redução de ruído": ("reduce_noise", (
+        ("strength", "Intensidade", 0, 1, 0.35, 0.05),
+        ("luminance", "Luminância", 0, 20, 6, 1),
+        ("chroma", "Cromaticidade", 0, 20, 8, 1),
+        ("preserve_detail", "Preservar detalhes", 0, 1, 0.75, 0.05),
+    )),
+}
+
+
+class _RestorationWorker(QThread):
+    ready = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, operation, parent=None):
+        super().__init__(parent)
+        self.operation = operation
+
+    def run(self):
+        try:
+            self.ready.emit(self.operation())
+        except Exception as exc:
+            self.failed.emit(f"{type(exc).__name__}: {str(exc)[:250]}")
+
+
+class RestorationDialog(QDialog):
+    def __init__(self, root, path, expected, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("ArchivIA — Restauração fotográfica")
+        self.resize(1180, 680)
+        self._source = None
+        self._worker = None
+        self._fields = {}
+        self._controls = None
+        outer = QVBoxLayout(self)
+        title = QLabel(path.name)
+        title.setTextFormat(Qt.TextFormat.PlainText)
+        outer.addWidget(title)
+        outer.addWidget(QLabel("Prévia experimental em memória — o original não será alterado."))
+        split = QSplitter(Qt.Orientation.Horizontal)
+        self.before, self.after = ZoomImageView(), ZoomImageView()
+        for label, view in (("Original", self.before), ("Prévia", self.after)):
+            panel = QWidget()
+            layout = QVBoxLayout(panel)
+            layout.addWidget(QLabel(label))
+            layout.addWidget(view, 1)
+            split.addWidget(panel)
+        outer.addWidget(split, 1)
+        zoom = QHBoxLayout()
+        for label, method in (("Ajustar à tela", "fit_image"), ("1:1", "actual_size")):
+            button = QPushButton(label)
+            button.clicked.connect(lambda checked=False, m=method: self._zoom(m))
+            zoom.addWidget(button)
+        zoom.addStretch()
+        outer.addLayout(zoom)
+        self.filter = QComboBox()
+        self.filter.addItems(FILTERS)
+        outer.addWidget(self.filter)
+        self.form = QFormLayout()
+        outer.addLayout(self.form)
+        self.filter.currentTextChanged.connect(self._build_fields)
+        self._build_fields(self.filter.currentText())
+        row = QHBoxLayout()
+        self.preview = QPushButton("Gerar prévia")
+        self.preview.clicked.connect(self._preview)
+        self.reset = QPushButton("Restaurar prévia")
+        self.reset.clicked.connect(self._reset)
+        self.close_button = QPushButton("Fechar")
+        self.close_button.clicked.connect(self.reject)
+        for button in (self.preview, self.reset, self.close_button):
+            row.addWidget(button)
+        outer.addLayout(row)
+        self.status = QLabel()
+        self.status.setWordWrap(True)
+        self.status.setTextFormat(Qt.TextFormat.PlainText)
+        outer.addWidget(self.status)
+        self._start(lambda: load_restoration_image(root, path, expected), self._loaded)
+
+    def _zoom(self, method):
+        for view in (self.before, self.after):
+            getattr(view, method)()
+
+    def _build_fields(self, name):
+        while self.form.rowCount():
+            self.form.removeRow(0)
+        self._fields = {}
+        for key, label, low, high, default, step in FILTERS[name][1]:
+            field = QDoubleSpinBox()
+            field.setDecimals(2)
+            field.setRange(low, high)
+            field.setSingleStep(step)
+            field.setValue(default)
+            self.form.addRow(label, field)
+            self._fields[key] = field
+
+    def _start(self, operation, callback):
+        self.preview.setEnabled(False)
+        self.reset.setEnabled(False)
+        self.filter.setEnabled(False)
+        self.status.setText("Processando…")
+        self._worker = _RestorationWorker(operation, self)
+        self._worker.ready.connect(callback)
+        self._worker.failed.connect(lambda error: self.status.setText(error))
+        self._worker.finished.connect(self._finished)
+        self._worker.start()
+
+    def _finished(self):
+        worker, self._worker = self._worker, None
+        worker.deleteLater()
+        self.filter.setEnabled(True)
+        self.preview.setEnabled(self._source is not None)
+        self.reset.setEnabled(self._source is not None)
+
+    def _loaded(self, source):
+        self._source = source
+        self.before.set_image(array_to_image(source))
+        self.after.set_image(array_to_image(source))
+        self.status.setText(f"{source.shape[1]} × {source.shape[0]} px — escolha um filtro.")
+
+    def _preview(self):
+        if self._source is None or self._worker is not None:
+            return
+        function = getattr(restoration, FILTERS[self.filter.currentText()][0])
+        params = {key: field.value() for key, field in self._fields.items()}
+        source = self._source
+        self._start(lambda: function(source, **params), self._show_result)
+
+    def _show_result(self, result):
+        self.after.set_image(array_to_image(result))
+        self.status.setText("Prévia pronta. Cada filtro parte do original; nada foi salvo.")
+
+    def _reset(self):
+        if self._source is not None and self._worker is None:
+            self.after.set_image(array_to_image(self._source))
+            self._build_fields(self.filter.currentText())
+            self.status.setText("Prévia original restaurada.")
+
+    def reject(self):
+        if self._worker is not None:
+            self.status.setText("Aguarde o término do processamento antes de fechar.")
+            return
+        super().reject()
+
+    def closeEvent(self, event):
+        if self._worker is not None:
+            event.ignore()
+            self.status.setText("Aguarde o término do processamento antes de fechar.")
+        else:
+            super().closeEvent(event)
