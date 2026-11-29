@@ -355,3 +355,62 @@ class ToneTests(unittest.TestCase):
                        {"protected_mask": np.zeros(self.image.shape, dtype=np.uint8)}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 adjust_tone(self.image, **kwargs)
+
+
+from archivia.restoration import reduce_noise
+
+
+@unittest.skipIf(np is None or cv2 is None, "Optional restoration dependencies not installed")
+class NoiseTests(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(123)
+        self.clean = np.full((64, 64), 120, dtype=np.uint8)
+        self.noisy = np.clip(self.clean.astype(float) + rng.normal(0, 5, self.clean.shape), 0, 255).astype(np.uint8)
+
+    def test_reduces_noise_and_keeps_input(self):
+        original = self.noisy.copy()
+        result = reduce_noise(self.noisy, strength=1, luminance=12)
+        self.assertLess(result.std(), original.std() * 0.7)
+        np.testing.assert_array_equal(self.noisy, original)
+        self.assertEqual(result.dtype, np.uint8)
+        self.assertEqual(result.shape, original.shape)
+
+    def test_zero_and_disabled_channels(self):
+        rgb = np.repeat(self.noisy[:, :, None], 3, axis=2)
+        for result in (reduce_noise(rgb, strength=0),
+                       reduce_noise(rgb, luminance=0, chroma=0),
+                       reduce_noise(self.noisy, luminance=0)):
+            source = rgb if result.ndim == 3 else self.noisy
+            np.testing.assert_array_equal(result, source)
+            self.assertFalse(np.shares_memory(result, source))
+
+    def test_detail_protection(self):
+        image = self.noisy.copy()
+        image[:, 32:] = np.minimum(image[:, 32:].astype(int) + 80, 255)
+        plain = reduce_noise(image, strength=1, luminance=20, preserve_detail=0)
+        protected = reduce_noise(image, strength=1, luminance=20, preserve_detail=1)
+        region = np.s_[:, 30:34]
+        difference = lambda value: np.abs(value[region].astype(float) - image[region]).mean()
+        self.assertLessEqual(difference(protected), difference(plain))
+
+    def test_rgb_selection_and_protection(self):
+        rgb = np.repeat(self.noisy[:, :, None], 3, axis=2)
+        rgb[:, :, 0] = np.clip(rgb[:, :, 0].astype(int) + 20, 0, 255)
+        mask = np.zeros(rgb.shape[:2], dtype=bool)
+        mask[8:56, 8:56] = True
+        protected = np.zeros_like(mask)
+        protected[24:40, 24:40] = True
+        result = reduce_noise(rgb, strength=1, luminance=12, mask=mask, protected_mask=protected)
+        effective = mask & ~protected
+        np.testing.assert_array_equal(result[~effective], rgb[~effective])
+        self.assertTrue(np.any(result[effective] != rgb[effective]))
+        self.assertEqual(result.dtype, rgb.dtype)
+        self.assertEqual(result.shape, rgb.shape)
+
+    def test_invalid_parameters(self):
+        for kwargs in ({"strength": -1}, {"luminance": 21}, {"chroma": -1},
+                       {"preserve_detail": 2}, {"strength": float("nan")},
+                       {"mask": np.zeros((2, 2), dtype=bool)},
+                       {"protected_mask": np.zeros(self.noisy.shape, dtype=np.uint8)}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                reduce_noise(self.noisy, **kwargs)
