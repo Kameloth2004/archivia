@@ -297,3 +297,89 @@ def correct_masked_stain(image, mask, *, reference_mask, strength: float = 0.5,
     corrected = np.clip(np.rint(rgb * 255), 0, 255).astype(np.uint8)
     result[effective] = corrected[effective]
     return result
+
+
+def _validate_color_image(image):
+    _validate_repair_image(image)
+    if image.ndim != 3:
+        raise ValueError("Color adjustment requires RGB")
+
+
+def _color_selection(image, mask=None, protected_mask=None):
+    import numpy as np
+    _validate_color_image(image)
+    effective = np.ones(image.shape[:2], dtype=bool)
+    for name, value in (("mask", mask), ("protected_mask", protected_mask)):
+        if value is not None:
+            if not isinstance(value, np.ndarray) or value.dtype != np.bool_ or value.shape != effective.shape:
+                raise ValueError("Expected boolean " + name + " matching image")
+            effective &= value if name == "mask" else ~value
+    return effective
+
+
+def adjust_color(image, *, temperature: float = 0.0, tint: float = 0.0,
+                 saturation: float = 1.0, hue: float = 0.0,
+                 mask=None, protected_mask=None):
+    """Manual color adjustment in Lab. Temperature/tint are relative, not Kelvin.
+
+    Temperature shifts b* toward yellow; tint shifts a* toward magenta.
+    Hue is degrees in the Lab chroma plane, saturation a chroma multiplier.
+    All defaults are neutral. Outside the effective selection bytes stay equal.
+    """
+    import cv2
+    import numpy as np
+    effective = _color_selection(image, mask, protected_mask)
+    for name, value, lower, upper in (
+        ("temperature", temperature, -1, 1), ("tint", tint, -1, 1),
+        ("saturation", saturation, 0, 2), ("hue", hue, -180, 180)
+    ):
+        if not math.isfinite(value) or not lower <= value <= upper:
+            raise ValueError("Invalid " + name)
+    result = image.copy()
+    if not effective.any() or (temperature == tint == hue == 0 and saturation == 1):
+        return result
+    lab = cv2.cvtColor(image.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+    chroma = lab[:, :, 1:][effective]
+    angle = math.radians(hue)
+    cos, sin = math.cos(angle), math.sin(angle)
+    a, b = chroma[:, 0].copy(), chroma[:, 1].copy()
+    chroma[:, 0] = saturation * (a * cos - b * sin) + 25 * tint
+    chroma[:, 1] = saturation * (a * sin + b * cos) + 25 * temperature
+    lab[:, :, 1:][effective] = chroma
+    rgb = cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+    result[effective] = np.clip(np.rint(rgb[effective] * 255), 0, 255).astype(np.uint8)
+    return result
+
+
+def white_balance_reference(image, reference_mask, *, strength: float = 0.5,
+                            mask=None, protected_mask=None):
+    """Neutralize a user-selected neutral reference using bounded linear RGB gains.
+
+    Reference should be gray/white, not clipped, under representative lighting.
+    No automatic selection or claim of recovering original colors.
+    """
+    import numpy as np
+    effective = _color_selection(image, mask, protected_mask)
+    if not isinstance(reference_mask, np.ndarray) or reference_mask.dtype != np.bool_ or reference_mask.shape != effective.shape:
+        raise ValueError("Expected boolean reference mask matching image")
+    if not math.isfinite(strength) or not 0 <= strength <= 1:
+        raise ValueError("Strength must be between 0 and 1")
+    samples = image[reference_mask]
+    samples = samples[((samples > 8) & (samples < 247)).all(axis=1)]
+    if len(samples) < 16:
+        raise ValueError("At least 16 non-clipped reference pixels required")
+    result = image.copy()
+    if strength == 0 or not effective.any():
+        return result
+
+    def linearize(values):
+        v = values.astype(np.float32) / 255
+        return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
+
+    ref = np.median(linearize(samples), axis=0)
+    target = float(ref @ np.array([0.2126, 0.7152, 0.0722]))
+    gains = 1 + strength * (np.clip(target / ref, 0.5, 2.0) - 1)
+    v = np.clip(linearize(image[effective]) * gains, 0, 1)
+    srgb = np.where(v <= 0.0031308, 12.92 * v, 1.055 * v ** (1 / 2.4) - 0.055)
+    result[effective] = np.clip(np.rint(srgb * 255), 0, 255).astype(np.uint8)
+    return result
