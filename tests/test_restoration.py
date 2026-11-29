@@ -172,3 +172,55 @@ class ScratchTests(unittest.TestCase):
                        {"polarity": "invalid"}, {"protected_mask": np.zeros((2, 2), dtype=bool)}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 detect_scratches(image, **kwargs)
+
+
+from archivia.restoration import correct_masked_stain
+
+
+@unittest.skipIf(np is None or cv2 is None, "Optional restoration dependencies not installed")
+class StainTests(unittest.TestCase):
+    def setUp(self):
+        self.image = np.full((80, 80, 3), (150, 140, 130), dtype=np.uint8)
+        self.mask = np.zeros((80, 80), dtype=bool)
+        self.mask[20:40, 20:40] = True
+        self.reference = np.zeros_like(self.mask)
+        self.reference[45:65, 45:65] = True
+        self.image[self.mask] = (175, 130, 105)
+
+    def test_chroma_improves_and_outside_unchanged(self):
+        original = self.image.copy()
+        result = correct_masked_stain(self.image, self.mask, reference_mask=self.reference, strength=1)
+        before = cv2.cvtColor(original.astype(np.float32)/255, cv2.COLOR_RGB2LAB)
+        after = cv2.cvtColor(result.astype(np.float32)/255, cv2.COLOR_RGB2LAB)
+        target = before[50, 50, 1:]
+        self.assertLess(np.linalg.norm(after[30, 30, 1:] - target),
+                        np.linalg.norm(before[30, 30, 1:] - target) * 0.2)
+        self.assertAlmostEqual(float(after[30, 30, 0]), float(before[30, 30, 0]), delta=1)
+        np.testing.assert_array_equal(result[~self.mask], original[~self.mask])
+        np.testing.assert_array_equal(self.image, original)
+
+    def test_protection_and_zero_strength(self):
+        protected = np.zeros_like(self.mask)
+        protected[25:35, 25:35] = True
+        result = correct_masked_stain(self.image, self.mask, reference_mask=self.reference,
+                                      protected_mask=protected)
+        np.testing.assert_array_equal(result[protected], self.image[protected])
+        zero = correct_masked_stain(self.image, self.mask, reference_mask=self.reference, strength=0)
+        np.testing.assert_array_equal(zero, self.image)
+        self.assertFalse(np.shares_memory(zero, self.image))
+
+    def test_feather_and_strength(self):
+        full = correct_masked_stain(self.image, self.mask, reference_mask=self.reference, strength=1)
+        half = correct_masked_stain(self.image, self.mask, reference_mask=self.reference, strength=0.5)
+        change = lambda result, y, x: np.linalg.norm(result[y,x].astype(float)-self.image[y,x])
+        self.assertLess(change(full,20,25), change(full,30,30))
+        self.assertLess(change(half,30,30), change(full,30,30))
+
+    def test_invalid_selections(self):
+        for mask, ref in ((self.mask, self.mask), (self.mask, np.zeros_like(self.mask)),
+                          (self.mask.astype(np.uint8), self.reference),
+                          (~self.reference, self.reference)):
+            with self.subTest(), self.assertRaises(ValueError):
+                correct_masked_stain(self.image, mask, reference_mask=ref)
+        with self.assertRaises(ValueError):
+            correct_masked_stain(self.image[:,:,0], self.mask, reference_mask=self.reference)
