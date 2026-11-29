@@ -87,3 +87,8 @@ Uma proposta só deve entrar se responder claramente:
 - **Não implementado:** recuperação automática, rollback confiável, movimentação entre unidades, segurança completa contra condições de corrida, autorização de lote, interface de revisão e executor generalizado.
 - **Suíte esperada:** 100 testes, assumindo 95 anteriores (o teste 95 ainda não teve homologação reportada). Nenhuma mídia do usuário deve ser usada nesta fase.
 
+
+
+## Extensão autorizada — preservação fotográfica (29/11/2026)
+
+O usuário aprovou um módulo opcional de restauração fotográfica, com núcleo independente e processamento offline. Ver [RESTORATION.md](RESTORATION.md). Esta exceção delimitada não autoriza alterações em originais, executor de organização, expansão genérica da GUI nem dependências obrigatórias. Primeiro filtro em memória e testes sintéticos; integração e exportação dependem de homologação.
