@@ -119,3 +119,56 @@ class DustRepairTests(unittest.TestCase):
             repair_masked_pixels(image, mask.astype(np.uint8))
         with self.assertRaises(ValueError):
             detect_dust(image, threshold=0)
+
+
+from archivia.restoration import detect_scratches
+
+
+@unittest.skipIf(np is None or cv2 is None, "Optional restoration dependencies not installed")
+class ScratchTests(unittest.TestCase):
+    def test_orientations_and_polarity(self):
+        for start, end in (((10, 20), (50, 20)), ((20, 10), (20, 50)),
+                           ((10, 10), (50, 50))):
+            for value, polarity in ((0, "dark"), (255, "bright")):
+                with self.subTest(start=start, end=end, polarity=polarity):
+                    image = np.full((64, 64), 120, dtype=np.uint8)
+                    cv2.line(image, start, end, value, 1)
+                    original = image.copy()
+                    mask = detect_scratches(image, polarity=polarity)
+                    np.testing.assert_array_equal(mask, image != 120)
+                    opposite = "bright" if polarity == "dark" else "dark"
+                    self.assertFalse(detect_scratches(image, polarity=opposite).any())
+                    np.testing.assert_array_equal(image, original)
+
+    def test_constant_and_compact_particle(self):
+        image = np.full((64, 64), 120, dtype=np.uint8)
+        self.assertFalse(detect_scratches(image).any())
+        image[20:23, 20:23] = 255
+        self.assertFalse(detect_scratches(image).any())
+
+    def test_disconnected_segments_no_gap_filling(self):
+        image = np.full((80, 80), 120, dtype=np.uint8)
+        image[20, 10:30] = 255
+        image[20, 35:55] = 255
+        np.testing.assert_array_equal(detect_scratches(image), image != 120)
+
+    def test_protection_and_repair(self):
+        image = np.full((64, 64, 3), 120, dtype=np.uint8)
+        image[20, 10:50] = 255
+        original = image.copy()
+        protected = np.zeros(image.shape[:2], dtype=bool)
+        protected[20, 25:30] = True
+        mask = detect_scratches(image, protected_mask=protected)
+        self.assertFalse(mask[protected].any())
+        self.assertTrue(mask[20, 15])
+        result = repair_masked_pixels(image, mask, protected_mask=protected)
+        np.testing.assert_array_equal(result[~mask], original[~mask])
+        self.assertLess(np.max(abs(result[20, 15].astype(int) - 120)), 10)
+        np.testing.assert_array_equal(image, original)
+
+    def test_invalid_parameters(self):
+        image = np.zeros((64, 64), dtype=np.uint8)
+        for kwargs in ({"threshold": 0}, {"max_width": 8}, {"min_length": 2},
+                       {"polarity": "invalid"}, {"protected_mask": np.zeros((2, 2), dtype=bool)}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                detect_scratches(image, **kwargs)
