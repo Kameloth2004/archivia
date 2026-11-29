@@ -499,3 +499,84 @@ def reduce_noise(image, *, strength: float = 0.35, luminance: float = 6.0,
     blended = original + weights * (candidate[effective].astype(np.float32) - original)
     result[effective] = np.clip(np.rint(blended), 0, 255).astype(np.uint8)
     return result
+
+
+def reduce_residual_bands(image, *, radius: int = 4, threshold: float = 4.0,
+                          strength: float = 0.75, max_shift: float = 30.0,
+                          protected_mask=None):
+    """Subtract robust row residuals relative to a local median baseline.
+
+    Assumes additive, approximately horizontal, narrow artifacts. No fixed
+    period needed. Genuine horizontal detail may also be affected.
+    """
+    import numpy as np
+    _validate_repair_image(image)
+    h, w = image.shape[:2]
+    if type(radius) is not int or not 2 <= radius <= min(32, (h-1)//2):
+        raise ValueError("Invalid radius")
+    for name, value, low, high in (("threshold", threshold, 0, 100),
+                                   ("strength", strength, 0, 1),
+                                   ("max_shift", max_shift, 1, 100)):
+        if not math.isfinite(value) or not low <= value <= high:
+            raise ValueError("Invalid " + name)
+    if protected_mask is not None:
+        if not isinstance(protected_mask, np.ndarray) or protected_mask.dtype != np.bool_ or protected_mask.shape != (h,w):
+            raise ValueError("Expected boolean protected mask")
+    result = image.copy()
+    if strength == 0:
+        return result
+    profile = np.median(image, axis=1).astype(np.float32)
+    padding = ((radius, radius),) + ((0,0),)*(profile.ndim-1)
+    padded = np.pad(profile, padding, mode="edge")
+    windows = np.lib.stride_tricks.sliding_window_view(padded, 2*radius+1, axis=0)
+    residual = profile - np.median(windows, axis=-1)
+    residual = np.where(np.abs(residual) >= threshold, residual, 0)
+    residual = np.clip(residual, -max_shift, max_shift)
+    adjusted = np.clip(np.rint(image.astype(np.float32) - strength*residual[:,None,...]), 0, 255).astype(np.uint8)
+    if protected_mask is None:
+        return adjusted
+    result[~protected_mask] = adjusted[~protected_mask]
+    return result
+
+
+def interpolate_horizontal_damage(image, mask, *, strength: float = 1.0,
+                                  max_width: int = 4, protected_mask=None):
+    """Interpolate only bounded vertical runs of explicitly selected pixels.
+
+    Skip runs wider than max_width, runs touching top/bottom, or runs with
+    protected pixels inside them. Both endpoints must be unmasked.
+    """
+    import numpy as np
+    _validate_repair_image(image)
+    h, w = image.shape[:2]
+    if not isinstance(mask, np.ndarray) or mask.dtype != np.bool_ or mask.shape != (h,w):
+        raise ValueError("Expected boolean mask")
+    if type(max_width) is not int or not 1 <= max_width <= 12:
+        raise ValueError("Invalid max_width")
+    if not math.isfinite(strength) or not 0 <= strength <= 1:
+        raise ValueError("Invalid strength")
+    if protected_mask is not None:
+        if not isinstance(protected_mask, np.ndarray) or protected_mask.dtype != np.bool_ or protected_mask.shape != (h,w):
+            raise ValueError("Expected boolean protected mask")
+    if mask.mean() > 0.10:
+        raise ValueError("Repair mask exceeds 10 percent of image; review required")
+    result = image.copy()
+    if strength == 0:
+        return result
+    for x in np.flatnonzero(mask.any(axis=0)):
+        transitions = np.flatnonzero(np.diff(np.r_[False, mask[:,x], False]))
+        for start, end in zip(transitions[::2], transitions[1::2]):
+            length = end-start
+            if start == 0 or end == h or length > max_width:
+                continue
+            if protected_mask is not None and protected_mask[start:end,x].any():
+                continue
+            top = image[start-1,x].astype(np.float32)
+            bottom = image[end,x].astype(np.float32)
+            weights = np.arange(1,length+1,dtype=np.float32)/(length+1)
+            if image.ndim == 3:
+                weights = weights[:,None]
+            estimate = top + weights*(bottom-top)
+            original = image[start:end,x].astype(np.float32)
+            result[start:end,x] = np.clip(np.rint(original + strength*(estimate-original)),0,255).astype(np.uint8)
+    return result
