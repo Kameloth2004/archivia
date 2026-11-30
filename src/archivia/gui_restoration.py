@@ -16,7 +16,7 @@ from .restoration_diagnostics import measured_period, preview_difference
 from . import restoration
 from .restoration_session import RestorationSession
 from .restoration_export import export_restored_image, FORMATS
-from .restoration_masks import edit_mask, mask_overlay
+from .restoration_masks import edit_mask, reference_overlay, prepare_reference_masks
 
 MAX_PIXELS = 8_000_000
 
@@ -125,6 +125,13 @@ FILTERS = {
     "Riscos e arranhões": ("repair_masked_pixels", (
         ("radius", "Raio de reconstrução", 1, 10, 3, 1),
     )),
+    "Manchas cromáticas": ("correct_masked_stain", (
+        ("strength", "Intensidade", 0, 1, 0.5, 0.05),
+        ("max_shift", "Correção cromática máxima", 1, 80, 40, 1),
+    )),
+    "Equilíbrio de branco": ("white_balance_reference", (
+        ("strength", "Intensidade", 0, 1, 0.5, 0.05),
+    )),
     "Cores": ("adjust_color", (
         ("temperature", "Temperatura", -1, 1, 0, 0.05),
         ("tint", "Verde / magenta", -1, 1, 0, 0.05),
@@ -148,7 +155,9 @@ FILTERS = {
 }
 
 
-MASK_FILTERS = {"Interpolação de linhas", "Poeira e partículas", "Riscos e arranhões"}
+DAMAGE_FILTERS = {"Interpolação de linhas", "Poeira e partículas", "Riscos e arranhões"}
+REFERENCE_FILTERS = {"Manchas cromáticas", "Equilíbrio de branco"}
+MASK_FILTERS = DAMAGE_FILTERS | REFERENCE_FILTERS
 
 
 class _RestorationWorker(QThread):
@@ -177,6 +186,7 @@ class RestorationDialog(QDialog):
         self._saved_digest = None
         self._session = None
         self._mask = None
+        self._reference = None
         self._worker = None
         self._fields = {}
         self._syncing = False
@@ -251,6 +261,10 @@ class RestorationDialog(QDialog):
         self.brush_width.setRange(1, 99)
         self.brush_width.setValue(3)
         self.brush_width.valueChanged.connect(self._mask_mode_changed)
+        self.mask_target = QComboBox()
+        self.mask_target.addItems(["Tratamento (vermelho)", "Referência (ciano)"])
+        self.mask_target.currentIndexChanged.connect(self._invalidate_pending)
+        self.mask_threshold_label = QLabel("Limiar")
         self.mask_threshold = QSpinBox()
         self.mask_threshold.setRange(1,255)
         self.mask_threshold.setValue(35)
@@ -258,7 +272,7 @@ class RestorationDialog(QDialog):
         self.mask_clear.clicked.connect(self._clear_mask)
         self.mask_count = QLabel("0%")
         for widget in (self.mask_detect, self.mask_mode, QLabel("Pincel (px)"), self.brush_width,
-                       QLabel("Limiar"), self.mask_threshold, self.mask_clear, self.mask_count):
+                       self.mask_threshold_label, self.mask_threshold, self.mask_target, self.mask_clear, self.mask_count):
             mask_layout.addWidget(widget)
         outer.addWidget(self.mask_panel)
         self.form = QFormLayout()
@@ -409,8 +423,13 @@ class RestorationDialog(QDialog):
         self.before.clear_guides()
         self.fft_panel.setVisible(name == "Linhas horizontais (FFT)")
         self.mask_panel.setVisible(name in MASK_FILTERS)
-        self.mask_detect.setVisible(name != "Interpolação de linhas")
+        automatic = name in ("Poeira e partículas", "Riscos e arranhões")
+        self.mask_detect.setVisible(automatic)
+        self.mask_threshold.setVisible(automatic)
+        self.mask_threshold_label.setVisible(automatic)
+        self.mask_target.setVisible(name == "Manchas cromáticas")
         self._clear_mask()
+        self.mask_target.setCurrentIndex(1 if name == "Equilíbrio de branco" else 0)
         for key, label, low, high, default, step in FILTERS[name][1]:
             field = QSpinBox() if key in ("harmonics", "radius", "max_width") else QDoubleSpinBox()
             if key not in ("harmonics", "radius", "max_width"):
@@ -434,6 +453,7 @@ class RestorationDialog(QDialog):
 
     def _clear_mask(self):
         self._mask = None
+        self._reference = None
         self.mask_mode.setCurrentIndex(0)
         self.after.set_mask_editing(False)
         self.after.show_mask()
@@ -441,21 +461,35 @@ class RestorationDialog(QDialog):
         self._invalidate_pending()
 
     def _render_mask(self):
-        self.after.show_mask(array_to_image(mask_overlay(self._mask)))
-        self.mask_count.setText(f"{100*self._mask.mean():.2f}%")
+        if self._mask is None and self._reference is None:
+            self.after.show_mask()
+            self.mask_count.setText("0%")
+            return
+        self.after.show_mask(array_to_image(reference_overlay(self._mask, self._reference)))
+        damage = 100*self._mask.mean() if self._mask is not None else 0
+        reference = int(self._reference.sum()) if self._reference is not None else 0
+        self.mask_count.setText(f"Tratamento: {damage:.2f}% | Ref.: {reference} px")
 
     def _edit_mask_point(self, x, y):
         if self._session is None or self._worker is not None or self.filter.currentText() not in MASK_FILTERS:
             return
         import numpy as np
         self._invalidate_pending()
-        if self._mask is None:
-            self._mask = np.zeros(self._source.shape[:2], dtype=bool)
         mode = self.mask_mode.currentIndex()
         if not mode:
             return
-        edit_mask(self._mask, x, y, width=self.brush_width.value(),
+        name = self.filter.currentText()
+        is_reference = name == "Equilíbrio de branco" or (
+            name == "Manchas cromáticas" and self.mask_target.currentIndex() == 1)
+        attr = "_reference" if is_reference else "_mask"
+        other = "_mask" if is_reference else "_reference"
+        if getattr(self, attr) is None:
+            setattr(self, attr, np.zeros(self._source.shape[:2], dtype=bool))
+        selected = getattr(self, attr)
+        edit_mask(selected, x, y, width=self.brush_width.value(),
                   erase=mode in (2,4), horizontal=mode in (3,4))
+        if getattr(self, other) is not None:
+            selected &= ~getattr(self, other)
         self._render_mask()
 
     def _detect_mask(self):
@@ -478,6 +512,8 @@ class RestorationDialog(QDialog):
             self._session.discard()
             self.after.replace_image(array_to_image(self._session.current))
             self.metrics.setText("Prévia descartada — gere uma nova prévia.")
+            if self._mask is not None or self._reference is not None:
+                self._render_mask()
         if hasattr(self, "apply_button"):
             self._update_history_buttons()
 
@@ -544,7 +580,20 @@ class RestorationDialog(QDialog):
         name = self.filter.currentText()
         source = self._session.current
         history_params = dict(params)
-        if name in MASK_FILTERS:
+        if name in REFERENCE_FILTERS:
+            try:
+                selections = prepare_reference_masks(source, self._mask, self._reference,
+                    localized=name == "Manchas cromáticas")
+            except ValueError as exc:
+                self.status.setText(str(exc))
+                return
+            params.update(selections)
+            history_params["pixels_referencia"] = int(selections["reference_mask"].sum())
+            if "mask" in selections:
+                history_params["pixels_marcados"] = int(selections["mask"].sum())
+            self.after.show_mask()
+            self.mask_mode.setCurrentIndex(0)
+        elif name in DAMAGE_FILTERS:
             if self._mask is None or not self._mask.any():
                 self.status.setText("Marque ou detecte danos antes de gerar a prévia.")
                 return
