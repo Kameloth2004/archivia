@@ -38,17 +38,19 @@ def mask_overlay(mask):
     return rgba
 
 
-def reference_overlay(mask, reference):
+def reference_overlay(mask, reference, protection=None):
     """Show disjoint damage and reference selections in red and cyan."""
     import numpy as np
-    if mask is None and reference is None:
+    if mask is None and reference is None and protection is None:
         raise ValueError("At least one mask required")
-    shape = (mask if mask is not None else reference).shape
+    shape = next(item.shape for item in (mask, reference, protection) if item is not None)
     rgba = np.zeros((*shape, 4), dtype=np.uint8)
     if mask is not None:
         rgba[mask] = (255, 65, 40, 150)
     if reference is not None:
         rgba[reference] = (0, 210, 230, 150)
+    if protection is not None:
+        rgba[protection] = (70, 200, 75, 140)
     return rgba
 
 
@@ -74,3 +76,29 @@ def prepare_reference_masks(source, mask, reference, *, localized):
     if target.mean() > .10:
         raise ValueError("Máscara acima de 10%. Reduza a seleção.")
     return {"mask": target, "reference_mask": ref}
+
+
+def edit_stroke(mask, start, end, *, width=3, erase=False, horizontal=False):
+    """Stamp a continuous pixel-space stroke, even between sparse mouse events."""
+    x0, y0 = start
+    x1, y1 = end
+    if not all(math.isfinite(v) for v in (x0,y0,x1,y1)):
+        raise ValueError("Invalid stroke")
+    steps = max(1, math.ceil(max(abs(x1-x0), abs(y1-y0))))
+    for i in range(steps+1):
+        t = i / steps
+        edit_mask(mask, x0+(x1-x0)*t, y0+(y1-y0)*t,
+                  width=width, erase=erase, horizontal=horizontal)
+
+
+def preserve_protected(source, result, protection):
+    """Guarantee byte-identical protected pixels for every same-size filter."""
+    import numpy as np
+    if protection is None:
+        return result
+    if (protection.dtype != np.bool_ or protection.shape != source.shape[:2]
+            or result.shape != source.shape or result.dtype != source.dtype):
+        raise ValueError("Invalid protection or incompatible result")
+    output = result.copy()
+    output[protection] = source[protection]
+    return output
