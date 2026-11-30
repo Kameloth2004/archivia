@@ -1,8 +1,9 @@
 """Specialized restoration view; does not change the normal media viewer."""
-from PySide6.QtCore import Signal, Qt, QTimer
+from PySide6.QtCore import Signal, Qt, QRectF, QEvent
 from PySide6.QtGui import QColor, QPen, QPixmap
 from PySide6.QtWidgets import QGraphicsView
 from .gui_viewer import ZoomImageView
+from .restoration_masks import brush_bounds
 
 
 class RestorationView(ZoomImageView):
@@ -15,6 +16,9 @@ class RestorationView(ZoomImageView):
         super().__init__(parent)
         self.measuring = False
         self.mask_editing = False
+        self._brush_width = 3
+        self._brush_horizontal = False
+        self._brush_pos = None
         self._overlay = None
         self._guides = []
         self.setMouseTracking(True)
@@ -34,8 +38,50 @@ class RestorationView(ZoomImageView):
         self.mask_editing = enabled
         self.setDragMode(QGraphicsView.DragMode.NoDrag if enabled
                          else QGraphicsView.DragMode.ScrollHandDrag)
-        self.viewport().setCursor(Qt.CursorShape.CrossCursor if enabled
+        if not enabled:
+            self._brush_pos = None
+        self.viewport().setCursor(Qt.CursorShape.ArrowCursor if enabled
                                   else Qt.CursorShape.OpenHandCursor)
+        self.viewport().update()
+
+    def set_brush(self, width, horizontal=False):
+        self._brush_width = width
+        self._brush_horizontal = horizontal
+        self.viewport().update()
+
+    def viewportEvent(self, event):
+        if event.type() == QEvent.Type.Leave:
+            self._brush_pos = None
+            if self.mask_editing:
+                self.viewport().setCursor(Qt.CursorShape.ArrowCursor)
+            self.viewport().update()
+        return super().viewportEvent(event)
+
+    def drawForeground(self, painter, rect):
+        super().drawForeground(painter, rect)
+        if not self.mask_editing or self._brush_pos is None:
+            return
+        point = self.mapToScene(self._brush_pos)
+        bounds = self._pixmap_item.boundingRect()
+        if not bounds.contains(point):
+            return
+        x, y, w, h = brush_bounds(point.x(), point.y(), self._brush_width)
+        shape = QRectF(x, y, w, h)
+        if self._brush_horizontal:
+            shape = QRectF(bounds.left(), y, bounds.width(), h)
+        painter.save()
+        painter.setClipRect(bounds)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        for color, thickness in (("#101010", 3), ("#ffffff", 1)):
+            pen = QPen(QColor(color))
+            pen.setCosmetic(True)
+            pen.setWidth(thickness)
+            painter.setPen(pen)
+            if self._brush_horizontal:
+                painter.drawRect(shape)
+            else:
+                painter.drawEllipse(shape)
+        painter.restore()
 
     def show_mask(self, image=None):
         if self._overlay is not None:
@@ -65,6 +111,11 @@ class RestorationView(ZoomImageView):
 
     def mouseMoveEvent(self, event):
         point = self._image_position(event)
+        if self.mask_editing:
+            self._brush_pos = event.position().toPoint() if point is not None else None
+            self.viewport().setCursor(Qt.CursorShape.BlankCursor if point is not None
+                                      else Qt.CursorShape.ArrowCursor)
+            self.viewport().update()
         self.position_changed.emit(f"X: {point.x():.1f}  Y: {point.y():.1f}" if point else "X: —  Y: —")
         super().mouseMoveEvent(event)
 
