@@ -16,7 +16,7 @@ from .restoration_diagnostics import measured_period, preview_difference
 from . import restoration
 from .restoration_session import RestorationSession
 from .restoration_export import export_restored_image, FORMATS
-from .restoration_masks import edit_mask, reference_overlay, prepare_reference_masks
+from .restoration_masks import edit_stroke, reference_overlay, prepare_reference_masks, preserve_protected
 
 MAX_PIXELS = 8_000_000
 
@@ -187,6 +187,7 @@ class RestorationDialog(QDialog):
         self._session = None
         self._mask = None
         self._reference = None
+        self._protection = None
         self._worker = None
         self._fields = {}
         self._syncing = False
@@ -207,6 +208,7 @@ class RestorationDialog(QDialog):
         self.after.view_changed.connect(lambda: self._queue_sync(self.after))
         self.before.point_selected.connect(self._measure_point)
         self.after.mask_point.connect(self._edit_mask_point)
+        self.after.mask_segment.connect(self._edit_mask_segment)
         for label, view in (("Original", self.before), ("Prévia", self.after)):
             panel = QWidget()
             layout = QVBoxLayout(panel)
@@ -256,7 +258,7 @@ class RestorationDialog(QDialog):
         self.mask_detect.clicked.connect(self._detect_mask)
         self.mask_mode = QComboBox()
         self.mask_mode.addItems(["Navegar", "Marcar", "Apagar", "Marcar linha inteira", "Apagar linha inteira"])
-        self.mask_mode.currentIndexChanged.connect(self._mask_mode_changed)
+        self.mask_mode.currentIndexChanged.connect(self._damage_mode_changed)
         self.brush_width = QSpinBox()
         self.brush_width.setRange(1, 99)
         self.brush_width.setValue(3)
@@ -275,6 +277,30 @@ class RestorationDialog(QDialog):
                        self.mask_threshold_label, self.mask_threshold, self.mask_target, self.mask_clear, self.mask_count):
             mask_layout.addWidget(widget)
         outer.addWidget(self.mask_panel)
+        self.protection_panel = QWidget()
+        protection_row = QHBoxLayout(self.protection_panel)
+        protection_row.setContentsMargins(0,0,0,0)
+        self.protect_mode = QComboBox()
+        self.protect_mode.addItems(["Proteção: desligar edição", "Proteger (verde)", "Apagar proteção"])
+        self.protect_mode.currentIndexChanged.connect(self._protection_mode_changed)
+        self.protect_width = QSpinBox()
+        self.protect_width.setRange(1,99)
+        self.protect_width.setValue(20)
+        self.protect_width.valueChanged.connect(self._mask_mode_changed)
+        self.protect_clear = QPushButton("Limpar proteção")
+        self.protect_clear.clicked.connect(self._clear_protection)
+        self.protect_show = QPushButton("Exibir proteção")
+        self.protect_show.setCheckable(True)
+        self.protect_show.setChecked(True)
+        self.protect_show.toggled.connect(self._render_mask)
+        self.protect_count = QLabel("Protegido: 0%")
+        for widget in (self.protect_mode, QLabel("Pincel (px)"), self.protect_width,
+                       self.protect_clear, self.protect_show, self.protect_count):
+            protection_row.addWidget(widget)
+        outer.addWidget(self.protection_panel)
+        self._mask_render_timer = QTimer(self)
+        self._mask_render_timer.setSingleShot(True)
+        self._mask_render_timer.timeout.connect(self._render_mask)
         self.form = QFormLayout()
         self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
         outer.addLayout(self.form)
@@ -448,49 +474,86 @@ class RestorationDialog(QDialog):
 
     def _mask_mode_changed(self, *_args):
         mode = self.mask_mode.currentIndex()
+        if self.protect_mode.currentIndex():
+            self.after.set_brush(self.protect_width.value())
+            self.after.set_mask_editing(self._worker is None and self._session is not None)
+            return
         self.after.set_brush(self.brush_width.value(), horizontal=mode in (3,4))
-        self.after.set_mask_editing(mode != 0 and self._worker is None)
+        self.after.set_mask_editing(mode != 0 and self._worker is None and self._session is not None)
+
+    def _damage_mode_changed(self, *_args):
+        if self.mask_mode.currentIndex():
+            self.protect_mode.setCurrentIndex(0)
+        self._mask_mode_changed()
+
+    def _protection_mode_changed(self, *_args):
+        if self.protect_mode.currentIndex():
+            self.mask_mode.setCurrentIndex(0)
+            self._invalidate_pending()
+        self._mask_mode_changed()
+
+    def _clear_protection(self):
+        self._protection = None
+        self._invalidate_pending()
+        self._render_mask()
 
     def _clear_mask(self):
         self._mask = None
         self._reference = None
         self.mask_mode.setCurrentIndex(0)
         self.after.set_mask_editing(False)
-        self.after.show_mask()
-        self.mask_count.setText("0%")
+        self.protect_mode.setCurrentIndex(0)
         self._invalidate_pending()
+        self._render_mask()
 
-    def _render_mask(self):
-        if self._mask is None and self._reference is None:
+    def _render_mask(self, *_args):
+        self._mask_render_timer.stop()
+        pending = self._session is not None and self._session.pending is not None
+        damage = None if pending else self._mask
+        reference = None if pending else self._reference
+        protection = self._protection if self.protect_show.isChecked() else None
+        if all(item is None for item in (damage, reference, protection)):
             self.after.show_mask()
-            self.mask_count.setText("0%")
-            return
-        self.after.show_mask(array_to_image(reference_overlay(self._mask, self._reference)))
-        damage = 100*self._mask.mean() if self._mask is not None else 0
-        reference = int(self._reference.sum()) if self._reference is not None else 0
-        self.mask_count.setText(f"Tratamento: {damage:.2f}% | Ref.: {reference} px")
+        else:
+            self.after.show_mask(array_to_image(reference_overlay(damage, reference, protection)))
+        percent = 100*self._mask.mean() if self._mask is not None else 0
+        count = int(self._reference.sum()) if self._reference is not None else 0
+        protected = 100*self._protection.mean() if self._protection is not None else 0
+        self.mask_count.setText(f"Tratamento: {percent:.2f}% | Ref.: {count} px")
+        self.protect_count.setText(f"Protegido: {protected:.2f}%")
 
     def _edit_mask_point(self, x, y):
-        if self._session is None or self._worker is not None or self.filter.currentText() not in MASK_FILTERS:
+        self._edit_mask_segment(x, y, x, y)
+
+    def _edit_mask_segment(self, x0, y0, x1, y1):
+        if self._session is None or self._worker is not None:
             return
         import numpy as np
-        self._invalidate_pending()
+        protection_mode = self.protect_mode.currentIndex()
         mode = self.mask_mode.currentIndex()
-        if not mode:
-            return
         name = self.filter.currentText()
-        is_reference = name == "Equilíbrio de branco" or (
-            name == "Manchas cromáticas" and self.mask_target.currentIndex() == 1)
-        attr = "_reference" if is_reference else "_mask"
-        other = "_mask" if is_reference else "_reference"
-        if getattr(self, attr) is None:
-            setattr(self, attr, np.zeros(self._source.shape[:2], dtype=bool))
-        selected = getattr(self, attr)
-        edit_mask(selected, x, y, width=self.brush_width.value(),
-                  erase=mode in (2,4), horizontal=mode in (3,4))
-        if getattr(self, other) is not None:
-            selected &= ~getattr(self, other)
-        self._render_mask()
+        if not protection_mode and (not mode or name not in MASK_FILTERS):
+            return
+        self._invalidate_pending()
+        if protection_mode:
+            if self._protection is None:
+                self._protection = np.zeros(self._source.shape[:2], dtype=bool)
+            edit_stroke(self._protection, (x0,y0), (x1,y1),
+                        width=self.protect_width.value(), erase=protection_mode==2)
+        else:
+            is_reference = name == "Equilíbrio de branco" or (
+                name == "Manchas cromáticas" and self.mask_target.currentIndex() == 1)
+            attr = "_reference" if is_reference else "_mask"
+            other = "_mask" if is_reference else "_reference"
+            if getattr(self, attr) is None:
+                setattr(self, attr, np.zeros(self._source.shape[:2], dtype=bool))
+            selected = getattr(self, attr)
+            edit_stroke(selected, (x0,y0), (x1,y1), width=self.brush_width.value(),
+                        erase=mode in (2,4), horizontal=mode in (3,4))
+            if getattr(self, other) is not None:
+                selected &= ~getattr(self, other)
+        if not self._mask_render_timer.isActive():
+            self._mask_render_timer.start(40)
 
     def _detect_mask(self):
         if self._session is None or self._worker is not None:
@@ -534,6 +597,7 @@ class RestorationDialog(QDialog):
         self.before.clear_guides()
         self.fft_panel.setEnabled(False)
         self.mask_panel.setEnabled(False)
+        self.protection_panel.setEnabled(False)
         self.after.set_mask_editing(False)
         for field in self._fields.values():
             field.setEnabled(False)
@@ -551,6 +615,7 @@ class RestorationDialog(QDialog):
         self.filter.setEnabled(True)
         self.fft_panel.setEnabled(self._source is not None)
         self.mask_panel.setEnabled(self._source is not None)
+        self.protection_panel.setEnabled(self._source is not None)
         self._mask_mode_changed()
         for field in self._fields.values():
             field.setEnabled(self._source is not None)
@@ -580,6 +645,9 @@ class RestorationDialog(QDialog):
         name = self.filter.currentText()
         source = self._session.current
         history_params = dict(params)
+        protection = self._protection.copy() if self._protection is not None else None
+        if protection is not None:
+            history_params['pixels_protegidos'] = int(protection.sum())
         if name in REFERENCE_FILTERS:
             try:
                 selections = prepare_reference_masks(source, self._mask, self._reference,
@@ -587,6 +655,11 @@ class RestorationDialog(QDialog):
             except ValueError as exc:
                 self.status.setText(str(exc))
                 return
+            if protection is not None and 'mask' in selections:
+                selections['mask'] &= ~protection
+                if selections['mask'].sum() < 16:
+                    self.status.setText('Selecione pelo menos 16 pixels não protegidos da mancha.')
+                    return
             params.update(selections)
             history_params["pixels_referencia"] = int(selections["reference_mask"].sum())
             if "mask" in selections:
@@ -600,6 +673,11 @@ class RestorationDialog(QDialog):
             mask = self._mask.copy()
             if source.shape[2] == 4:
                 mask &= source[:,:,3] > 0
+            if protection is not None:
+                mask &= ~protection
+            if not mask.any():
+                self.status.setText('Nenhum pixel disponível para reparar.')
+                return
             if mask.mean() > 0.10:
                 self.status.setText("Máscara acima de 10%. Reduza a seleção.")
                 return
@@ -607,8 +685,12 @@ class RestorationDialog(QDialog):
             params["mask"] = mask
             self.after.show_mask()
             self.mask_mode.setCurrentIndex(0)
+        self.protect_mode.setCurrentIndex(0)
+        self._mask_render_timer.stop()
+        self.after.show_mask()
         def operation():
             result = apply_preview_filter(source, function, params)
+            result = preserve_protected(source, result, protection)
             return result, preview_difference(self._source, result), name, history_params
         self._start(operation, self._show_result)
 
@@ -616,6 +698,7 @@ class RestorationDialog(QDialog):
         result, metrics, name, params = payload
         self._session.stage(result, name, params)
         self.after.replace_image(array_to_image(result))
+        self._render_mask()
         self.metrics.setText(f"Pixels visíveis alterados: {metrics['changed_percent']:.2f}% | Diferença RGB média: {metrics['mean']:.2f}/255 | Máxima: {metrics['maximum']}/255")
         self.status.setText("Prévia pronta. Clique em Aplicar filtro para acumular o tratamento em memória.")
 
