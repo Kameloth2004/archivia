@@ -1,6 +1,8 @@
 """Bancada de restauração: prévias em memória, nenhuma exportação."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import QThread, Signal, Qt, QTimer
 from PySide6.QtGui import QImage, QImageReader, QPainter, QColor, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
@@ -13,6 +15,7 @@ from .gui_restoration_view import RestorationView
 from .restoration_diagnostics import measured_period, preview_difference
 from . import restoration
 from .restoration_session import RestorationSession
+from .restoration_export import export_restored_image, FORMATS
 from .restoration_masks import edit_mask, mask_overlay
 
 MAX_PIXELS = 8_000_000
@@ -170,6 +173,8 @@ class RestorationDialog(QDialog):
         self.setWindowFlags(self.windowFlags() | Qt.WindowType.WindowMinMaxButtonsHint)
         self.resize(1180, 680)
         self._source = None
+        self._source_path = Path(path)
+        self._saved_digest = None
         self._session = None
         self._mask = None
         self._worker = None
@@ -276,9 +281,11 @@ class RestorationDialog(QDialog):
         self.original_button.clicked.connect(self._original)
         self.reset = QPushButton("Descartar prévia")
         self.reset.clicked.connect(self._reset)
+        self.save_button = QPushButton("Salvar como...")
+        self.save_button.clicked.connect(self._save_as)
         self.close_button = QPushButton("Fechar")
         self.close_button.clicked.connect(self.reject)
-        for button in (self.preview, self.apply_button, self.reset, self.undo_button, self.redo_button, self.history_button, self.original_button, self.close_button):
+        for button in (self.preview, self.apply_button, self.reset, self.undo_button, self.redo_button, self.history_button, self.original_button, self.save_button, self.close_button):
             row.addWidget(button)
         outer.addLayout(row)
         self.metrics = QLabel("Diferença: —")
@@ -481,6 +488,7 @@ class RestorationDialog(QDialog):
         self.redo_button.setEnabled(bool(ready and self._session.can_redo))
         self.history_button.setEnabled(bool(ready))
         self.original_button.setEnabled(bool(ready))
+        self.save_button.setEnabled(bool(ready))
 
     def _start(self, operation, callback):
         self.preview.setEnabled(False)
@@ -613,15 +621,74 @@ class RestorationDialog(QDialog):
             self._session.discard()
             self._display_current("Prévia descartada. Tratamentos aplicados preservados.")
 
-    def reject(self):
+    def _visible_result(self):
+        if self._session.pending is not None:
+            return self._session.pending[0]
+        return self._session.current
+
+    @staticmethod
+    def _digest(array):
+        import hashlib
+        return hashlib.sha256(array.tobytes()).digest()
+
+    def _save_as(self):
+        if self._session is None or self._worker is not None:
+            return
+        from PySide6.QtWidgets import QFileDialog, QMessageBox
+        from PIL import features
+        filters = {"PNG (*.png)": "PNG", "JPEG (*.jpg *.jpeg)": "JPEG",
+                   "TIFF (*.tif *.tiff)": "TIFF", "Bitmap (*.bmp)": "BMP"}
+        if features.check("webp"):
+            filters["WebP sem perdas (*.webp)"] = "WEBP"
+        dialog = QFileDialog(self, "Salvar fotografia restaurada")
+        dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+        dialog.setNameFilters(list(filters))
+        dialog.selectNameFilter("PNG (*.png)")
+        dialog.setDefaultSuffix("png")
+        dialog.setOption(QFileDialog.Option.DontConfirmOverwrite, True)
+        dialog.setDirectory(str(self._source_path.parent))
+        dialog.selectFile(self._source_path.stem + "_restaurada")
+        dialog.filterSelected.connect(lambda label: dialog.setDefaultSuffix(FORMATS[filters[label]][0][1:]))
+        if not dialog.exec():
+            return
+        destination = Path(dialog.selectedFiles()[0])
+        format_ = filters[dialog.selectedNameFilter()]
+        quality = 95
+        if format_ == "JPEG":
+            quality, ok = QInputDialog.getInt(self, "Qualidade JPEG", "Qualidade (1–100):", 95, 1, 100)
+            if not ok:
+                return
+        result = self._visible_result()
+        def operation():
+            path = export_restored_image(result, destination, source=self._source_path,
+                                         format=format_, quality=quality)
+            return path, self._digest(result)
+        self._start(operation, self._export_done)
+
+    def _export_done(self, payload):
+        path, self._saved_digest = payload
+        self.status.setText(f"Imagem exportada: {path} — histórico mantido.")
+
+    def _can_close(self):
         if self._worker is not None:
             self.status.setText("Aguarde o término do processamento antes de fechar.")
-            return
-        super().reject()
+            return False
+        if self._session is None:
+            return True
+        result = self._visible_result()
+        digest = self._digest(result)
+        if digest in (self._saved_digest, self._digest(self._session.original)):
+            return True
+        from PySide6.QtWidgets import QMessageBox
+        return QMessageBox.question(self, "Alterações não exportadas",
+            "O resultado atual ainda não foi exportado. Fechar e perder a edição?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
+
+    def reject(self):
+        if self._can_close():
+            super().reject()
 
     def closeEvent(self, event):
-        if self._worker is not None:
-            event.ignore()
-            self.status.setText("Aguarde o término do processamento antes de fechar.")
-        else:
-            super().closeEvent(event)
+        # QDialog.closeEvent delegates to reject(), which checks unsaved changes.
+        super().closeEvent(event)
