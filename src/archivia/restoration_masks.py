@@ -36,3 +36,41 @@ def mask_overlay(mask):
     rgba = np.zeros((*mask.shape,4), dtype=np.uint8)
     rgba[mask] = (255, 65, 40, 150)
     return rgba
+
+
+def reference_overlay(mask, reference):
+    """Show disjoint damage and reference selections in red and cyan."""
+    import numpy as np
+    if mask is None and reference is None:
+        raise ValueError("At least one mask required")
+    shape = (mask if mask is not None else reference).shape
+    rgba = np.zeros((*shape, 4), dtype=np.uint8)
+    if mask is not None:
+        rgba[mask] = (255, 65, 40, 150)
+    if reference is not None:
+        rgba[reference] = (0, 210, 230, 150)
+    return rgba
+
+
+def prepare_reference_masks(source, mask, reference, *, localized):
+    """Validate visible selections for reference-based color corrections."""
+    import numpy as np
+    shape = source.shape[:2]
+    visible = source[:,:,3] > 0 if source.shape[2] == 4 else np.ones(shape, dtype=bool)
+    if reference is None or reference.shape != shape or reference.dtype != np.bool_:
+        raise ValueError("Selecione uma região de referência.")
+    ref = reference & visible
+    if ref.sum() < 16:
+        raise ValueError("A referência precisa de pelo menos 16 pixels visíveis.")
+    if not localized:
+        return {"reference_mask": ref}
+    if mask is None or mask.shape != shape or mask.dtype != np.bool_:
+        raise ValueError("Selecione a região da mancha.")
+    target = mask & visible
+    if target.sum() < 16:
+        raise ValueError("A mancha precisa de pelo menos 16 pixels visíveis.")
+    if (target & ref).any():
+        raise ValueError("Mancha e referência não podem se sobrepor.")
+    if target.mean() > .10:
+        raise ValueError("Máscara acima de 10%. Reduza a seleção.")
+    return {"mask": target, "reference_mask": ref}
