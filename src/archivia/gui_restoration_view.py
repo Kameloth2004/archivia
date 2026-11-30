@@ -1,6 +1,6 @@
 """Specialized restoration view; does not change the normal media viewer."""
 from PySide6.QtCore import Signal, Qt, QTimer
-from PySide6.QtGui import QColor, QPen
+from PySide6.QtGui import QColor, QPen, QPixmap
 from PySide6.QtWidgets import QGraphicsView
 from .gui_viewer import ZoomImageView
 
@@ -9,10 +9,13 @@ class RestorationView(ZoomImageView):
     position_changed = Signal(str)
     point_selected = Signal(float)
     view_changed = Signal()
+    mask_point = Signal(float, float)
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.measuring = False
+        self.mask_editing = False
+        self._overlay = None
         self._guides = []
         self.setMouseTracking(True)
         self.viewport().setMouseTracking(True)
@@ -26,6 +29,21 @@ class RestorationView(ZoomImageView):
                          else QGraphicsView.DragMode.ScrollHandDrag)
         self.viewport().setCursor(Qt.CursorShape.CrossCursor if enabled
                                   else Qt.CursorShape.OpenHandCursor)
+
+    def set_mask_editing(self, enabled):
+        self.mask_editing = enabled
+        self.setDragMode(QGraphicsView.DragMode.NoDrag if enabled
+                         else QGraphicsView.DragMode.ScrollHandDrag)
+        self.viewport().setCursor(Qt.CursorShape.CrossCursor if enabled
+                                  else Qt.CursorShape.OpenHandCursor)
+
+    def show_mask(self, image=None):
+        if self._overlay is not None:
+            self.scene().removeItem(self._overlay)
+            self._overlay = None
+        if image is not None:
+            self._overlay = self.scene().addPixmap(QPixmap.fromImage(image))
+            self._overlay.setZValue(1)
 
     def clear_guides(self):
         for guide in self._guides:
@@ -51,6 +69,12 @@ class RestorationView(ZoomImageView):
         super().mouseMoveEvent(event)
 
     def mousePressEvent(self, event):
+        if self.mask_editing and event.button() == Qt.MouseButton.LeftButton:
+            point = self._image_position(event)
+            if point is not None:
+                self.mask_point.emit(point.x(), point.y())
+            event.accept()
+            return
         if self.measuring and event.button() == Qt.MouseButton.LeftButton:
             point = self._image_position(event)
             if point is not None:
