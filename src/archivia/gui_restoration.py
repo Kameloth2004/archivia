@@ -13,6 +13,7 @@ from .gui_restoration_view import RestorationView
 from .restoration_diagnostics import measured_period, preview_difference
 from . import restoration
 from .restoration_session import RestorationSession
+from .restoration_masks import edit_mask, mask_overlay
 
 MAX_PIXELS = 8_000_000
 
@@ -111,6 +112,16 @@ FILTERS = {
         ("strength", "Intensidade", 0, 1, 0.75, 0.05),
         ("max_shift", "Correção máxima", 1, 100, 30, 1),
     )),
+    "Interpolação de linhas": ("interpolate_horizontal_damage", (
+        ("max_width", "Largura máxima (px)", 1, 12, 4, 1),
+        ("strength", "Intensidade", 0, 1, 1, 0.05),
+    )),
+    "Poeira e partículas": ("repair_masked_pixels", (
+        ("radius", "Raio de reconstrução", 1, 10, 3, 1),
+    )),
+    "Riscos e arranhões": ("repair_masked_pixels", (
+        ("radius", "Raio de reconstrução", 1, 10, 3, 1),
+    )),
     "Cores": ("adjust_color", (
         ("temperature", "Temperatura", -1, 1, 0, 0.05),
         ("tint", "Verde / magenta", -1, 1, 0, 0.05),
@@ -132,6 +143,9 @@ FILTERS = {
         ("preserve_detail", "Preservar detalhes", 0, 1, 0.75, 0.05),
     )),
 }
+
+
+MASK_FILTERS = {"Interpolação de linhas", "Poeira e partículas", "Riscos e arranhões"}
 
 
 class _RestorationWorker(QThread):
@@ -156,6 +170,7 @@ class RestorationDialog(QDialog):
         self.resize(1180, 680)
         self._source = None
         self._session = None
+        self._mask = None
         self._worker = None
         self._fields = {}
         self._syncing = False
@@ -175,6 +190,7 @@ class RestorationDialog(QDialog):
         self.before.view_changed.connect(lambda: self._queue_sync(self.before))
         self.after.view_changed.connect(lambda: self._queue_sync(self.after))
         self.before.point_selected.connect(self._measure_point)
+        self.after.mask_point.connect(self._edit_mask_point)
         for label, view in (("Original", self.before), ("Prévia", self.after)):
             panel = QWidget()
             layout = QVBoxLayout(panel)
@@ -212,6 +228,27 @@ class RestorationDialog(QDialog):
         for widget in (self.measure, self.detect, self.candidates, self.graph):
             diagnostic_row.addWidget(widget)
         outer.addWidget(self.fft_panel)
+        self.mask_panel = QWidget()
+        mask_layout = QHBoxLayout(self.mask_panel)
+        mask_layout.setContentsMargins(0, 0, 0, 0)
+        self.mask_detect = QPushButton("Detectar danos")
+        self.mask_detect.clicked.connect(self._detect_mask)
+        self.mask_mode = QComboBox()
+        self.mask_mode.addItems(["Navegar", "Marcar", "Apagar", "Marcar linha inteira", "Apagar linha inteira"])
+        self.mask_mode.currentIndexChanged.connect(self._mask_mode_changed)
+        self.brush_width = QSpinBox()
+        self.brush_width.setRange(1, 99)
+        self.brush_width.setValue(3)
+        self.mask_threshold = QSpinBox()
+        self.mask_threshold.setRange(1,255)
+        self.mask_threshold.setValue(35)
+        self.mask_clear = QPushButton("Limpar máscara")
+        self.mask_clear.clicked.connect(self._clear_mask)
+        self.mask_count = QLabel("0%")
+        for widget in (self.mask_detect, self.mask_mode, QLabel("Pincel (px)"), self.brush_width,
+                       QLabel("Limiar"), self.mask_threshold, self.mask_clear, self.mask_count):
+            mask_layout.addWidget(widget)
+        outer.addWidget(self.mask_panel)
         self.form = QFormLayout()
         self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
         outer.addLayout(self.form)
@@ -345,9 +382,12 @@ class RestorationDialog(QDialog):
         self.before.set_measurement(False)
         self.before.clear_guides()
         self.fft_panel.setVisible(name == "Linhas horizontais (FFT)")
+        self.mask_panel.setVisible(name in MASK_FILTERS)
+        self.mask_detect.setVisible(name != "Interpolação de linhas")
+        self._clear_mask()
         for key, label, low, high, default, step in FILTERS[name][1]:
-            field = QSpinBox() if key in ("harmonics", "radius") else QDoubleSpinBox()
-            if key not in ("harmonics", "radius"):
+            field = QSpinBox() if key in ("harmonics", "radius", "max_width") else QDoubleSpinBox()
+            if key not in ("harmonics", "radius", "max_width"):
                 field.setDecimals(2)
             if key == "period" and self._source is not None:
                 high = min(high, self._source.shape[0] / 3)
@@ -360,6 +400,50 @@ class RestorationDialog(QDialog):
             self._fields[key] = field
             field.valueChanged.connect(self._invalidate_pending)
         self._invalidate_pending()
+
+    def _mask_mode_changed(self, *_args):
+        self.after.set_mask_editing(self.mask_mode.currentIndex() != 0 and self._worker is None)
+
+    def _clear_mask(self):
+        self._mask = None
+        self.mask_mode.setCurrentIndex(0)
+        self.after.set_mask_editing(False)
+        self.after.show_mask()
+        self.mask_count.setText("0%")
+        self._invalidate_pending()
+
+    def _render_mask(self):
+        self.after.show_mask(array_to_image(mask_overlay(self._mask)))
+        self.mask_count.setText(f"{100*self._mask.mean():.2f}%")
+
+    def _edit_mask_point(self, x, y):
+        if self._session is None or self._worker is not None or self.filter.currentText() not in MASK_FILTERS:
+            return
+        import numpy as np
+        self._invalidate_pending()
+        if self._mask is None:
+            self._mask = np.zeros(self._source.shape[:2], dtype=bool)
+        mode = self.mask_mode.currentIndex()
+        if not mode:
+            return
+        edit_mask(self._mask, x, y, width=self.brush_width.value(),
+                  erase=mode in (2,4), horizontal=mode in (3,4))
+        self._render_mask()
+
+    def _detect_mask(self):
+        if self._session is None or self._worker is not None:
+            return
+        self._invalidate_pending()
+        name = self.filter.currentText()
+        detector = restoration.detect_dust if name == "Poeira e partículas" else restoration.detect_scratches
+        source = self._session.current[:, :, :3]
+        threshold = self.mask_threshold.value()
+        self._start(lambda: detector(source, threshold=threshold), self._mask_detected)
+
+    def _mask_detected(self, mask):
+        self._mask = mask
+        self._render_mask()
+        self.status.setText("Revise os pontos vermelhos, marque ou apague danos antes de gerar a prévia.")
 
     def _invalidate_pending(self, *_args):
         if self._session is not None and self._session.pending is not None:
@@ -384,6 +468,8 @@ class RestorationDialog(QDialog):
         self.before.set_measurement(False)
         self.before.clear_guides()
         self.fft_panel.setEnabled(False)
+        self.mask_panel.setEnabled(False)
+        self.after.set_mask_editing(False)
         for field in self._fields.values():
             field.setEnabled(False)
         self.status.setText("Processando…")
@@ -399,6 +485,8 @@ class RestorationDialog(QDialog):
         worker.deleteLater()
         self.filter.setEnabled(True)
         self.fft_panel.setEnabled(self._source is not None)
+        self.mask_panel.setEnabled(self._source is not None)
+        self._mask_mode_changed()
         for field in self._fields.values():
             field.setEnabled(self._source is not None)
         self.preview.setEnabled(self._source is not None)
@@ -426,9 +514,24 @@ class RestorationDialog(QDialog):
         self._invalidate_pending()
         name = self.filter.currentText()
         source = self._session.current
+        history_params = dict(params)
+        if name in MASK_FILTERS:
+            if self._mask is None or not self._mask.any():
+                self.status.setText("Marque ou detecte danos antes de gerar a prévia.")
+                return
+            mask = self._mask.copy()
+            if source.shape[2] == 4:
+                mask &= source[:,:,3] > 0
+            if mask.mean() > 0.10:
+                self.status.setText("Máscara acima de 10%. Reduza a seleção.")
+                return
+            history_params["pixels_marcados"] = int(mask.sum())
+            params["mask"] = mask
+            self.after.show_mask()
+            self.mask_mode.setCurrentIndex(0)
         def operation():
             result = apply_preview_filter(source, function, params)
-            return result, preview_difference(self._source, result), name, params
+            return result, preview_difference(self._source, result), name, history_params
         self._start(operation, self._show_result)
 
     def _show_result(self, payload):
@@ -439,6 +542,7 @@ class RestorationDialog(QDialog):
         self.status.setText("Prévia pronta. Clique em Aplicar filtro para acumular o tratamento em memória.")
 
     def _display_current(self, message):
+        self._clear_mask()
         self.after.replace_image(array_to_image(self._session.current))
         self.metrics.setText("Estado aplicado em memória — métricas serão recalculadas na próxima prévia.")
         self.status.setText(message)
