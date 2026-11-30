@@ -102,3 +102,40 @@ class MaskTests(unittest.TestCase):
         result = prepare_reference_masks(source,None,ref,localized=False)
         self.assertEqual(set(result),{"reference_mask"})
         np.testing.assert_array_equal(result["reference_mask"],ref)
+
+
+    def test_continuous_stroke_and_erase(self):
+        from archivia.restoration_masks import edit_stroke
+        mask = np.zeros((40,60), dtype=bool)
+        edit_stroke(mask, (5,20), (50,20), width=5)
+        self.assertTrue(mask[20,5:51].all())
+        self.assertFalse(mask[0].any())
+        edit_stroke(mask, (5,20), (50,20), width=5, erase=True)
+        self.assertFalse(mask.any())
+
+    def test_diagonal_single_pixel_stroke(self):
+        from archivia.restoration_masks import edit_stroke
+        mask = np.zeros((40,40), dtype=bool)
+        edit_stroke(mask, (2,2), (30,30), width=1)
+        self.assertTrue(mask.diagonal()[2:31].all())
+        self.assertEqual(mask.sum(),29)
+
+    def test_protected_pixels_exact_rgb_and_rgba(self):
+        from archivia.restoration_masks import preserve_protected
+        for channels in (3,4):
+            source = np.full((20,20,channels),100,dtype=np.uint8)
+            result = np.full_like(source,200)
+            protected = np.zeros((20,20),dtype=bool)
+            protected[5:10,5:10] = True
+            output = preserve_protected(source,result,protected)
+            np.testing.assert_array_equal(output[protected],source[protected])
+            np.testing.assert_array_equal(output[~protected],result[~protected])
+            self.assertTrue((result==200).all())
+
+    def test_protection_overlay_priority(self):
+        from archivia.restoration_masks import reference_overlay
+        mask = np.zeros((10,10),dtype=bool)
+        mask[2,2] = True
+        overlay = reference_overlay(mask,None,mask)
+        np.testing.assert_array_equal(overlay[2,2],[70,200,75,140])
+        self.assertFalse(overlay[0,0].any())
