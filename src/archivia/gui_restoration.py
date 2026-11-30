@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QThread, Signal, Qt, QTimer
-from PySide6.QtGui import QImage, QImageReader, QPainter, QColor
+from PySide6.QtGui import QImage, QImageReader, QPainter, QColor, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QDialog, QLabel, QPushButton, QVBoxLayout, QHBoxLayout, QFormLayout,
     QComboBox, QDoubleSpinBox, QWidget, QSplitter, QInputDialog, QSpinBox,
@@ -167,6 +167,7 @@ class RestorationDialog(QDialog):
     def __init__(self, root, path, expected, parent=None):
         super().__init__(parent)
         self.setWindowTitle("ArchivIA — Restauração fotográfica")
+        self.setWindowFlags(self.windowFlags() | Qt.WindowType.WindowMinMaxButtonsHint)
         self.resize(1180, 680)
         self._source = None
         self._session = None
@@ -208,6 +209,11 @@ class RestorationDialog(QDialog):
         self.after.position_changed.connect(self.coordinates.setText)
         zoom.addWidget(self.coordinates)
         zoom.addStretch()
+        self.fullscreen_button = QPushButton("Tela cheia (F11)")
+        self.fullscreen_button.clicked.connect(self._toggle_fullscreen)
+        zoom.addWidget(self.fullscreen_button)
+        self._fullscreen_shortcut = QShortcut(QKeySequence("F11"), self)
+        self._fullscreen_shortcut.activated.connect(self._toggle_fullscreen)
         outer.addLayout(zoom)
         self.filter = QComboBox()
         self.filter.addItems(FILTERS)
@@ -239,6 +245,7 @@ class RestorationDialog(QDialog):
         self.brush_width = QSpinBox()
         self.brush_width.setRange(1, 99)
         self.brush_width.setValue(3)
+        self.brush_width.valueChanged.connect(self._mask_mode_changed)
         self.mask_threshold = QSpinBox()
         self.mask_threshold.setRange(1,255)
         self.mask_threshold.setValue(35)
@@ -281,6 +288,18 @@ class RestorationDialog(QDialog):
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         outer.addWidget(self.status)
         self._start(lambda: load_restoration_image(root, path, expected), self._loaded)
+
+    def _toggle_fullscreen(self):
+        if self.isFullScreen():
+            if getattr(self, "_was_maximized", False):
+                self.showMaximized()
+            else:
+                self.showNormal()
+            self.fullscreen_button.setText("Tela cheia (F11)")
+        else:
+            self._was_maximized = self.isMaximized()
+            self.showFullScreen()
+            self.fullscreen_button.setText("Sair da tela cheia (F11)")
 
     def _queue_sync(self, source):
         if not self._syncing and self._source is not None:
@@ -402,7 +421,9 @@ class RestorationDialog(QDialog):
         self._invalidate_pending()
 
     def _mask_mode_changed(self, *_args):
-        self.after.set_mask_editing(self.mask_mode.currentIndex() != 0 and self._worker is None)
+        mode = self.mask_mode.currentIndex()
+        self.after.set_brush(self.brush_width.value(), horizontal=mode in (3,4))
+        self.after.set_mask_editing(mode != 0 and self._worker is None)
 
     def _clear_mask(self):
         self._mask = None
