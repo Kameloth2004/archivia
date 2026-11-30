@@ -1,4 +1,4 @@
-"""Bancada de restauração: prévias em memória, nenhuma exportação."""
+"""Janela de restauração, exportação de imagens e projetos."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -15,6 +15,7 @@ from .gui_restoration_view import RestorationView
 from .restoration_diagnostics import measured_period, preview_difference
 from . import restoration
 from .restoration_session import RestorationSession
+from .restoration_project import save_project, load_project, project_digest, KEYS
 from .restoration_mask_history import MaskHistory
 from .restoration_export import export_restored_image, FORMATS
 from .restoration_masks import edit_stroke, reference_overlay, prepare_reference_masks, preserve_protected
@@ -185,6 +186,7 @@ class RestorationDialog(QDialog):
         self._source = None
         self._source_path = Path(path)
         self._saved_digest = None
+        self._saved_project_digest = None
         self._session = None
         self._mask = None
         self._reference = None
@@ -201,9 +203,18 @@ class RestorationDialog(QDialog):
         self._sync_timer.timeout.connect(self._sync_pending)
         self._sync_source = None
         outer = QVBoxLayout(self)
-        title = QLabel(path.name)
-        title.setTextFormat(Qt.TextFormat.PlainText)
-        outer.addWidget(title)
+        self.file_title = QLabel(path.name)
+        self.file_title.setTextFormat(Qt.TextFormat.PlainText)
+        outer.addWidget(self.file_title)
+        project_row = QHBoxLayout()
+        self.project_open = QPushButton('Abrir projeto...')
+        self.project_save = QPushButton('Salvar projeto como...')
+        self.project_open.clicked.connect(self._open_project)
+        self.project_save.clicked.connect(self._save_project)
+        project_row.addWidget(self.project_open)
+        project_row.addWidget(self.project_save)
+        project_row.addStretch()
+        outer.addLayout(project_row)
         outer.addWidget(QLabel("Prévia experimental em memória — o original não será alterado."))
         split = QSplitter(Qt.Orientation.Horizontal)
         self.before, self.after = RestorationView(), RestorationView()
@@ -697,6 +708,8 @@ class RestorationDialog(QDialog):
         self.history_button.setEnabled(bool(ready))
         self.original_button.setEnabled(bool(ready))
         self.save_button.setEnabled(bool(ready))
+        self.project_save.setEnabled(bool(ready))
+        self.project_open.setEnabled(self._worker is None)
         self._update_mask_history_buttons()
 
     def _start(self, operation, callback):
@@ -863,6 +876,106 @@ class RestorationDialog(QDialog):
             self._session.discard()
             self._display_current("Prévia descartada. Tratamentos aplicados preservados.")
 
+    def _project_settings(self):
+        return {"filter": self.filter.currentText(),
+                "fields": {key: field.value() for key, field in self._fields.items()},
+                "brush": self.brush_width.value(), "protect_brush": self.protect_width.value(),
+                "threshold": self.mask_threshold.value(), "show_protection": self.protect_show.isChecked(),
+                "target": self.mask_target.currentIndex()}
+
+    def _project_masks(self):
+        return {key: getattr(self, key) for key in KEYS}
+
+    def _project_signature(self):
+        return project_digest(self._session, self._project_masks(),
+                              self._mask_histories, self._project_settings())
+
+    def _save_project(self):
+        if self._session is None or self._worker is not None:
+            return
+        self.after.finish_stroke()
+        from PySide6.QtWidgets import QFileDialog
+        name, _ = QFileDialog.getSaveFileName(self, "Salvar projeto de restauração",
+            str(self._source_path.with_suffix(".archivia")), "Projeto ArchivIA (*.archivia)",
+            options=QFileDialog.Option.DontConfirmOverwrite)
+        if not name:
+            return
+        destination = Path(name)
+        if not destination.suffix:
+            destination = destination.with_suffix(".archivia")
+        if destination.resolve() == self._source_path.resolve():
+            self.status.setText("Escolha outro nome para a nova versão do projeto.")
+            return
+        settings = self._project_settings()
+        masks = self._project_masks()
+        session, histories = self._session, self._mask_histories
+        def operation():
+            path = save_project(destination, session, masks, histories, settings)
+            return path, project_digest(session, masks, histories, settings)
+        self._start(operation, self._project_saved)
+
+    def _project_saved(self, payload):
+        path, self._saved_project_digest = payload
+        self.status.setText(f"Projeto salvo: {path}")
+
+    def _open_project(self):
+        if self._worker is not None:
+            return
+        self.after.finish_stroke()
+        from PySide6.QtWidgets import QFileDialog
+        name, _ = QFileDialog.getOpenFileName(self, "Abrir projeto de restauração",
+            str(self._source_path.parent), "Projeto ArchivIA (*.archivia)")
+        if not name or not self._can_close():
+            return
+        path = Path(name)
+        def operation():
+            return path, load_project(path)
+        self._start(operation, self._project_loaded)
+
+    def _project_loaded(self, payload):
+        path, (session, masks, histories, settings) = payload
+        # Rebuild controls before restoring pending preview and masks.
+        pending = session.pending
+        session.pending = None
+        self._session = session
+        self._source = session.original
+        self._source_path = path
+        self._saved_digest = None
+        self.file_title.setText(path.name)
+        self.after.show_mask()
+        self._syncing = True
+        try:
+            self.before.set_image(array_to_image(session.original))
+            self.after.set_image(array_to_image(session.current))
+            self.after.match_view(self.before)
+        finally:
+            self._syncing = False
+        name = settings.get("filter")
+        self.filter.setCurrentText(name if isinstance(name, str) and name in FILTERS else next(iter(FILTERS)))
+        self._build_fields(self.filter.currentText())
+        values = settings.get("fields", {})
+        if isinstance(values, dict):
+            for key, field in self._fields.items():
+                value = values.get(key)
+                if type(value) in (int, float) and field.minimum() <= value <= field.maximum():
+                    field.setValue(int(value) if isinstance(field, QSpinBox) else float(value))
+        for key, field in (("brush",self.brush_width), ("protect_brush",self.protect_width), ("threshold",self.mask_threshold)):
+            value = settings.get(key)
+            if type(value) is int and field.minimum() <= value <= field.maximum():
+                field.setValue(value)
+        if type(settings.get("target")) is int and settings["target"] in (0,1):
+            self.mask_target.setCurrentIndex(settings["target"])
+        self.protect_show.setChecked(settings.get("show_protection") is not False)
+        for key in KEYS:
+            setattr(self, key, masks[key])
+        self._mask_histories = histories
+        session.pending = pending
+        self.after.replace_image(array_to_image(self._visible_result()))
+        self._render_mask()
+        self._saved_project_digest = self._project_signature()
+        self.metrics.setText("Projeto recuperado — métricas na próxima prévia.")
+        self.status.setText(f"Projeto aberto: {path.name} — histórico recuperado.")
+
     def _visible_result(self):
         if self._session.pending is not None:
             return self._session.pending[0]
@@ -917,13 +1030,18 @@ class RestorationDialog(QDialog):
             return False
         if self._session is None:
             return True
+        self.after.finish_stroke()
+        if self._saved_project_digest is not None and self._project_signature() == self._saved_project_digest:
+            return True
         result = self._visible_result()
         digest = self._digest(result)
-        if digest in (self._saved_digest, self._digest(self._session.original)):
+        has_masks = any(mask is not None and mask.any() for mask in self._project_masks().values())
+        has_history = self._session.can_undo or self._session.can_redo or any(h.can_undo or h.can_redo for h in self._mask_histories.values())
+        if not has_masks and not has_history and digest in (self._saved_digest, self._digest(self._session.original)):
             return True
         from PySide6.QtWidgets import QMessageBox
-        return QMessageBox.question(self, "Alterações não exportadas",
-            "O resultado atual ainda não foi exportado. Fechar e perder a edição?",
+        return QMessageBox.question(self, "Sessão não salva",
+            "Fechar e perder as alterações, máscaras ou histórico não salvos em projeto?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
 
