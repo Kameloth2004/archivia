@@ -15,6 +15,7 @@ from .gui_restoration_view import RestorationView
 from .restoration_diagnostics import measured_period, preview_difference
 from . import restoration
 from .restoration_session import RestorationSession
+from .restoration_mask_history import MaskHistory
 from .restoration_export import export_restored_image, FORMATS
 from .restoration_masks import edit_stroke, reference_overlay, prepare_reference_masks, preserve_protected
 
@@ -188,6 +189,8 @@ class RestorationDialog(QDialog):
         self._mask = None
         self._reference = None
         self._protection = None
+        self._mask_histories = {key: MaskHistory() for key in ('_mask', '_reference', '_protection')}
+        self._stroke_target = None
         self._worker = None
         self._fields = {}
         self._syncing = False
@@ -209,6 +212,7 @@ class RestorationDialog(QDialog):
         self.before.point_selected.connect(self._measure_point)
         self.after.mask_point.connect(self._edit_mask_point)
         self.after.mask_segment.connect(self._edit_mask_segment)
+        self.after.stroke_finished.connect(self._finish_mask_stroke)
         for label, view in (("Original", self.before), ("Prévia", self.after)):
             panel = QWidget()
             layout = QVBoxLayout(panel)
@@ -265,13 +269,13 @@ class RestorationDialog(QDialog):
         self.brush_width.valueChanged.connect(self._mask_mode_changed)
         self.mask_target = QComboBox()
         self.mask_target.addItems(["Tratamento (vermelho)", "Referência (ciano)"])
-        self.mask_target.currentIndexChanged.connect(self._invalidate_pending)
+        self.mask_target.currentIndexChanged.connect(self._reference_target_changed)
         self.mask_threshold_label = QLabel("Limiar")
         self.mask_threshold = QSpinBox()
         self.mask_threshold.setRange(1,255)
         self.mask_threshold.setValue(35)
         self.mask_clear = QPushButton("Limpar máscara")
-        self.mask_clear.clicked.connect(self._clear_mask)
+        self.mask_clear.clicked.connect(self._clear_mask_undoable)
         self.mask_count = QLabel("0%")
         for widget in (self.mask_detect, self.mask_mode, QLabel("Pincel (px)"), self.brush_width,
                        self.mask_threshold_label, self.mask_threshold, self.mask_target, self.mask_clear, self.mask_count):
@@ -298,6 +302,21 @@ class RestorationDialog(QDialog):
                        self.protect_clear, self.protect_show, self.protect_count):
             protection_row.addWidget(widget)
         outer.addWidget(self.protection_panel)
+        mask_history_row = QHBoxLayout()
+        self.mask_history_target = QComboBox()
+        self.mask_history_target.addItems(["Histórico: tratamento", "Histórico: referência", "Histórico: proteção"])
+        self.mask_history_target.currentIndexChanged.connect(self._update_mask_history_buttons)
+        self.mask_undo = QPushButton("Desfazer máscara (Ctrl+Z)")
+        self.mask_redo = QPushButton("Refazer máscara (Ctrl+Y)")
+        self.mask_undo.clicked.connect(lambda: self._navigate_mask_history(False))
+        self.mask_redo.clicked.connect(lambda: self._navigate_mask_history(True))
+        for widget in (self.mask_history_target, self.mask_undo, self.mask_redo):
+            mask_history_row.addWidget(widget)
+        outer.addLayout(mask_history_row)
+        self._mask_undo_shortcut = QShortcut(QKeySequence("Ctrl+Z"), self)
+        self._mask_redo_shortcut = QShortcut(QKeySequence("Ctrl+Y"), self)
+        self._mask_undo_shortcut.activated.connect(lambda: self._navigate_mask_history(False))
+        self._mask_redo_shortcut.activated.connect(lambda: self._navigate_mask_history(True))
         self._mask_render_timer = QTimer(self)
         self._mask_render_timer.setSingleShot(True)
         self._mask_render_timer.timeout.connect(self._render_mask)
@@ -481,23 +500,97 @@ class RestorationDialog(QDialog):
         self.after.set_brush(self.brush_width.value(), horizontal=mode in (3,4))
         self.after.set_mask_editing(mode != 0 and self._worker is None and self._session is not None)
 
+    def _reference_target_changed(self, *_args):
+        self.after.finish_stroke()
+        self._invalidate_pending()
+        self._select_mask_history('_reference' if self.mask_target.currentIndex() else '_mask')
+
     def _damage_mode_changed(self, *_args):
+        self.after.finish_stroke()
         if self.mask_mode.currentIndex():
             self.protect_mode.setCurrentIndex(0)
         self._mask_mode_changed()
+        if self.mask_mode.currentIndex():
+            self._select_mask_history("_reference" if self.filter.currentText() == "Equilíbrio de branco" or (self.filter.currentText() == "Manchas cromáticas" and self.mask_target.currentIndex() == 1) else "_mask")
 
     def _protection_mode_changed(self, *_args):
+        self.after.finish_stroke()
         if self.protect_mode.currentIndex():
             self.mask_mode.setCurrentIndex(0)
             self._invalidate_pending()
+            self._select_mask_history('_protection')
         self._mask_mode_changed()
 
+    def _history_key(self):
+        return ("_mask", "_reference", "_protection")[self.mask_history_target.currentIndex()]
+
+    def _select_mask_history(self, key):
+        self.mask_history_target.setCurrentIndex(("_mask", "_reference", "_protection").index(key))
+        self._update_mask_history_buttons()
+
+    def _update_mask_history_buttons(self, *_args):
+        history = self._mask_histories[self._history_key()]
+        ready = self._session is not None and self._worker is None and self._stroke_target is None
+        self.mask_undo.setEnabled(bool(ready and history.can_undo))
+        self.mask_redo.setEnabled(bool(ready and history.can_redo))
+        self.mask_history_target.setEnabled(bool(ready))
+        self._mask_undo_shortcut.setEnabled(bool(ready and history.can_undo))
+        self._mask_redo_shortcut.setEnabled(bool(ready and history.can_redo))
+
+    def _finish_mask_stroke(self):
+        key = self._stroke_target
+        self._stroke_target = None
+        if key is not None:
+            self._mask_histories[key].finish(getattr(self, key))
+            self._render_mask()
+        self._update_mask_history_buttons()
+
+    def _navigate_mask_history(self, redo):
+        if self._session is None or self._worker is not None or self._stroke_target is not None:
+            return
+        key = self._history_key()
+        history = self._mask_histories[key]
+        if not (history.can_redo if redo else history.can_undo):
+            return
+        candidate = (history.redo if redo else history.undo)(getattr(self, key))
+        # Keep damage and reference disjoint, including after independent undo.
+        other = self._reference if key == "_mask" else self._mask if key == "_reference" else None
+        if candidate is not None and other is not None and (candidate & other).any():
+            # Reverse the navigation rather than silently changing its snapshot.
+            (history.undo if redo else history.redo)(candidate)
+            self.status.setText("A seleção recuperada se sobrepõe à outra máscara. Ajuste-a primeiro.")
+            self._update_mask_history_buttons()
+            return
+        setattr(self, key, candidate)
+        self._invalidate_pending()
+        self._render_mask()
+        self._update_mask_history_buttons()
+        self.status.setText("Máscara refeita." if redo else "Máscara desfeita.")
+
+    def _replace_mask(self, key, value):
+        self.after.finish_stroke()
+        history = self._mask_histories[key]
+        history.begin(getattr(self, key))
+        setattr(self, key, value)
+        history.finish(value)
+        self._select_mask_history(key)
+
+    def _clear_mask_undoable(self):
+        key = "_reference" if self.filter.currentText() == "Equilíbrio de branco" or (
+            self.filter.currentText() == "Manchas cromáticas" and self.mask_target.currentIndex() == 1) else "_mask"
+        self._replace_mask(key, None)
+        self._invalidate_pending()
+        self._render_mask()
+
     def _clear_protection(self):
-        self._protection = None
+        self._replace_mask("_protection", None)
         self._invalidate_pending()
         self._render_mask()
 
     def _clear_mask(self):
+        self.after.finish_stroke()
+        self._mask_histories['_mask'].reset()
+        self._mask_histories['_reference'].reset()
         self._mask = None
         self._reference = None
         self.mask_mode.setCurrentIndex(0)
@@ -505,6 +598,7 @@ class RestorationDialog(QDialog):
         self.protect_mode.setCurrentIndex(0)
         self._invalidate_pending()
         self._render_mask()
+        self._update_mask_history_buttons()
 
     def _render_mask(self, *_args):
         self._mask_render_timer.stop()
@@ -523,10 +617,23 @@ class RestorationDialog(QDialog):
         self.protect_count.setText(f"Protegido: {protected:.2f}%")
 
     def _edit_mask_point(self, x, y):
+        if self._session is None or self._worker is not None:
+            return
+        name = self.filter.currentText()
+        if self.protect_mode.currentIndex():
+            key = "_protection"
+        elif self.mask_mode.currentIndex() and name in MASK_FILTERS:
+            key = "_reference" if name == "Equilíbrio de branco" or (
+                name == "Manchas cromáticas" and self.mask_target.currentIndex() == 1) else "_mask"
+        else:
+            return
+        self._stroke_target = key
+        self._mask_histories[key].begin(getattr(self, key))
+        self._select_mask_history(key)
         self._edit_mask_segment(x, y, x, y)
 
     def _edit_mask_segment(self, x0, y0, x1, y1):
-        if self._session is None or self._worker is not None:
+        if self._session is None or self._worker is not None or self._stroke_target is None:
             return
         import numpy as np
         protection_mode = self.protect_mode.currentIndex()
@@ -535,7 +642,7 @@ class RestorationDialog(QDialog):
         if not protection_mode and (not mode or name not in MASK_FILTERS):
             return
         self._invalidate_pending()
-        if protection_mode:
+        if protection_mode and self._stroke_target == '_protection':
             if self._protection is None:
                 self._protection = np.zeros(self._source.shape[:2], dtype=bool)
             edit_stroke(self._protection, (x0,y0), (x1,y1),
@@ -544,6 +651,8 @@ class RestorationDialog(QDialog):
             is_reference = name == "Equilíbrio de branco" or (
                 name == "Manchas cromáticas" and self.mask_target.currentIndex() == 1)
             attr = "_reference" if is_reference else "_mask"
+            if attr != self._stroke_target:
+                return
             other = "_mask" if is_reference else "_reference"
             if getattr(self, attr) is None:
                 setattr(self, attr, np.zeros(self._source.shape[:2], dtype=bool))
@@ -566,7 +675,7 @@ class RestorationDialog(QDialog):
         self._start(lambda: detector(source, threshold=threshold), self._mask_detected)
 
     def _mask_detected(self, mask):
-        self._mask = mask
+        self._replace_mask('_mask', mask)
         self._render_mask()
         self.status.setText("Revise os pontos vermelhos, marque ou apague danos antes de gerar a prévia.")
 
@@ -588,6 +697,7 @@ class RestorationDialog(QDialog):
         self.history_button.setEnabled(bool(ready))
         self.original_button.setEnabled(bool(ready))
         self.save_button.setEnabled(bool(ready))
+        self._update_mask_history_buttons()
 
     def _start(self, operation, callback):
         self.preview.setEnabled(False)
