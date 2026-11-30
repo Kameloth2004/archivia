@@ -11,6 +11,7 @@ class RestorationView(ZoomImageView):
     point_selected = Signal(float)
     view_changed = Signal()
     mask_point = Signal(float, float)
+    mask_segment = Signal(float, float, float, float)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -19,6 +20,7 @@ class RestorationView(ZoomImageView):
         self._brush_width = 3
         self._brush_horizontal = False
         self._brush_pos = None
+        self._last_stroke = None
         self._overlay = None
         self._guides = []
         self.setMouseTracking(True)
@@ -40,6 +42,7 @@ class RestorationView(ZoomImageView):
                          else QGraphicsView.DragMode.ScrollHandDrag)
         if not enabled:
             self._brush_pos = None
+            self._last_stroke = None
         self.viewport().setCursor(Qt.CursorShape.ArrowCursor if enabled
                                   else Qt.CursorShape.OpenHandCursor)
         self.viewport().update()
@@ -52,6 +55,7 @@ class RestorationView(ZoomImageView):
     def viewportEvent(self, event):
         if event.type() == QEvent.Type.Leave:
             self._brush_pos = None
+            self._last_stroke = None
             if self.mask_editing:
                 self.viewport().setCursor(Qt.CursorShape.ArrowCursor)
             self.viewport().update()
@@ -117,12 +121,23 @@ class RestorationView(ZoomImageView):
                                       else Qt.CursorShape.ArrowCursor)
             self.viewport().update()
         self.position_changed.emit(f"X: {point.x():.1f}  Y: {point.y():.1f}" if point else "X: —  Y: —")
+        if self.mask_editing and event.buttons() & Qt.MouseButton.LeftButton:
+            if point is not None:
+                previous = self._last_stroke or point
+                self.mask_segment.emit(previous.x(), previous.y(), point.x(), point.y())
+                self._last_stroke = point
+            else:
+                self._last_stroke = None
+            event.accept()
+            return
+        self._last_stroke = None
         super().mouseMoveEvent(event)
 
     def mousePressEvent(self, event):
         if self.mask_editing and event.button() == Qt.MouseButton.LeftButton:
             point = self._image_position(event)
             if point is not None:
+                self._last_stroke = point
                 self.mask_point.emit(point.x(), point.y())
             event.accept()
             return
@@ -133,6 +148,13 @@ class RestorationView(ZoomImageView):
             event.accept()
             return
         super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self.mask_editing and event.button() == Qt.MouseButton.LeftButton:
+            self._last_stroke = None
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
 
     def replace_image(self, image):
         """Replace same-size preview without resetting zoom or center."""
