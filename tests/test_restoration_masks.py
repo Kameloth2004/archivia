@@ -59,3 +59,46 @@ class MaskTests(unittest.TestCase):
         self.assertEqual((xx.min(),yy.min(),xx.max(),yy.max()),(10,9,29,28))
         self.assertFalse(mask[y,x])
         self.assertTrue(mask[19,20])
+
+
+    def test_reference_overlay_colors(self):
+        from archivia.restoration_masks import reference_overlay
+        mask = np.zeros((10,10), dtype=bool)
+        reference = mask.copy()
+        mask[1,1] = True
+        reference[2,2] = True
+        overlay = reference_overlay(mask, reference)
+        np.testing.assert_array_equal(overlay[1,1], [255,65,40,150])
+        np.testing.assert_array_equal(overlay[2,2], [0,210,230,150])
+        self.assertFalse(overlay[0,0].any())
+
+    def test_reference_selection_excludes_transparent_pixels(self):
+        from archivia.restoration_masks import prepare_reference_masks
+        source = np.full((30,30,4),255,dtype=np.uint8)
+        mask = np.zeros((30,30),dtype=bool)
+        ref = mask.copy()
+        mask[5:10,5:10] = True
+        ref[15:20,15:20] = True
+        source[5,5,3] = source[15,15,3] = 0
+        result = prepare_reference_masks(source,mask,ref,localized=True)
+        self.assertEqual(result["mask"].sum(),24)
+        self.assertEqual(result["reference_mask"].sum(),24)
+        self.assertEqual(mask.sum(),25)
+        self.assertEqual(ref.sum(),25)
+
+    def test_reference_selection_validation(self):
+        from archivia.restoration_masks import prepare_reference_masks
+        source = np.zeros((30,30,3),dtype=np.uint8)
+        ref = np.zeros((30,30),dtype=bool)
+        ref[5:10,5:10] = True
+        with self.assertRaises(ValueError):
+            prepare_reference_masks(source,ref,ref,localized=True)
+        with self.assertRaises(ValueError):
+            prepare_reference_masks(source,None,None,localized=False)
+        with self.assertRaises(ValueError):
+            prepare_reference_masks(source,None,np.zeros_like(ref),localized=False)
+        with self.assertRaises(ValueError):
+            prepare_reference_masks(source,~ref,ref,localized=True)
+        result = prepare_reference_masks(source,None,ref,localized=False)
+        self.assertEqual(set(result),{"reference_mask"})
+        np.testing.assert_array_equal(result["reference_mask"],ref)
