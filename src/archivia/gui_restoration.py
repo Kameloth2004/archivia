@@ -338,6 +338,12 @@ class RestorationDialog(QDialog):
             layout.setContentsMargins(0,0,0,0)
             layout.setSpacing(4)
             layout.addWidget(heading(label.upper()))
+            if view is self.after:
+                self.preview_origin = QLabel("Sem prévia ativa")
+                self.preview_origin.setTextFormat(Qt.TextFormat.PlainText)
+                self.preview_origin.setWordWrap(True)
+                self.preview_origin.setStyleSheet("QLabel { color: #e5f2f7; background: #174654; border: 1px solid #41b6ca; padding: 6px; font-weight: bold; }")
+                layout.addWidget(self.preview_origin)
             layout.addWidget(view, 1)
             split.addWidget(panel)
         canvas_layout.addWidget(split, 1)
@@ -571,6 +577,7 @@ class RestorationDialog(QDialog):
     def _cancel_ai(self):
         if self._ai_runner is not None:
             self._ai_runner.cancel()
+            self.preview_origin.setText("IA LOCAL — cancelamento solicitado…")
             self.status.setText('Cancelamento solicitado.')
 
     def _open_ai_overview(self):
@@ -626,11 +633,25 @@ class RestorationDialog(QDialog):
             try:
                 result = runner.submit(request,pref.directory).result()
                 pixels = np.frombuffer(result.image.pixels,dtype=np.uint8).reshape(source.shape)
+                raw_metrics = preview_difference(source,pixels)
                 pixels = preserve_protected(source,pixels,protection)
-                return pixels,preview_difference(original,pixels),"Kandinsky ImageSR 1x",{"creativity":creativity}
+                effective = preview_difference(source,pixels)
+                metadata = result.metadata
+                params = {"source": "ai_local", "creativity": creativity,
+                          "factor": 1, "device": metadata["device"],
+                          "load_seconds": metadata["load_seconds"],
+                          "inference_seconds": metadata["inference_seconds"],
+                          "elapsed_seconds": metadata["elapsed_seconds"],
+                          "model_changed_percent": raw_metrics["changed_percent"],
+                          "model_mean": raw_metrics["mean"],
+                          "effective_changed_percent": effective["changed_percent"],
+                          "effective_mean": effective["mean"],
+                          "effective_maximum": effective["maximum"]}
+                return pixels,preview_difference(original,pixels),"Kandinsky ImageSR 1x",params
             finally:
                 runner.close()
         self._start(operation,self._show_result)
+        self.preview_origin.setText(f"IA LOCAL — Kandinsky 1x | criatividade {creativity} | processando…")
         self.status.setText("Kandinsky 1x — carregando modelo e processando...")
 
     def _toggle_fullscreen(self):
@@ -1103,6 +1124,7 @@ class RestorationDialog(QDialog):
         self._preview_requests.invalidate()
         self._preview_stale = self._preview_stale or self._session.pending is not None
         self._session.discard()
+        self.preview_origin.setText("Prévia convencional em atualização…")
         self._preview_requests.request()
         self._preview_timer.start()
         self.metrics.setText("Prévia em atualização — os tratamentos aplicados permanecem intactos.")
@@ -1121,6 +1143,7 @@ class RestorationDialog(QDialog):
         self._preview(automatic=True)
 
     def _invalidate_pending(self, *_args):
+        self.preview_origin.setText("Sem prévia ativa")
         self._preview_timer.stop()
         self._preview_requests.invalidate()
         if self._session is not None and (self._session.pending is not None or self._preview_stale):
@@ -1192,6 +1215,8 @@ class RestorationDialog(QDialog):
             return
         if self._preview_stale:
             self._invalidate_pending()
+        if self._ai_runner is not None:
+            self.preview_origin.setText("IA LOCAL — execução não concluída; nenhuma prévia neural aceita")
         self.status.setText(error)
 
     def _finished(self):
@@ -1318,9 +1343,29 @@ class RestorationDialog(QDialog):
         self.after.replace_image(array_to_image(result))
         self._render_mask()
         self.metrics.setText(f"Pixels visíveis alterados: {metrics['changed_percent']:.2f}% | Diferença RGB média: {metrics['mean']:.2f}/255 | Máxima: {metrics['maximum']}/255")
-        self.status.setText("Prévia pronta. Continue ajustando ou clique em Aplicar filtro para confirmar.")
+        self._describe_preview(name, params)
+        self.status.setText("Prévia pronta. Compare antes de clicar em Aplicar filtro.")
+
+    def _describe_preview(self, name, params):
+        if params.get("source") == "ai_local":
+            changed = params.get("effective_changed_percent")
+            device = str(params.get("device", "não registrado")).upper()
+            text = f"IA LOCAL — {name} | criatividade {params.get('creativity', '—')} | {device}"
+            if isinstance(changed, (int,float)):
+                text += (f"\nCarregamento: {params['load_seconds']:.2f} s | "
+                         f"Inferência: {params['inference_seconds']:.2f} s | "
+                         f"Total: {params['elapsed_seconds']:.2f} s"
+                         f"\nModelo: {params['model_changed_percent']:.2f}% | "
+                         f"Prévia após proteção: {changed:.2f}% dos pixels visíveis | "
+                         f"Δ RGB médio: {params['effective_mean']:.4f}/255")
+                if changed == 0:
+                    text += " — nenhuma alteração visível em relação à entrada."
+            self.preview_origin.setText(text)
+        else:
+            self.preview_origin.setText(f"PRÉVIA — {name}")
 
     def _display_current(self, message):
+        self.preview_origin.setText("Estado aplicado — sem prévia ativa")
         self._clear_mask()
         self._reset_clone_source()
         self._mask_mode_changed()
@@ -1479,6 +1524,10 @@ class RestorationDialog(QDialog):
         self.after.replace_image(array_to_image(self._visible_result()))
         self._render_mask()
         self._saved_project_digest = self._project_signature()
+        if pending is not None:
+            self._describe_preview(pending[1], pending[2])
+        else:
+            self.preview_origin.setText("Estado aplicado — sem prévia ativa")
         self.metrics.setText("Projeto recuperado — métricas na próxima prévia.")
         self.status.setText(f"Projeto aberto: {path.name} — histórico recuperado.")
 
