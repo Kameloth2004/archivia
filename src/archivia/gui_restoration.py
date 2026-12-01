@@ -13,7 +13,8 @@ from PySide6.QtWidgets import (
 from .gui_viewer import verified_file, PREVIEW_MAX_BYTES
 from .gui_restoration_view import RestorationView
 from .restoration_diagnostics import measured_period, preview_difference
-from . import restoration
+from . import restoration, restoration_detail
+from .gui_restoration_charts import ChannelField, HistogramChart, CurveChart
 from .restoration_session import RestorationSession
 from .restoration_project import save_project, load_project, project_digest, KEYS
 from .restoration_mask_history import MaskHistory
@@ -148,6 +149,27 @@ FILTERS = {
         ("shadows", "Sombras", -1, 1, 0, 0.05),
         ("highlights", "Realces", -1, 1, 0, 0.05),
     )),
+    "Níveis RGB": ("adjust_levels", (
+        ("channel", "Canal", 0, 3, 0, 1),
+        ("black", "Entrada — preto", 0, 254, 0, 1),
+        ("white", "Entrada — branco", 1, 255, 255, 1),
+        ("gamma", "Gama (meios-tons)", 0.1, 5, 1, 0.05),
+        ("output_black", "Saída — preto", 0, 254, 0, 1),
+        ("output_white", "Saída — branco", 1, 255, 255, 1),
+    )),
+    "Curvas RGB": ("adjust_curves", (
+        ("channel", "Canal", 0, 3, 0, 1),
+        ("black", "Preto (0)", 0, 255, 0, 1),
+        ("shadows", "Sombras (64)", 0, 255, 64, 1),
+        ("midtones", "Meios-tons (128)", 0, 255, 128, 1),
+        ("highlights", "Realces (192)", 0, 255, 192, 1),
+        ("white", "Branco (255)", 0, 255, 255, 1),
+    )),
+    "Nitidez seletiva": ("sharpen_detail", (
+        ("amount", "Intensidade", 0, 2, 0.5, 0.05),
+        ("radius", "Raio (px)", 0.3, 5, 1, 0.1),
+        ("threshold", "Limiar", 0, 50, 4, 1),
+    )),
     "Redução de ruído": ("reduce_noise", (
         ("strength", "Intensidade", 0, 1, 0.35, 0.05),
         ("luminance", "Luminância", 0, 20, 6, 1),
@@ -159,7 +181,8 @@ FILTERS = {
 
 DAMAGE_FILTERS = {"Interpolação de linhas", "Poeira e partículas", "Riscos e arranhões"}
 REFERENCE_FILTERS = {"Manchas cromáticas", "Equilíbrio de branco"}
-MASK_FILTERS = DAMAGE_FILTERS | REFERENCE_FILTERS
+MASK_FILTERS = DAMAGE_FILTERS | REFERENCE_FILTERS | {"Nitidez seletiva"}
+DETAIL_FILTERS = {"Níveis RGB", "Curvas RGB", "Nitidez seletiva"}
 
 
 class _RestorationWorker(QThread):
@@ -241,6 +264,9 @@ class RestorationDialog(QDialog):
         self.after.position_changed.connect(self.coordinates.setText)
         zoom.addWidget(self.coordinates)
         zoom.addStretch()
+        self.histogram_button = QPushButton("Histogramas...")
+        self.histogram_button.clicked.connect(self._histograms)
+        zoom.addWidget(self.histogram_button)
         self.fullscreen_button = QPushButton("Tela cheia (F11)")
         self.fullscreen_button.clicked.connect(self._toggle_fullscreen)
         zoom.addWidget(self.fullscreen_button)
@@ -334,6 +360,8 @@ class RestorationDialog(QDialog):
         self.form = QFormLayout()
         self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
         outer.addLayout(self.form)
+        self.curve_chart = CurveChart()
+        outer.addWidget(self.curve_chart)
         self.filter.currentTextChanged.connect(self._build_fields)
         self._build_fields(self.filter.currentText())
         row = QHBoxLayout()
@@ -471,6 +499,34 @@ class RestorationDialog(QDialog):
         if value is not None and "period" in self._fields:
             self._fields["period"].setValue(value)
 
+    def _histograms(self):
+        if self._session is None or self._worker is not None:
+            return
+        original, result = self._source, self._visible_result()
+        self._start(lambda: (restoration_detail.image_histograms(original),
+                             restoration_detail.image_histograms(result)), self._show_histograms)
+
+    def _show_histograms(self, payload):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Histogramas — original e resultado")
+        layout = QVBoxLayout(dialog)
+        chart = HistogramChart(*payload)
+        channel = QComboBox()
+        for label, key in (("Luminosidade (luma)", "Y"), ("Vermelho", "R"), ("Verde", "G"), ("Azul", "B")):
+            channel.addItem(label, key)
+        channel.currentIndexChanged.connect(lambda _: chart.set_channel(channel.currentData()))
+        layout.addWidget(channel)
+        layout.addWidget(chart)
+        close = QPushButton("Fechar")
+        close.clicked.connect(dialog.accept)
+        layout.addWidget(close)
+        dialog.exec()
+        self.status.setText("Histogramas calculados sobre a imagem inteira, sem sobreposições.")
+
+    def _update_curve_chart(self, *_args):
+        if self.filter.currentText() == "Curvas RGB" and all(k in self._fields for k in ("black","shadows","midtones","highlights","white")):
+            self.curve_chart.set_values([self._fields[k].value() for k in ("black","shadows","midtones","highlights","white")])
+
     def _build_fields(self, name):
         while self.form.rowCount():
             self.form.removeRow(0)
@@ -479,6 +535,7 @@ class RestorationDialog(QDialog):
         self.before.clear_guides()
         self.fft_panel.setVisible(name == "Linhas horizontais (FFT)")
         self.mask_panel.setVisible(name in MASK_FILTERS)
+        self.curve_chart.setVisible(name == "Curvas RGB")
         automatic = name in ("Poeira e partículas", "Riscos e arranhões")
         self.mask_detect.setVisible(automatic)
         self.mask_threshold.setVisible(automatic)
@@ -487,19 +544,23 @@ class RestorationDialog(QDialog):
         self._clear_mask()
         self.mask_target.setCurrentIndex(1 if name == "Equilíbrio de branco" else 0)
         for key, label, low, high, default, step in FILTERS[name][1]:
-            field = QSpinBox() if key in ("harmonics", "radius", "max_width") else QDoubleSpinBox()
-            if key not in ("harmonics", "radius", "max_width"):
+            integer = key in ("harmonics", "max_width") or (key == "radius" and name != "Nitidez seletiva") or (name in ("Níveis RGB", "Curvas RGB") and key != "gamma")
+            field = ChannelField() if key == "channel" else QSpinBox() if integer else QDoubleSpinBox()
+            if isinstance(field, QDoubleSpinBox):
                 field.setDecimals(2)
             if key == "period" and self._source is not None:
                 high = min(high, self._source.shape[0] / 3)
-            if key == "radius" and self._source is not None:
+            if key == "radius" and name == "Linhas horizontais (adaptativo)" and self._source is not None:
                 high = min(high, (self._source.shape[0]-1)//2)
-            field.setRange(low, high)
-            field.setSingleStep(step)
+            if key != "channel":
+                field.setRange(low, high)
+                field.setSingleStep(step)
             field.setValue(default)
             self.form.addRow(label, field)
             self._fields[key] = field
             field.valueChanged.connect(self._invalidate_pending)
+            field.valueChanged.connect(self._update_curve_chart)
+        self._update_curve_chart()
         self._invalidate_pending()
 
     def _mask_mode_changed(self, *_args):
@@ -709,6 +770,7 @@ class RestorationDialog(QDialog):
         self.original_button.setEnabled(bool(ready))
         self.save_button.setEnabled(bool(ready))
         self.project_save.setEnabled(bool(ready))
+        self.histogram_button.setEnabled(bool(ready))
         self.project_open.setEnabled(self._worker is None)
         self._update_mask_history_buttons()
 
@@ -762,7 +824,8 @@ class RestorationDialog(QDialog):
     def _preview(self):
         if self._source is None or self._worker is not None:
             return
-        function = getattr(restoration, FILTERS[self.filter.currentText()][0])
+        module = restoration_detail if self.filter.currentText() in DETAIL_FILTERS else restoration
+        function = getattr(module, FILTERS[self.filter.currentText()][0])
         params = {key: field.value() for key, field in self._fields.items()}
         self._invalidate_pending()
         name = self.filter.currentText()
@@ -807,6 +870,19 @@ class RestorationDialog(QDialog):
             history_params["pixels_marcados"] = int(mask.sum())
             params["mask"] = mask
             self.after.show_mask()
+            self.mask_mode.setCurrentIndex(0)
+        if name == "Nitidez seletiva":
+            if self._mask is not None and self._mask.any():
+                mask = self._mask.copy()
+                if source.shape[2] == 4:
+                    mask &= source[:,:,3] > 0
+                if protection is not None:
+                    mask &= ~protection
+                if not mask.any():
+                    self.status.setText("Nenhum pixel disponível para nitidez.")
+                    return
+                params["mask"] = mask
+                history_params["pixels_marcados"] = int(mask.sum())
             self.mask_mode.setCurrentIndex(0)
         self.protect_mode.setCurrentIndex(0)
         self._mask_render_timer.stop()
@@ -958,7 +1034,7 @@ class RestorationDialog(QDialog):
             for key, field in self._fields.items():
                 value = values.get(key)
                 if type(value) in (int, float) and field.minimum() <= value <= field.maximum():
-                    field.setValue(int(value) if isinstance(field, QSpinBox) else float(value))
+                    field.setValue(int(value) if isinstance(field, (QSpinBox, ChannelField)) else float(value))
         for key, field in (("brush",self.brush_width), ("protect_brush",self.protect_width), ("threshold",self.mask_threshold)):
             value = settings.get(key)
             if type(value) is int and field.minimum() <= value <= field.maximum():
