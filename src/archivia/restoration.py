@@ -5,7 +5,8 @@ import math
 
 # Public filter API; implementations remain in their dedicated module.
 from .restoration_detail import (adjust_levels, adjust_curves, sharpen_detail,
-                                 local_contrast, selective_blur, correct_uneven_lighting)
+                                 local_contrast, selective_blur, correct_uneven_lighting,
+                                 reduce_grain, correct_blur, convert_monochrome)
 
 
 def reduce_horizontal_bands(image, *, period: float, strength: float = 0.75,
