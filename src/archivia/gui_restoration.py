@@ -23,6 +23,8 @@ from .restoration_ai import AiJobRequest, ImageData, ModelRegistry, AiJobRunner
 from .restoration_ai_preferences import load_preference
 from .restoration_ai_kandinsky_provider import KandinskyProvider
 from .restoration_ai_blend import blend_ai_result
+from .restoration_ai_trace import AiRunTrace, STAGES, TERMINAL
+from .restoration_ai import JobCancelled
 from .restoration_clone import CloneStroke
 from .restoration_project import save_project, load_project, project_digest, KEYS
 from .restoration_mask_history import MaskHistory
@@ -263,6 +265,11 @@ class RestorationDialog(QDialog):
         self._live_worker = False
         self._ai_runner = None
         self._ai_cache = None
+        self._ai_trace = None
+        self._ai_cancel_requested = False
+        self._ai_clock = QTimer(self)
+        self._ai_clock.setInterval(500)
+        self._ai_clock.timeout.connect(self._refresh_ai_trace)
         self._preview_stale = False
         self._preview_requests = PreviewRequests()
         self._preview_timer = QTimer(self)
@@ -597,6 +604,9 @@ class RestorationDialog(QDialog):
 
     def _cancel_ai(self):
         if self._ai_runner is not None:
+            self._ai_cancel_requested = True
+            if self._ai_trace is not None:
+                self._ai_trace.mark('cancel')
             self._ai_runner.cancel()
             self.preview_origin.setText("IA LOCAL — cancelamento solicitado…")
             self.status.setText('Cancelamento solicitado.')
@@ -647,11 +657,15 @@ class RestorationDialog(QDialog):
         protection = self._protection.copy() if self._protection is not None else None
         h,w,c = source.shape
         request = AiJobRequest("kandinsky-imagesr","smart_cleanup",ImageData(w,h,c,source.tobytes()))
+        trace = self._ai_trace = AiRunTrace()
+        provider.trace = trace
+        self._ai_cancel_requested = False
         runner = AiJobRunner(ModelRegistry({"kandinsky-imagesr":provider}))
         self._ai_runner = runner
         def operation():
             try:
                 result = runner.submit(request,pref.directory).result()
+                trace.mark('metrics')
                 pixels = np.frombuffer(result.image.pixels,dtype=np.uint8).reshape(source.shape)
                 raw_metrics = preview_difference(source,pixels)
                 metadata = result.metadata
@@ -662,26 +676,60 @@ class RestorationDialog(QDialog):
                           "elapsed_seconds": metadata["elapsed_seconds"],
                           "model_changed_percent": raw_metrics["changed_percent"],
                           "model_mean": raw_metrics["mean"]}
-                return source, pixels, protection, params
+                trace.mark('blend')
+                composed = blend_ai_result(source, pixels, 100, protection)
+                effective = preview_difference(source, composed)
+                initial = dict(params, intensity=100, effective_changed_percent=effective['changed_percent'], effective_mean=effective['mean'], effective_maximum=effective['maximum'])
+                return source, pixels, protection, params, composed, preview_difference(self._source, composed), initial
             finally:
                 runner.close()
         self._start(operation,self._show_ai_result)
         self.preview_origin.setText(f"IA LOCAL — Kandinsky 1x | criatividade {creativity} | processando…")
-        self.status.setText("Kandinsky 1x — carregando modelo e processando...")
+        self._ai_clock.start()
+        self._refresh_ai_trace()
+
+    def _refresh_ai_trace(self):
+        if self._ai_trace is None:
+            return
+        stage, elapsed, stage_elapsed, log_ok = self._ai_trace.snapshot()
+        if stage in TERMINAL:
+            self._ai_clock.stop()
+            return
+        def clock(seconds):
+            minutes, seconds = divmod(int(seconds), 60)
+            hours, minutes = divmod(minutes, 60)
+            return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+        self.preview_origin.setText(f"IA LOCAL — Kandinsky 1x | {STAGES[stage]} | total {clock(elapsed)} | etapa {clock(stage_elapsed)}")
+        self.status.setText(f"Log: {self._ai_trace.path}" if log_ok else "Registro em memória — não foi possível gravar o log.")
 
     def _clear_ai_cache(self):
         self._ai_cache = None
         self.ai_intensity_panel.hide()
 
     def _show_ai_result(self, payload):
-        source, neural, protection, params = payload
-        if self._session is None or self._session.current is not source:
-            self._clear_ai_cache()
-            self.preview_origin.setText("IA LOCAL — resultado descartado: entrada alterada")
-            return
-        self._ai_cache = (source, neural, protection, dict(params))
-        self._compose_ai_preview(100)
-        self.ai_intensity_panel.show()
+        trace = self._ai_trace
+        try:
+            if self._ai_cancel_requested:
+                raise JobCancelled("Processamento cancelado.")
+            source, neural, protection, params, composed, metrics, initial = payload
+            if self._session is None or self._session.current is not source:
+                raise ValueError("Entrada alterada durante a inferência.")
+            trace.mark("render")
+            self._refresh_ai_trace()
+            self._ai_cache = (source, neural, protection, dict(params))
+            for control in (self.ai_intensity_slider, self.ai_intensity_value):
+                blocked = control.blockSignals(True)
+                try:
+                    control.setValue(100)
+                finally:
+                    control.blockSignals(blocked)
+            self._show_result((composed, metrics, "Kandinsky ImageSR 1x", initial))
+            self.ai_intensity_panel.show()
+            trace.mark("done")
+            self._ai_clock.stop()
+        except Exception as exc:
+            self._invalidate_pending()
+            self._worker_failed(f"{type(exc).__name__}: {str(exc)[:250]}")
 
     def _change_ai_intensity(self, intensity):
         if (self._ai_cache is None or self._worker is not None
@@ -690,7 +738,12 @@ class RestorationDialog(QDialog):
         if self._session.current is not self._ai_cache[0]:
             self._invalidate_pending()
             return
-        self._compose_ai_preview(intensity)
+        try:
+            self._compose_ai_preview(intensity)
+        except Exception as exc:
+            self._invalidate_pending()
+            self.preview_origin.setText("IA LOCAL — falha na composição da intensidade")
+            self.status.setText(f"{type(exc).__name__}: {str(exc)[:250]}")
 
     def _compose_ai_preview(self, intensity):
         source, neural, protection, base_params = self._ai_cache
@@ -1277,11 +1330,20 @@ class RestorationDialog(QDialog):
         if self._preview_stale:
             self._invalidate_pending()
         if self._ai_runner is not None:
-            self.preview_origin.setText("IA LOCAL — execução não concluída; nenhuma prévia neural aceita")
+            self._ai_clock.stop()
+            cancelled = self._ai_cancel_requested or error.startswith("JobCancelled:")
+            if self._ai_trace is not None:
+                self._ai_trace.mark("cancelled" if cancelled else "failed", detail=error.split(":",1)[0])
+            self.preview_origin.setText("IA LOCAL — cancelada" if cancelled else "IA LOCAL — execução não concluída; nenhuma prévia neural aceita")
         self.status.setText(error)
 
     def _finished(self):
         worker, self._worker = self._worker, None
+        if self._ai_runner is not None:
+            self._ai_clock.stop()
+            if self._ai_trace is not None and self._ai_trace.snapshot()[0] not in TERMINAL:
+                self._ai_trace.mark('failed', detail='MissingTerminalResult')
+                self.preview_origin.setText('IA LOCAL — execução encerrada sem prévia confirmada')
         self._ai_runner = None
         self._live_worker = False
         worker.deleteLater()
