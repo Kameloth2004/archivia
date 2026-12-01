@@ -75,5 +75,10 @@ def inspect_preference(identifier, preference, registry=None):
         executable = Path(preference.python_executable)
         if not executable.is_absolute() or not executable.is_file():
             return False,"Executável Python não encontrado."
-    registry = registry if registry is not None else ModelRegistry()
+    if registry is None:
+        if identifier == 'kandinsky-imagesr':
+            from .restoration_ai_kandinsky_provider import KandinskyProvider
+            registry = ModelRegistry({identifier: KandinskyProvider(preference)})
+        else:
+            registry = ModelRegistry()
     return registry.status(identifier,preference.directory)
