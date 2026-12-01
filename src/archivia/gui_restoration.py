@@ -19,6 +19,9 @@ from .gui_restoration_layout import DARK_STYLE, ToolNavigator, heading, scroll_p
 from .restoration_session import RestorationSession
 from .restoration_preview import PreviewRequests
 from .gui_restoration_ai_settings import RestorationAiOverview
+from .restoration_ai import AiJobRequest, ImageData, ModelRegistry, AiJobRunner
+from .restoration_ai_preferences import load_preference
+from .restoration_ai_kandinsky_provider import KandinskyProvider
 from .restoration_clone import CloneStroke
 from .restoration_project import save_project, load_project, project_digest, KEYS
 from .restoration_mask_history import MaskHistory
@@ -257,6 +260,7 @@ class RestorationDialog(QDialog):
         self._clone_stroke = None
         self._worker = None
         self._live_worker = False
+        self._ai_runner = None
         self._preview_stale = False
         self._preview_requests = PreviewRequests()
         self._preview_timer = QTimer(self)
@@ -309,6 +313,10 @@ class RestorationDialog(QDialog):
         self.ai_overview_button.setToolTip("Consultar disponibilidade dos modelos configurados")
         self.ai_overview_button.clicked.connect(self._open_ai_overview)
         sidebar_layout.addWidget(self.ai_overview_button)
+        self.ai_cancel_button = QPushButton('Cancelar IA')
+        self.ai_cancel_button.clicked.connect(self._cancel_ai)
+        self.ai_cancel_button.hide()
+        sidebar_layout.addWidget(self.ai_cancel_button)
         workspace.addWidget(sidebar)
         canvas = QWidget()
         canvas.setObjectName("restorationCanvas")
@@ -560,6 +568,11 @@ class RestorationDialog(QDialog):
         outer.addWidget(self.status)
         self._start(lambda: load_restoration_image(root, path, expected), self._loaded)
 
+    def _cancel_ai(self):
+        if self._ai_runner is not None:
+            self._ai_runner.cancel()
+            self.status.setText('Cancelamento solicitado.')
+
     def _open_ai_overview(self):
         if self._worker is not None or self._clone_stroke is not None:
             return
@@ -571,10 +584,54 @@ class RestorationDialog(QDialog):
         content.addWidget(RestorationAiOverview())
         content.addStretch(1)
         layout.addWidget(area,1)
+        creativity = QSpinBox()
+        creativity.setRange(0,8)
+        creativity.setValue(0)
+        content.addWidget(QLabel("Kandinsky 1x — criatividade (0 a 8)"))
+        content.addWidget(creativity)
+        run = QPushButton("Gerar prévia Kandinsky 1x")
+        pref = load_preference("kandinsky-imagesr")
+        provider = KandinskyProvider(pref)
+        ready, reason = provider.check(Path(pref.directory)) if pref.directory else (False,"Configure o modelo.")
+        run.setEnabled(ready and self._session is not None)
+        run.setToolTip(reason)
+        content.addWidget(run)
+        run.clicked.connect(dialog.accept)
         close = QPushButton("Fechar")
-        close.clicked.connect(dialog.accept)
+        close.clicked.connect(dialog.reject)
         layout.addWidget(close)
-        dialog.exec()
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self._run_kandinsky(creativity.value())
+
+    def _run_kandinsky(self, creativity):
+        if self._session is None or self._worker is not None:
+            return
+        import numpy as np
+        pref = load_preference("kandinsky-imagesr")
+        provider = KandinskyProvider(pref,creativity=creativity)
+        ready,reason = provider.check(Path(pref.directory)) if pref.directory else (False,"Configure o modelo.")
+        if not ready:
+            self.status.setText(reason)
+            return
+        self.after.finish_stroke()
+        self._invalidate_pending()
+        source = self._session.current
+        original = self._source
+        protection = self._protection.copy() if self._protection is not None else None
+        h,w,c = source.shape
+        request = AiJobRequest("kandinsky-imagesr","smart_cleanup",ImageData(w,h,c,source.tobytes()))
+        runner = AiJobRunner(ModelRegistry({"kandinsky-imagesr":provider}))
+        self._ai_runner = runner
+        def operation():
+            try:
+                result = runner.submit(request,pref.directory).result()
+                pixels = np.frombuffer(result.image.pixels,dtype=np.uint8).reshape(source.shape)
+                pixels = preserve_protected(source,pixels,protection)
+                return pixels,preview_difference(original,pixels),"Kandinsky ImageSR 1x",{"creativity":creativity}
+            finally:
+                runner.close()
+        self._start(operation,self._show_result)
+        self.status.setText("Kandinsky 1x — carregando modelo e processando...")
 
     def _toggle_fullscreen(self):
         if self.isFullScreen():
@@ -1097,6 +1154,8 @@ class RestorationDialog(QDialog):
         self.filter.setEnabled(self._worker is None and self._clone_stroke is None)
         self.navigator.setEnabled(self._worker is None and self._clone_stroke is None)
         self.ai_overview_button.setEnabled(bool(fresh))
+        self.ai_cancel_button.setVisible(self._ai_runner is not None)
+        self.ai_cancel_button.setEnabled(self._ai_runner is not None)
         self.defaults_button.setEnabled(bool(ready or self._live_worker))
         self.live_preview.setVisible(not cloning)
         self.live_preview.setEnabled(bool(ready or self._live_worker))
@@ -1137,6 +1196,7 @@ class RestorationDialog(QDialog):
 
     def _finished(self):
         worker, self._worker = self._worker, None
+        self._ai_runner = None
         self._live_worker = False
         worker.deleteLater()
         self.filter.setEnabled(True)
