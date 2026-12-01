@@ -7,7 +7,7 @@ from PySide6.QtCore import QThread, Signal, Qt, QTimer
 from PySide6.QtGui import QImage, QImageReader, QPainter, QColor, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QDialog, QLabel, QPushButton, QVBoxLayout, QHBoxLayout, QFormLayout,
-    QComboBox, QDoubleSpinBox, QWidget, QSplitter, QInputDialog, QSpinBox,
+    QComboBox, QDoubleSpinBox, QWidget, QSplitter, QInputDialog, QSpinBox, QTabWidget, QFrame,
 )
 
 from .gui_viewer import verified_file, PREVIEW_MAX_BYTES
@@ -15,6 +15,7 @@ from .gui_restoration_view import RestorationView
 from .restoration_diagnostics import measured_period, preview_difference
 from . import restoration, restoration_detail
 from .gui_restoration_charts import ChannelField, HistogramChart, CurveChart
+from .gui_restoration_layout import DARK_STYLE, ToolNavigator, heading, scroll_page, slider_field
 from .restoration_session import RestorationSession
 from .restoration_clone import CloneStroke
 from .restoration_project import save_project, load_project, project_digest, KEYS
@@ -237,7 +238,8 @@ class RestorationDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("ArchivIA — Restauração fotográfica")
         self.setWindowFlags(self.windowFlags() | Qt.WindowType.WindowMinMaxButtonsHint)
-        self.resize(1180, 680)
+        self.resize(1440, 820)
+        self.setStyleSheet(DARK_STYLE)
         self._source = None
         self._source_path = Path(path)
         self._saved_digest = None
@@ -252,6 +254,7 @@ class RestorationDialog(QDialog):
         self._clone_stroke = None
         self._worker = None
         self._fields = {}
+        self._field_sliders = {}
         self._syncing = False
         self._measure_points = []
         self._peak_data = []
@@ -260,9 +263,14 @@ class RestorationDialog(QDialog):
         self._sync_timer.timeout.connect(self._sync_pending)
         self._sync_source = None
         outer = QVBoxLayout(self)
+        outer.setContentsMargins(10,8,10,8)
+        outer.setSpacing(8)
+        header = QHBoxLayout()
+        header.addWidget(heading("ArchivIA  /  Restauração", "heading"))
         self.file_title = QLabel(path.name)
         self.file_title.setTextFormat(Qt.TextFormat.PlainText)
-        outer.addWidget(self.file_title)
+        self.file_title.setProperty('role','muted')
+        header.addWidget(self.file_title,1)
         project_row = QHBoxLayout()
         self.project_open = QPushButton('Abrir projeto...')
         self.project_save = QPushButton('Salvar projeto como...')
@@ -270,9 +278,25 @@ class RestorationDialog(QDialog):
         self.project_save.clicked.connect(self._save_project)
         project_row.addWidget(self.project_open)
         project_row.addWidget(self.project_save)
-        project_row.addStretch()
-        outer.addLayout(project_row)
-        outer.addWidget(QLabel("Prévia experimental em memória — o original não será alterado."))
+        header.addLayout(project_row)
+        outer.addLayout(header)
+        workspace = QSplitter(Qt.Orientation.Horizontal)
+        workspace.setChildrenCollapsible(False)
+        sidebar = QWidget()
+        sidebar.setObjectName("restorationSidebar")
+        sidebar.setMinimumWidth(195)
+        sidebar.setMaximumWidth(330)
+        sidebar_layout = QVBoxLayout(sidebar)
+        sidebar_layout.setContentsMargins(8,10,8,8)
+        sidebar_layout.addWidget(heading("FERRAMENTAS"))
+        self.navigator = ToolNavigator()
+        sidebar_layout.addWidget(self.navigator,1)
+        workspace.addWidget(sidebar)
+        canvas = QWidget()
+        canvas.setObjectName("restorationCanvas")
+        canvas_layout = QVBoxLayout(canvas)
+        canvas_layout.setContentsMargins(6,6,6,6)
+        canvas_layout.setSpacing(5)
         split = QSplitter(Qt.Orientation.Horizontal)
         self.before, self.after = RestorationView(), RestorationView()
         self.before.view_changed.connect(lambda: self._queue_sync(self.before))
@@ -285,10 +309,12 @@ class RestorationDialog(QDialog):
         for label, view in (("Original", self.before), ("Prévia", self.after)):
             panel = QWidget()
             layout = QVBoxLayout(panel)
-            layout.addWidget(QLabel(label))
+            layout.setContentsMargins(0,0,0,0)
+            layout.setSpacing(4)
+            layout.addWidget(heading(label.upper()))
             layout.addWidget(view, 1)
             split.addWidget(panel)
-        outer.addWidget(split, 1)
+        canvas_layout.addWidget(split, 1)
         zoom = QHBoxLayout()
         for label, method in (("Ajustar à tela", "fit_image"), ("1:1", "actual_size")):
             button = QPushButton(label)
@@ -307,13 +333,39 @@ class RestorationDialog(QDialog):
         zoom.addWidget(self.fullscreen_button)
         self._fullscreen_shortcut = QShortcut(QKeySequence("F11"), self)
         self._fullscreen_shortcut.activated.connect(self._toggle_fullscreen)
-        outer.addLayout(zoom)
-        self.filter = QComboBox()
+        canvas_layout.addLayout(zoom)
+        workspace.addWidget(canvas)
+        inspector = QWidget()
+        inspector.setObjectName("restorationInspector")
+        inspector.setMinimumWidth(280)
+        inspector.setMaximumWidth(460)
+        inspector_layout = QVBoxLayout(inspector)
+        inspector_layout.setContentsMargins(8,10,8,8)
+        inspector_layout.setSpacing(8)
+        inspector_layout.addWidget(heading("AJUSTES"))
+        self.tool_heading = heading("", "heading")
+        self.tool_heading.setWordWrap(True)
+        inspector_layout.addWidget(self.tool_heading)
+        self.inspector_tabs = QTabWidget()
+        params_area, params_layout = scroll_page()
+        mask_area, mask_page = scroll_page()
+        self.inspector_tabs.addTab(params_area,"Parâmetros")
+        self.inspector_tabs.addTab(mask_area,"Máscaras")
+        inspector_layout.addWidget(self.inspector_tabs,1)
+        workspace.addWidget(inspector)
+        workspace.setStretchFactor(0,0)
+        workspace.setStretchFactor(1,1)
+        workspace.setStretchFactor(2,0)
+        workspace.setSizes([225,850,335])
+        outer.addWidget(workspace,1)
+        self.filter = QComboBox(self)
         self.filter.addItems(FILTERS)
         self.filter.addItem("Pincel de clonagem")
-        outer.addWidget(self.filter)
+        self.filter.hide()
+        self.navigator.selected.connect(self.filter.setCurrentText)
+        self.navigator.select_tool(self.filter.currentText())
         self.fft_panel = QWidget()
-        diagnostic_row = QHBoxLayout(self.fft_panel)
+        diagnostic_row = QVBoxLayout(self.fft_panel)
         diagnostic_row.setContentsMargins(0, 0, 0, 0)
         self.measure = QPushButton("Medir período")
         self.measure.clicked.connect(self._begin_measure)
@@ -327,9 +379,9 @@ class RestorationDialog(QDialog):
         self.graph.clicked.connect(self._show_graph)
         for widget in (self.measure, self.detect, self.candidates, self.graph):
             diagnostic_row.addWidget(widget)
-        outer.addWidget(self.fft_panel)
+        params_layout.addWidget(self.fft_panel)
         self.mask_panel = QWidget()
-        mask_layout = QHBoxLayout(self.mask_panel)
+        mask_layout = QVBoxLayout(self.mask_panel)
         mask_layout.setContentsMargins(0, 0, 0, 0)
         self.mask_detect = QPushButton("Detectar danos")
         self.mask_detect.clicked.connect(self._detect_mask)
@@ -350,12 +402,15 @@ class RestorationDialog(QDialog):
         self.mask_clear = QPushButton("Limpar máscara")
         self.mask_clear.clicked.connect(self._clear_mask_undoable)
         self.mask_count = QLabel("0%")
-        for widget in (self.mask_detect, self.mask_mode, QLabel("Pincel (px)"), self.brush_width,
-                       self.mask_threshold_label, self.mask_threshold, self.mask_target, self.mask_clear, self.mask_count):
+        mask_layout.addWidget(heading("Seleção de tratamento"))
+        self.brush_control, self.brush_slider = slider_field("Diâmetro (px)", self.brush_width)
+        self.threshold_control, self.threshold_slider = slider_field("Limiar de detecção", self.mask_threshold)
+        for widget in (self.mask_mode, self.brush_control, self.threshold_control,
+                       self.mask_detect, self.mask_target, self.mask_clear, self.mask_count):
             mask_layout.addWidget(widget)
-        outer.addWidget(self.mask_panel)
+        params_layout.addWidget(self.mask_panel)
         self.protection_panel = QWidget()
-        protection_row = QHBoxLayout(self.protection_panel)
+        protection_row = QVBoxLayout(self.protection_panel)
         protection_row.setContentsMargins(0,0,0,0)
         self.protect_mode = QComboBox()
         self.protect_mode.addItems(["Proteção: desligar edição", "Proteger (verde)", "Apagar proteção"])
@@ -371,12 +426,14 @@ class RestorationDialog(QDialog):
         self.protect_show.setChecked(True)
         self.protect_show.toggled.connect(self._render_mask)
         self.protect_count = QLabel("Protegido: 0%")
-        for widget in (self.protect_mode, QLabel("Pincel (px)"), self.protect_width,
-                       self.protect_clear, self.protect_show, self.protect_count):
+        protection_row.addWidget(heading("Proteção de regiões"))
+        protect_control, self.protect_slider = slider_field("Diâmetro (px)",self.protect_width)
+        for widget in (self.protect_mode, protect_control, self.protect_show,
+                       self.protect_clear, self.protect_count):
             protection_row.addWidget(widget)
-        outer.addWidget(self.protection_panel)
+        mask_page.addWidget(self.protection_panel)
         self.clone_panel = QWidget()
-        clone_row = QHBoxLayout(self.clone_panel)
+        clone_row = QVBoxLayout(self.clone_panel)
         clone_row.setContentsMargins(0,0,0,0)
         self.clone_enabled = QPushButton("Pintar com carimbo")
         self.clone_enabled.setCheckable(True)
@@ -392,21 +449,28 @@ class RestorationDialog(QDialog):
             field.setSingleStep(.05)
             field.setValue(value)
         self.clone_hint = QLabel("Alt + clique: selecionar origem")
-        for widget in (self.clone_enabled, QLabel("Pincel (px)"), self.clone_width,
-                       QLabel("Opacidade"),self.clone_opacity,QLabel("Dureza"),self.clone_hardness,self.clone_hint):
-            clone_row.addWidget(widget)
-        outer.addWidget(self.clone_panel)
-        mask_history_row = QHBoxLayout()
+        self.clone_hint.setWordWrap(True)
+        clone_row.addWidget(self.clone_enabled)
+        for label, field in (("Diâmetro (px)",self.clone_width),("Opacidade",self.clone_opacity),("Dureza",self.clone_hardness)):
+            control, _ = slider_field(label,field)
+            clone_row.addWidget(control)
+        clone_row.addWidget(self.clone_hint)
+        params_layout.addWidget(self.clone_panel)
+        mask_history_row = QVBoxLayout()
+        mask_history_row.addWidget(heading('Histórico de máscaras'))
         self.mask_history_target = QComboBox()
         self.mask_history_target.addItems(["Histórico: tratamento", "Histórico: referência", "Histórico: proteção"])
         self.mask_history_target.currentIndexChanged.connect(self._update_mask_history_buttons)
-        self.mask_undo = QPushButton("Desfazer máscara (Ctrl+Z)")
-        self.mask_redo = QPushButton("Refazer máscara (Ctrl+Y)")
+        self.mask_undo = QPushButton("Desfazer máscara")
+        self.mask_undo.setToolTip("Ctrl+Z")
+        self.mask_redo = QPushButton("Refazer máscara")
+        self.mask_redo.setToolTip("Ctrl+Y")
         self.mask_undo.clicked.connect(lambda: self._navigate_mask_history(False))
         self.mask_redo.clicked.connect(lambda: self._navigate_mask_history(True))
         for widget in (self.mask_history_target, self.mask_undo, self.mask_redo):
             mask_history_row.addWidget(widget)
-        outer.addLayout(mask_history_row)
+        mask_page.addLayout(mask_history_row)
+        mask_page.addStretch(1)
         self._mask_undo_shortcut = QShortcut(QKeySequence("Ctrl+Z"), self)
         self._mask_redo_shortcut = QShortcut(QKeySequence("Ctrl+Y"), self)
         self._mask_undo_shortcut.activated.connect(lambda: self._navigate_mask_history(False))
@@ -415,10 +479,14 @@ class RestorationDialog(QDialog):
         self._mask_render_timer.setSingleShot(True)
         self._mask_render_timer.timeout.connect(self._render_mask)
         self.form = QFormLayout()
-        self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
-        outer.addLayout(self.form)
+        self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        params_layout.addLayout(self.form)
         self.curve_chart = CurveChart()
-        outer.addWidget(self.curve_chart)
+        params_layout.addWidget(self.curve_chart)
+        self.defaults_button = QPushButton('Restaurar parâmetros')
+        self.defaults_button.clicked.connect(self._reset_parameters)
+        params_layout.addWidget(self.defaults_button)
+        params_layout.addStretch(1)
         self.filter.currentTextChanged.connect(self._build_fields)
         self._build_fields(self.filter.currentText())
         row = QHBoxLayout()
@@ -440,10 +508,20 @@ class RestorationDialog(QDialog):
         self.save_button.clicked.connect(self._save_as)
         self.close_button = QPushButton("Fechar")
         self.close_button.clicked.connect(self.reject)
-        for button in (self.preview, self.apply_button, self.reset, self.undo_button, self.redo_button, self.history_button, self.original_button, self.save_button, self.close_button):
+        self.apply_button.setProperty("primary",True)
+        self.save_button.setProperty("primary",True)
+        self.preview.setToolTip("Calcular a prévia com os parâmetros atuais")
+        inspector_layout.addWidget(self.preview)
+        inspector_layout.addWidget(self.apply_button)
+        inspector_layout.addWidget(self.reset)
+        for button in (self.undo_button,self.redo_button,self.history_button,self.original_button):
             row.addWidget(button)
+        row.addStretch(1)
+        row.addWidget(self.save_button)
+        row.addWidget(self.close_button)
         outer.addLayout(row)
         self.metrics = QLabel("Diferença: —")
+        self.metrics.setProperty("role","muted")
         outer.addWidget(self.metrics)
         self.status = QLabel()
         self.status.setWordWrap(True)
@@ -584,7 +662,20 @@ class RestorationDialog(QDialog):
         if self.filter.currentText() == "Curvas RGB" and all(k in self._fields for k in ("black","shadows","midtones","highlights","white")):
             self.curve_chart.set_values([self._fields[k].value() for k in ("black","shadows","midtones","highlights","white")])
 
+    def _reset_parameters(self):
+        if self._worker is not None or self._clone_stroke is not None:
+            return
+        for key, _, _, _, default, _ in FILTERS.get(self.filter.currentText(), ('', ()))[1]:
+            self._fields[key].setValue(default)
+        if self.filter.currentText() == 'Pincel de clonagem':
+            self.clone_width.setValue(20)
+            self.clone_opacity.setValue(1.0)
+            self.clone_hardness.setValue(.75)
+
     def _build_fields(self, name):
+        self.navigator.select_tool(name)
+        self.tool_heading.setText(name)
+        self.inspector_tabs.setCurrentIndex(0)
         self.after.finish_stroke()
         self.clone_enabled.setChecked(False)
         self._reset_clone_source()
@@ -592,6 +683,7 @@ class RestorationDialog(QDialog):
         while self.form.rowCount():
             self.form.removeRow(0)
         self._fields = {}
+        self._field_sliders = {}
         self.before.set_measurement(False)
         self.before.clear_guides()
         self.fft_panel.setVisible(name == "Linhas horizontais (FFT)")
@@ -599,8 +691,7 @@ class RestorationDialog(QDialog):
         self.curve_chart.setVisible(name == "Curvas RGB")
         automatic = name in ("Poeira e partículas", "Riscos e arranhões")
         self.mask_detect.setVisible(automatic)
-        self.mask_threshold.setVisible(automatic)
-        self.mask_threshold_label.setVisible(automatic)
+        self.threshold_control.setVisible(automatic)
         self.mask_target.setVisible(name == "Manchas cromáticas")
         self._clear_mask()
         self.mask_target.setCurrentIndex(1 if name == "Equilíbrio de branco" else 0)
@@ -617,7 +708,12 @@ class RestorationDialog(QDialog):
                 field.setRange(low, high)
                 field.setSingleStep(step)
             field.setValue(default)
-            self.form.addRow(label, field)
+            if key == 'channel':
+                self.form.addRow(label,field)
+            else:
+                control, slider = slider_field(label,field)
+                self.form.addRow(control)
+                self._field_sliders[key] = slider
             self._fields[key] = field
             field.valueChanged.connect(self._invalidate_pending)
             field.valueChanged.connect(self._update_curve_chart)
@@ -899,6 +995,9 @@ class RestorationDialog(QDialog):
         ready = self._session is not None and self._worker is None and self._clone_stroke is None
         cloning = self.filter.currentText() == 'Pincel de clonagem'
         self.preview.setEnabled(bool(ready and not cloning))
+        self.preview.setVisible(not cloning)
+        self.apply_button.setVisible(not cloning)
+        self.reset.setVisible(not cloning)
         self.reset.setEnabled(bool(ready and not cloning))
         self.apply_button.setEnabled(bool(ready and self._session.pending is not None))
         self.undo_button.setEnabled(bool(ready and self._session.can_undo))
@@ -910,6 +1009,8 @@ class RestorationDialog(QDialog):
         self.histogram_button.setEnabled(bool(ready))
         self.project_open.setEnabled(self._worker is None and self._clone_stroke is None)
         self.filter.setEnabled(self._worker is None and self._clone_stroke is None)
+        self.navigator.setEnabled(self._worker is None and self._clone_stroke is None)
+        self.defaults_button.setEnabled(bool(ready))
         self.clone_panel.setEnabled(bool(ready))
         self.protection_panel.setEnabled(bool(ready))
         self._update_mask_history_buttons()
@@ -927,6 +1028,8 @@ class RestorationDialog(QDialog):
         self.after.set_mask_editing(False)
         for field in self._fields.values():
             field.setEnabled(False)
+        for slider in self._field_sliders.values():
+            slider.setEnabled(False)
         self.status.setText("Processando…")
         self._worker = _RestorationWorker(operation, self)
         self._worker.ready.connect(callback)
@@ -945,6 +1048,8 @@ class RestorationDialog(QDialog):
         self._mask_mode_changed()
         for field in self._fields.values():
             field.setEnabled(self._source is not None)
+        for slider in self._field_sliders.values():
+            slider.setEnabled(self._source is not None)
         self.preview.setEnabled(self._source is not None)
         self.reset.setEnabled(self._source is not None)
         self._update_history_buttons()
