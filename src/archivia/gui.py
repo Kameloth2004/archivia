@@ -34,6 +34,7 @@ from .gui_date_field import CalendarDateEdit
 from .gui_sidebar import NavigationSidebar
 from .media_preferences import autoplay_enabled, set_autoplay_enabled
 from .gui_explorer import ExplorerPanel
+from .gui_restoration_ai_settings import RestorationAiSettings
 from .gui_expanding_report import ExpandingReport
 from .gui_tables import fill_table
 from .table_rows import (
@@ -187,7 +188,14 @@ class ArchivIAWindow(QMainWindow):
         agent_page = QWidget()
         agent_page_layout = QVBoxLayout(agent_page)
         settings_page = QWidget()
-        settings_layout = QVBoxLayout(settings_page)
+        settings_outer = QVBoxLayout(settings_page)
+        self.settings_sections = QTabWidget()
+        settings_outer.addWidget(self.settings_sections)
+        general_settings = QWidget()
+        settings_layout = QVBoxLayout(general_settings)
+        self.settings_sections.addTab(general_settings, 'Geral')
+        self.restoration_ai_settings = RestorationAiSettings(self._settings)
+        self.settings_sections.addTab(self.restoration_ai_settings, 'IA fotográfica')
         home_page = QWidget()
         home_layout = QVBoxLayout(home_page)
         home_layout.setContentsMargins(8, 10, 8, 10)
