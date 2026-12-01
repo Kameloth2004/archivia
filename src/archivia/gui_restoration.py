@@ -185,6 +185,23 @@ FILTERS = {
         ("scale", "Escala (% do menor lado)", 5, 50, 15, 1),
         ("max_shift", "Correção máxima", 1, 80, 30, 1),
     )),
+    "Redução de granulação": ("reduce_grain", (
+        ("strength", "Intensidade", 0, 1, 0.5, 0.05),
+        ("radius", "Raio (px)", 1, 7, 3, 1),
+        ("sensitivity", "Sensibilidade tonal", 1, 50, 12, 1),
+    )),
+    "Correção de desfoque": ("correct_blur", (
+        ("strength", "Intensidade", 0, 1, 0.5, 0.05),
+        ("radius", "Raio gaussiano (px)", 0.3, 3, 1.2, 0.1),
+        ("iterations", "Iterações", 1, 12, 5, 1),
+        ("max_shift", "Correção máxima", 1, 60, 25, 1),
+    )),
+    "Conversão monocromática": ("convert_monochrome", (
+        ("strength", "Intensidade", 0, 1, 1, 0.05),
+        ("red", "Peso vermelho", 0, 100, 30, 1),
+        ("green", "Peso verde", 0, 100, 59, 1),
+        ("blue", "Peso azul", 0, 100, 11, 1),
+    )),
     "Redução de ruído": ("reduce_noise", (
         ("strength", "Intensidade", 0, 1, 0.35, 0.05),
         ("luminance", "Luminância", 0, 20, 6, 1),
@@ -196,7 +213,7 @@ FILTERS = {
 
 DAMAGE_FILTERS = {"Interpolação de linhas", "Poeira e partículas", "Riscos e arranhões"}
 REFERENCE_FILTERS = {"Manchas cromáticas", "Equilíbrio de branco"}
-OPTIONAL_MASK_FILTERS = {"Nitidez seletiva", "Contraste local (CLAHE)", "Desfoque seletivo", "Iluminação desigual"}
+OPTIONAL_MASK_FILTERS = {"Nitidez seletiva", "Contraste local (CLAHE)", "Desfoque seletivo", "Iluminação desigual", "Redução de granulação", "Correção de desfoque", "Conversão monocromática"}
 MASK_FILTERS = DAMAGE_FILTERS | REFERENCE_FILTERS | OPTIONAL_MASK_FILTERS
 
 
@@ -588,7 +605,7 @@ class RestorationDialog(QDialog):
         self._clear_mask()
         self.mask_target.setCurrentIndex(1 if name == "Equilíbrio de branco" else 0)
         for key, label, low, high, default, step in FILTERS.get(name, ('', ()))[1]:
-            integer = key in ("harmonics", "max_width", "tiles") or (key == "radius" and name not in ("Nitidez seletiva", "Desfoque seletivo")) or (name in ("Níveis RGB", "Curvas RGB") and key != "gamma")
+            integer = key in ("harmonics", "max_width", "tiles", "iterations", "red", "green", "blue") or (key == "radius" and name not in ("Nitidez seletiva", "Desfoque seletivo", "Correção de desfoque")) or (name in ("Níveis RGB", "Curvas RGB") and key != "gamma")
             field = ChannelField() if key == "channel" else QSpinBox() if integer else QDoubleSpinBox()
             if isinstance(field, QDoubleSpinBox):
                 field.setDecimals(2)
