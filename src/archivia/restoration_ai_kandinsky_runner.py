@@ -1,6 +1,7 @@
 """Command-line inference in the separately configured Kandinsky environment."""
 import argparse
 import json
+import inspect
 import os
 import time
 from pathlib import Path
@@ -21,6 +22,9 @@ def main():
     parser.add_argument("--stages", help="Registro temporário das etapas")
     parser.add_argument("--device", choices=("auto","cuda","cpu"), default="auto")
     parser.add_argument("--creativity", type=int, choices=range(9), default=0)
+    parser.add_argument("--factor", type=int, choices=(1,2,4), default=1)
+    parser.add_argument("--overlap", type=int, choices=(10,25,50), default=25)
+    parser.add_argument("--tile-batch-size", type=int, choices=(1,2), default=1)
     args = parser.parse_args()
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
@@ -41,27 +45,39 @@ def main():
     with Image.open(args.input) as opened:
         if opened.width*opened.height > 8_000_000:
             raise ValueError("Input exceeds pixel limit")
+        if opened.width * opened.height * args.factor ** 2 > 32_000_000:
+            raise ValueError("Output exceeds 32 megapixels")
         image = opened.convert("RGB")
     started = time.monotonic()
     mark_stage(args.stages, "load")
     print("Loading model",flush=True)
     pipe = KandinskyImageSRPipeline.from_pretrained(str(folder), dtype=dtype,
                                                    local_files_only=True).to(device)
+    if args.factor not in pipe.config.upscale_factors:
+        raise ValueError("Factor not supported by this local bundle")
+    options = {"upscale_factor": args.factor, "creativity": args.creativity}
+    available = inspect.signature(pipe.__call__).parameters
+    for key, value, default in (("overlap", args.overlap / 100, .25), ("tile_batch_size", args.tile_batch_size, 1)):
+        if key in available:
+            options[key] = value
+        elif value != default:
+            raise ValueError(f"Installed pipeline does not support {key}")
     loaded = time.monotonic()
     mark_stage(args.stages, "infer")
     print("Running inference",flush=True)
     with torch.inference_mode():
-        output = pipe(image, upscale_factor=1, creativity=args.creativity).images[0]
+        output = pipe(image, **options).images[0]
     if device == "cuda":
         mark_stage(args.stages, "sync")
         torch.cuda.synchronize()
     inferred = time.monotonic()
-    if output.size != image.size:
+    if output.size != (image.width * args.factor, image.height * args.factor):
         raise ValueError("Unexpected output size")
     mark_stage(args.stages, "save")
     output.convert("RGB").save(args.output,format="PNG")
     report = {"schema": 1, "ok": True, "model": "kandinsky-imagesr",
-              "factor": 1, "device": device, "creativity": args.creativity,
+              "factor": args.factor, "device": device, "creativity": args.creativity,
+              "overlap": args.overlap, "tile_batch_size": args.tile_batch_size,
               "width": output.width, "height": output.height,
               "load_seconds": round(loaded-started, 3),
               "inference_seconds": round(inferred-loaded, 3),
