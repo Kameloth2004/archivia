@@ -239,6 +239,7 @@ class RestorationDialog(QDialog):
         self.setWindowTitle("ArchivIA — Restauração fotográfica")
         self.setWindowFlags(self.windowFlags() | Qt.WindowType.WindowMinMaxButtonsHint)
         self.resize(1440, 820)
+        self.setMinimumSize(960, 580)
         self.setStyleSheet(DARK_STYLE)
         self._source = None
         self._source_path = Path(path)
@@ -270,6 +271,9 @@ class RestorationDialog(QDialog):
         self.file_title = QLabel(path.name)
         self.file_title.setTextFormat(Qt.TextFormat.PlainText)
         self.file_title.setProperty('role','muted')
+        from PySide6.QtWidgets import QSizePolicy
+        self.file_title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.file_title.setToolTip(path.name)
         header.addWidget(self.file_title,1)
         project_row = QHBoxLayout()
         self.project_open = QPushButton('Abrir projeto...')
@@ -323,12 +327,15 @@ class RestorationDialog(QDialog):
         self.coordinates = QLabel("X: —  Y: —")
         self.before.position_changed.connect(self.coordinates.setText)
         self.after.position_changed.connect(self.coordinates.setText)
-        zoom.addWidget(self.coordinates)
+        self.zoom_label = QLabel('—%')
+        self.after.zoom_changed.connect(lambda value: self.zoom_label.setText(f'{value}%'))
+        zoom.addWidget(self.zoom_label)
         zoom.addStretch()
-        self.histogram_button = QPushButton("Histogramas...")
+        self.histogram_button = QPushButton("Histograma")
         self.histogram_button.clicked.connect(self._histograms)
         zoom.addWidget(self.histogram_button)
-        self.fullscreen_button = QPushButton("Tela cheia (F11)")
+        self.fullscreen_button = QPushButton("Tela cheia")
+        self.fullscreen_button.setToolTip("F11 — alternar tela cheia")
         self.fullscreen_button.clicked.connect(self._toggle_fullscreen)
         zoom.addWidget(self.fullscreen_button)
         self._fullscreen_shortcut = QShortcut(QKeySequence("F11"), self)
@@ -395,13 +402,13 @@ class RestorationDialog(QDialog):
         self.mask_target = QComboBox()
         self.mask_target.addItems(["Tratamento (vermelho)", "Referência (ciano)"])
         self.mask_target.currentIndexChanged.connect(self._reference_target_changed)
-        self.mask_threshold_label = QLabel("Limiar")
         self.mask_threshold = QSpinBox()
         self.mask_threshold.setRange(1,255)
         self.mask_threshold.setValue(35)
         self.mask_clear = QPushButton("Limpar máscara")
         self.mask_clear.clicked.connect(self._clear_mask_undoable)
         self.mask_count = QLabel("0%")
+        self.mask_count.setWordWrap(True)
         mask_layout.addWidget(heading("Seleção de tratamento"))
         self.brush_control, self.brush_slider = slider_field("Diâmetro (px)", self.brush_width)
         self.threshold_control, self.threshold_slider = slider_field("Limiar de detecção", self.mask_threshold)
@@ -522,7 +529,11 @@ class RestorationDialog(QDialog):
         outer.addLayout(row)
         self.metrics = QLabel("Diferença: —")
         self.metrics.setProperty("role","muted")
-        outer.addWidget(self.metrics)
+        self.metrics.setWordWrap(True)
+        status_row = QHBoxLayout()
+        status_row.addWidget(self.metrics,1)
+        status_row.addWidget(self.coordinates)
+        outer.addLayout(status_row)
         self.status = QLabel()
         self.status.setWordWrap(True)
         self.status.setTextFormat(Qt.TextFormat.PlainText)
@@ -535,11 +546,11 @@ class RestorationDialog(QDialog):
                 self.showMaximized()
             else:
                 self.showNormal()
-            self.fullscreen_button.setText("Tela cheia (F11)")
+            self.fullscreen_button.setText("Tela cheia")
         else:
             self._was_maximized = self.isMaximized()
             self.showFullScreen()
-            self.fullscreen_button.setText("Sair da tela cheia (F11)")
+            self.fullscreen_button.setText("Sair da tela cheia")
 
     def _queue_sync(self, source):
         if not self._syncing and self._source is not None:
@@ -1267,6 +1278,7 @@ class RestorationDialog(QDialog):
         self._source_path = path
         self._saved_digest = None
         self.file_title.setText(path.name)
+        self.file_title.setToolTip(path.name)
         self.after.show_mask()
         self._syncing = True
         try:
