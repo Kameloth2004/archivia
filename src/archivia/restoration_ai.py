@@ -75,6 +75,7 @@ class AiJobRequest:
 @dataclass(frozen=True)
 class AiJobResult:
     image: ImageData
+    metadata: dict | None = None
 
 
 class LocalAiProvider(Protocol):
