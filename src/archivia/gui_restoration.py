@@ -170,6 +170,20 @@ FILTERS = {
         ("radius", "Raio (px)", 0.3, 5, 1, 0.1),
         ("threshold", "Limiar", 0, 50, 4, 1),
     )),
+    "Contraste local (CLAHE)": ("local_contrast", (
+        ("strength", "Intensidade", 0, 1, 0.35, 0.05),
+        ("clip_limit", "Limite de contraste", 1, 8, 2, 0.1),
+        ("tiles", "Divisões por eixo", 2, 16, 8, 1),
+    )),
+    "Desfoque seletivo": ("selective_blur", (
+        ("strength", "Intensidade", 0, 1, 0.5, 0.05),
+        ("radius", "Raio (px)", 0.3, 15, 1.5, 0.1),
+    )),
+    "Iluminação desigual": ("correct_uneven_lighting", (
+        ("strength", "Intensidade", 0, 1, 0.5, 0.05),
+        ("scale", "Escala (% do menor lado)", 5, 50, 15, 1),
+        ("max_shift", "Correção máxima", 1, 80, 30, 1),
+    )),
     "Redução de ruído": ("reduce_noise", (
         ("strength", "Intensidade", 0, 1, 0.35, 0.05),
         ("luminance", "Luminância", 0, 20, 6, 1),
@@ -181,8 +195,8 @@ FILTERS = {
 
 DAMAGE_FILTERS = {"Interpolação de linhas", "Poeira e partículas", "Riscos e arranhões"}
 REFERENCE_FILTERS = {"Manchas cromáticas", "Equilíbrio de branco"}
-MASK_FILTERS = DAMAGE_FILTERS | REFERENCE_FILTERS | {"Nitidez seletiva"}
-DETAIL_FILTERS = {"Níveis RGB", "Curvas RGB", "Nitidez seletiva"}
+OPTIONAL_MASK_FILTERS = {"Nitidez seletiva", "Contraste local (CLAHE)", "Desfoque seletivo", "Iluminação desigual"}
+MASK_FILTERS = DAMAGE_FILTERS | REFERENCE_FILTERS | OPTIONAL_MASK_FILTERS
 
 
 class _RestorationWorker(QThread):
@@ -544,7 +558,7 @@ class RestorationDialog(QDialog):
         self._clear_mask()
         self.mask_target.setCurrentIndex(1 if name == "Equilíbrio de branco" else 0)
         for key, label, low, high, default, step in FILTERS[name][1]:
-            integer = key in ("harmonics", "max_width") or (key == "radius" and name != "Nitidez seletiva") or (name in ("Níveis RGB", "Curvas RGB") and key != "gamma")
+            integer = key in ("harmonics", "max_width", "tiles") or (key == "radius" and name not in ("Nitidez seletiva", "Desfoque seletivo")) or (name in ("Níveis RGB", "Curvas RGB") and key != "gamma")
             field = ChannelField() if key == "channel" else QSpinBox() if integer else QDoubleSpinBox()
             if isinstance(field, QDoubleSpinBox):
                 field.setDecimals(2)
@@ -824,8 +838,7 @@ class RestorationDialog(QDialog):
     def _preview(self):
         if self._source is None or self._worker is not None:
             return
-        module = restoration_detail if self.filter.currentText() in DETAIL_FILTERS else restoration
-        function = getattr(module, FILTERS[self.filter.currentText()][0])
+        function = getattr(restoration, FILTERS[self.filter.currentText()][0])
         params = {key: field.value() for key, field in self._fields.items()}
         self._invalidate_pending()
         name = self.filter.currentText()
@@ -871,7 +884,7 @@ class RestorationDialog(QDialog):
             params["mask"] = mask
             self.after.show_mask()
             self.mask_mode.setCurrentIndex(0)
-        if name == "Nitidez seletiva":
+        if name in OPTIONAL_MASK_FILTERS:
             if self._mask is not None and self._mask.any():
                 mask = self._mask.copy()
                 if source.shape[2] == 4:
@@ -879,7 +892,7 @@ class RestorationDialog(QDialog):
                 if protection is not None:
                     mask &= ~protection
                 if not mask.any():
-                    self.status.setText("Nenhum pixel disponível para nitidez.")
+                    self.status.setText("Nenhum pixel disponível para o filtro.")
                     return
                 params["mask"] = mask
                 history_params["pixels_marcados"] = int(mask.sum())
