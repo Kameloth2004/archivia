@@ -1,6 +1,6 @@
 """Presentation components for the restoration workspace."""
 from PySide6.QtCore import Qt, Signal, QPointF
-from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF
+from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import (QAbstractSpinBox, QDoubleSpinBox, QHBoxLayout,
     QLabel, QScrollArea, QSlider, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
@@ -47,15 +47,24 @@ QTreeWidget::item { padding: 6px 3px; min-height: 18px; }
 QTreeWidget::item:hover { background: #303d4e; }
 QTreeWidget::item:selected { background: #174e60; color: #f0fcff; }
 QTreeWidget::item:disabled { color: #758395; }
-QTabWidget::pane { border: 1px solid #344254; border-radius: 4px; }
+QTabWidget::pane { background: #1c2430; border: 1px solid #344254; border-radius: 4px; }
 QTabBar::tab { color: #acbbcc; background: #1a222e; padding: 7px 11px; }
 QTabBar::tab:selected { color: #e7fbff; background: #314252; border-bottom: 2px solid #40b8ca; }
 QScrollArea { border: none; background: transparent; }
+QScrollArea#restorationScrollArea, QWidget#restorationScrollViewport,
+QWidget#restorationScrollPage { background-color: #1c2430; }
+QWidget#restorationScrollPage QSpinBox QLineEdit,
+QWidget#restorationScrollPage QDoubleSpinBox QLineEdit {
+    background-color: #141c26; color: #eaf2fa; border: none;
+    selection-background-color: #225469; selection-color: #ffffff;
+}
+QWidget#restorationScrollPage QLineEdit:disabled { color: #8392a4; }
 QScrollBar:vertical { background: #1b2430; width: 10px; margin: 0; }
 QScrollBar::handle:vertical { background: #4c6075; min-height: 24px; border-radius: 5px; }
 QScrollBar:horizontal { background: #1b2430; height: 10px; margin: 0; }
 QScrollBar::handle:horizontal { background: #4c6075; min-width: 24px; border-radius: 5px; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: #1b2430; }
 QSplitter::handle { background: #364353; }
 QToolTip { background: #303e4e; color: #f3f8ff; border: 1px solid #62778b; }
 """
@@ -69,9 +78,21 @@ def heading(text, role="section"):
 
 def scroll_page():
     area = QScrollArea()
+    area.setObjectName("restorationScrollArea")
     area.setWidgetResizable(True)
     area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    viewport = area.viewport()
+    viewport.setObjectName("restorationScrollViewport")
     content = QWidget()
+    content.setObjectName("restorationScrollPage")
+    for widget in (viewport, content):
+        palette = widget.palette()
+        palette.setColor(QPalette.ColorRole.Window, QColor("#1c2430"))
+        palette.setColor(QPalette.ColorRole.Base, QColor("#1c2430"))
+        palette.setColor(QPalette.ColorRole.WindowText, QColor("#e2e8f0"))
+        palette.setColor(QPalette.ColorRole.Text, QColor("#e2e8f0"))
+        widget.setPalette(palette)
+        widget.setAutoFillBackground(True)
     layout = QVBoxLayout(content)
     layout.setContentsMargins(8,8,8,8)
     layout.setSpacing(9)
