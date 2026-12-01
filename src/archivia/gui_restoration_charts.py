@@ -38,8 +38,8 @@ class HistogramChart(QWidget):
 
     def paintEvent(self, event):
         painter = QPainter(self)
-        painter.fillRect(self.rect(), QColor("#ffffff"))
-        colors = {"R":"#b32c30", "G":"#168146", "B":"#285ab9", "Y":"#34495e"}
+        painter.fillRect(self.rect(), QColor("#151e29"))
+        colors = {"R":"#f47778", "G":"#64d397", "B":"#75aaff", "Y":"#c8d5e2"}
         left, right, top, bottom = 45, self.width()-15, 30, self.height()-30
         a, b = self.original[self.channel], self.result[self.channel]
         maximum = max(1, int(a.max()), int(b.max()))
@@ -55,7 +55,7 @@ class HistogramChart(QWidget):
             points = [QPointF(left+i*(right-left)/255,bottom-int(v)*(bottom-top)/maximum)
                       for i,v in enumerate(values)]
             painter.drawPolyline(QPolygonF(points))
-        painter.setPen(QColor("#34495e"))
+        painter.setPen(QColor("#c2cedc"))
         painter.drawText(left,18,"Original: tracejado | Resultado: contínuo")
         painter.end()
 
@@ -72,21 +72,21 @@ class CurveChart(QWidget):
 
     def paintEvent(self,event):
         painter = QPainter(self)
-        painter.fillRect(self.rect(),QColor("#ffffff"))
+        painter.fillRect(self.rect(),QColor("#151e29"))
         x,y,w,h = 24,10,self.width()-40,self.height()-30
-        painter.setPen(QColor("#b5bdc3"))
+        painter.setPen(QColor("#425063"))
         for i in range(5):
             painter.drawLine(int(x+w*i/4),y,int(x+w*i/4),y+h)
             painter.drawLine(x,int(y+h*i/4),x+w,int(y+h*i/4))
-        painter.setPen(QPen(QColor("#999999"),1,Qt.PenStyle.DashLine))
+        painter.setPen(QPen(QColor("#7c899a"),1,Qt.PenStyle.DashLine))
         painter.drawLine(x,y+h,x+w,y)
         if self.values is not None:
-            painter.setPen(QPen(QColor("#13748a"),2))
+            painter.setPen(QPen(QColor("#55cadd"),2))
             points = [QPointF(x+w*i/255,y+h-h*v/255)
                       for i,v in zip((0,64,128,192,255),self.values)]
             painter.drawPolyline(QPolygonF(points))
             for point in points:
                 painter.drawEllipse(point,3,3)
-        painter.setPen(QColor("#34495e"))
+        painter.setPen(QColor("#c2cedc"))
         painter.drawText(x,y+h+16,"Entrada: 0 – 255")
         painter.end()
