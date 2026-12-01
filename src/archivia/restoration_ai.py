@@ -104,7 +104,8 @@ class ModelRegistry:
     def resolve(self, request, directory):
         request.validate()
         spec = self._specs.get(request.model_id)
-        if spec is None or spec.task != request.task:
+        if spec is None or (spec.task != request.task and not (
+                spec.identifier == "kandinsky-imagesr" and request.task == "smart_cleanup")):
             raise ValueError("Model and task do not match")
         ready, reason = self.status(spec.identifier,directory)
         if not ready:
