@@ -17,6 +17,7 @@ from . import restoration, restoration_detail
 from .gui_restoration_charts import ChannelField, HistogramChart, CurveChart
 from .gui_restoration_layout import DARK_STYLE, ToolNavigator, heading, scroll_page, slider_field
 from .restoration_session import RestorationSession
+from .restoration_preview import PreviewRequests
 from .restoration_clone import CloneStroke
 from .restoration_project import save_project, load_project, project_digest, KEYS
 from .restoration_mask_history import MaskHistory
@@ -254,6 +255,12 @@ class RestorationDialog(QDialog):
         self._clone_source = None
         self._clone_stroke = None
         self._worker = None
+        self._live_worker = False
+        self._preview_requests = PreviewRequests()
+        self._preview_timer = QTimer(self)
+        self._preview_timer.setSingleShot(True)
+        self._preview_timer.setInterval(300)
+        self._preview_timer.timeout.connect(self._run_live_preview)
         self._fields = {}
         self._field_sliders = {}
         self._syncing = False
@@ -490,6 +497,12 @@ class RestorationDialog(QDialog):
         params_layout.addLayout(self.form)
         self.curve_chart = CurveChart()
         params_layout.addWidget(self.curve_chart)
+        self.live_preview = QPushButton("Prévia automática")
+        self.live_preview.setCheckable(True)
+        self.live_preview.setChecked(True)
+        self.live_preview.setToolTip("Recalcula após ajustar parâmetros; não aplica ao histórico.")
+        self.live_preview.toggled.connect(self._toggle_live_preview)
+        inspector_layout.addWidget(self.live_preview)
         self.defaults_button = QPushButton('Restaurar parâmetros')
         self.defaults_button.clicked.connect(self._reset_parameters)
         params_layout.addWidget(self.defaults_button)
@@ -674,7 +687,7 @@ class RestorationDialog(QDialog):
             self.curve_chart.set_values([self._fields[k].value() for k in ("black","shadows","midtones","highlights","white")])
 
     def _reset_parameters(self):
-        if self._worker is not None or self._clone_stroke is not None:
+        if (self._worker is not None and not self._live_worker) or self._clone_stroke is not None:
             return
         for key, _, _, _, default, _ in FILTERS.get(self.filter.currentText(), ('', ()))[1]:
             self._fields[key].setValue(default)
@@ -726,7 +739,7 @@ class RestorationDialog(QDialog):
                 self.form.addRow(control)
                 self._field_sliders[key] = slider
             self._fields[key] = field
-            field.valueChanged.connect(self._invalidate_pending)
+            field.valueChanged.connect(self._parameter_changed)
             field.valueChanged.connect(self._update_curve_chart)
         self._update_curve_chart()
         self._invalidate_pending()
@@ -992,7 +1005,43 @@ class RestorationDialog(QDialog):
         self._render_mask()
         self.status.setText("Revise os pontos vermelhos, marque ou apague danos antes de gerar a prévia.")
 
+    def _toggle_live_preview(self, enabled):
+        if enabled:
+            self._parameter_changed()
+        else:
+            self._preview_timer.stop()
+            self._preview_requests.invalidate()
+            if self._live_worker:
+                self._invalidate_pending()
+
+    def _parameter_changed(self, *_args):
+        if self._session is None:
+            return
+        if not self.live_preview.isChecked() or (self._worker is not None and not self._live_worker):
+            self._invalidate_pending()
+            return
+        self._preview_requests.invalidate()
+        self._session.discard()
+        self._preview_requests.request()
+        self._preview_timer.start()
+        self.metrics.setText("Prévia em atualização — os tratamentos aplicados permanecem intactos.")
+        self._update_history_buttons()
+
+    def _run_live_preview(self):
+        if not self._preview_requests.queued or self._worker is not None:
+            return
+        if not self.live_preview.isChecked() or self._session is None or self.filter.currentText() not in FILTERS:
+            self._preview_requests.invalidate()
+            self._update_history_buttons()
+            return
+        if self._stroke_target is not None or self._clone_stroke is not None:
+            self._preview_timer.start()
+            return
+        self._preview(automatic=True)
+
     def _invalidate_pending(self, *_args):
+        self._preview_timer.stop()
+        self._preview_requests.invalidate()
         if self._session is not None and self._session.pending is not None:
             self._session.discard()
             self.after.replace_image(array_to_image(self._session.current))
@@ -1004,29 +1053,33 @@ class RestorationDialog(QDialog):
 
     def _update_history_buttons(self):
         ready = self._session is not None and self._worker is None and self._clone_stroke is None
+        fresh = ready and not self._preview_requests.queued
         cloning = self.filter.currentText() == 'Pincel de clonagem'
         self.preview.setEnabled(bool(ready and not cloning))
         self.preview.setVisible(not cloning)
         self.apply_button.setVisible(not cloning)
         self.reset.setVisible(not cloning)
         self.reset.setEnabled(bool(ready and not cloning))
-        self.apply_button.setEnabled(bool(ready and self._session.pending is not None))
+        self.apply_button.setEnabled(bool(fresh and self._session.pending is not None))
         self.undo_button.setEnabled(bool(ready and self._session.can_undo))
         self.redo_button.setEnabled(bool(ready and self._session.can_redo))
         self.history_button.setEnabled(bool(ready))
         self.original_button.setEnabled(bool(ready))
-        self.save_button.setEnabled(bool(ready))
-        self.project_save.setEnabled(bool(ready))
-        self.histogram_button.setEnabled(bool(ready))
+        self.save_button.setEnabled(bool(fresh))
+        self.project_save.setEnabled(bool(fresh))
+        self.histogram_button.setEnabled(bool(fresh))
         self.project_open.setEnabled(self._worker is None and self._clone_stroke is None)
         self.filter.setEnabled(self._worker is None and self._clone_stroke is None)
         self.navigator.setEnabled(self._worker is None and self._clone_stroke is None)
-        self.defaults_button.setEnabled(bool(ready))
+        self.defaults_button.setEnabled(bool(ready or self._live_worker))
+        self.live_preview.setVisible(not cloning)
+        self.live_preview.setEnabled(bool(ready or self._live_worker))
         self.clone_panel.setEnabled(bool(ready))
         self.protection_panel.setEnabled(bool(ready))
         self._update_mask_history_buttons()
 
-    def _start(self, operation, callback):
+    def _start(self, operation, callback, *, live=False):
+        self._live_worker = live
         self.preview.setEnabled(False)
         self.reset.setEnabled(False)
         self.filter.setEnabled(False)
@@ -1038,9 +1091,9 @@ class RestorationDialog(QDialog):
         self.clone_panel.setEnabled(False)
         self.after.set_mask_editing(False)
         for field in self._fields.values():
-            field.setEnabled(False)
+            field.setEnabled(live)
         for slider in self._field_sliders.values():
-            slider.setEnabled(False)
+            slider.setEnabled(live)
         self.status.setText("Processando…")
         self._worker = _RestorationWorker(operation, self)
         self._worker.ready.connect(callback)
@@ -1051,6 +1104,7 @@ class RestorationDialog(QDialog):
 
     def _finished(self):
         worker, self._worker = self._worker, None
+        self._live_worker = False
         worker.deleteLater()
         self.filter.setEnabled(True)
         self.fft_panel.setEnabled(self._source is not None)
@@ -1064,6 +1118,8 @@ class RestorationDialog(QDialog):
         self.preview.setEnabled(self._source is not None)
         self.reset.setEnabled(self._source is not None)
         self._update_history_buttons()
+        if self._preview_requests.queued and not self._preview_timer.isActive():
+            self._preview_timer.start(0)
 
     def _loaded(self, source):
         self._session = RestorationSession(source)
@@ -1078,12 +1134,14 @@ class RestorationDialog(QDialog):
         self._build_fields(self.filter.currentText())
         self.status.setText(f"{source.shape[1]} × {source.shape[0]} px — escolha um filtro.")
 
-    def _preview(self):
+    def _preview(self, checked=False, *, automatic=False):
         if self._source is None or self._worker is not None or self.filter.currentText() not in FILTERS:
             return
         function = getattr(restoration, FILTERS[self.filter.currentText()][0])
         params = {key: field.value() for key, field in self._fields.items()}
-        self._invalidate_pending()
+        self._preview_timer.stop()
+        self._preview_requests.invalidate()
+        self._session.discard()
         name = self.filter.currentText()
         source = self._session.current
         history_params = dict(params)
@@ -1143,11 +1201,16 @@ class RestorationDialog(QDialog):
         self.protect_mode.setCurrentIndex(0)
         self._mask_render_timer.stop()
         self.after.show_mask()
+        revision = self._preview_requests.take()
+        original = self._source
         def operation():
             result = apply_preview_filter(source, function, params)
             result = preserve_protected(source, result, protection)
-            return result, preview_difference(self._source, result), name, history_params
-        self._start(operation, self._show_result)
+            return result, preview_difference(original, result), name, history_params
+        def receive(payload):
+            if self._preview_requests.accepts(revision):
+                self._show_result(payload)
+        self._start(operation, receive, live=self.live_preview.isChecked())
 
     def _show_result(self, payload):
         result, metrics, name, params = payload
@@ -1155,7 +1218,7 @@ class RestorationDialog(QDialog):
         self.after.replace_image(array_to_image(result))
         self._render_mask()
         self.metrics.setText(f"Pixels visíveis alterados: {metrics['changed_percent']:.2f}% | Diferença RGB média: {metrics['mean']:.2f}/255 | Máxima: {metrics['maximum']}/255")
-        self.status.setText("Prévia pronta. Clique em Aplicar filtro para acumular o tratamento em memória.")
+        self.status.setText("Prévia pronta. Continue ajustando ou clique em Aplicar filtro para confirmar.")
 
     def _display_current(self, message):
         self._clear_mask()
@@ -1167,7 +1230,7 @@ class RestorationDialog(QDialog):
         self._update_history_buttons()
 
     def _apply(self):
-        if self._session is not None and self._worker is None and self._session.apply():
+        if self._session is not None and self._worker is None and not self._preview_requests.queued and self._session.apply():
             self._display_current("Filtro aplicado em memória. O próximo filtro parte deste resultado.")
 
     def _undo(self):
@@ -1388,6 +1451,8 @@ class RestorationDialog(QDialog):
 
     def reject(self):
         if self._can_close():
+            self._preview_timer.stop()
+            self._preview_requests.invalidate()
             super().reject()
 
     def closeEvent(self, event):
