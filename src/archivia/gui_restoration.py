@@ -18,6 +18,7 @@ from .gui_restoration_charts import ChannelField, HistogramChart, CurveChart
 from .gui_restoration_layout import DARK_STYLE, ToolNavigator, heading, scroll_page, slider_field
 from .restoration_session import RestorationSession
 from .restoration_preview import PreviewRequests
+from .gui_restoration_ai_settings import RestorationAiOverview
 from .restoration_clone import CloneStroke
 from .restoration_project import save_project, load_project, project_digest, KEYS
 from .restoration_mask_history import MaskHistory
@@ -303,6 +304,11 @@ class RestorationDialog(QDialog):
         sidebar_layout.addWidget(heading("FERRAMENTAS"))
         self.navigator = ToolNavigator()
         sidebar_layout.addWidget(self.navigator,1)
+        sidebar_layout.addWidget(heading("INTELIGÊNCIA ARTIFICIAL"))
+        self.ai_overview_button = QPushButton("IA local — modelos")
+        self.ai_overview_button.setToolTip("Consultar disponibilidade dos modelos configurados")
+        self.ai_overview_button.clicked.connect(self._open_ai_overview)
+        sidebar_layout.addWidget(self.ai_overview_button)
         workspace.addWidget(sidebar)
         canvas = QWidget()
         canvas.setObjectName("restorationCanvas")
@@ -553,6 +559,22 @@ class RestorationDialog(QDialog):
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         outer.addWidget(self.status)
         self._start(lambda: load_restoration_image(root, path, expected), self._loaded)
+
+    def _open_ai_overview(self):
+        if self._worker is not None or self._clone_stroke is not None:
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle("ArchivIA — IA fotográfica local")
+        dialog.resize(480,420)
+        layout = QVBoxLayout(dialog)
+        area, content = scroll_page()
+        content.addWidget(RestorationAiOverview())
+        content.addStretch(1)
+        layout.addWidget(area,1)
+        close = QPushButton("Fechar")
+        close.clicked.connect(dialog.accept)
+        layout.addWidget(close)
+        dialog.exec()
 
     def _toggle_fullscreen(self):
         if self.isFullScreen():
@@ -1074,6 +1096,7 @@ class RestorationDialog(QDialog):
         self.project_open.setEnabled(self._worker is None and self._clone_stroke is None)
         self.filter.setEnabled(self._worker is None and self._clone_stroke is None)
         self.navigator.setEnabled(self._worker is None and self._clone_stroke is None)
+        self.ai_overview_button.setEnabled(bool(fresh))
         self.defaults_button.setEnabled(bool(ready or self._live_worker))
         self.live_preview.setVisible(not cloning)
         self.live_preview.setEnabled(bool(ready or self._live_worker))
