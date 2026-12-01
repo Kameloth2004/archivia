@@ -91,3 +91,94 @@ def sharpen_detail(image, *, amount=.5, radius=1.0, threshold=4, mask=None,
     result = image.copy()
     result[effective] = adjusted[effective]
     return result
+
+
+def _selection(image, mask, protected_mask):
+    import numpy as np
+    _rgb(image)
+    selected = np.ones(image.shape[:2], dtype=bool)
+    for value, invert in ((mask, False), (protected_mask, True)):
+        if value is not None:
+            if not isinstance(value, np.ndarray) or value.shape != selected.shape or value.dtype != np.bool_:
+                raise ValueError("Expected boolean selection")
+            selected &= ~value if invert else value
+    return selected
+
+
+def _bounded(value, low, high):
+    if not math.isfinite(value) or not low <= value <= high:
+        raise ValueError("Parameter outside allowed range")
+
+
+def local_contrast(image, *, strength=.35, clip_limit=2.0, tiles=8,
+                   mask=None, protected_mask=None):
+    """Blend CLAHE on Lab lightness, retaining original pixels outside selection."""
+    import cv2
+    import numpy as np
+    selected = _selection(image, mask, protected_mask)
+    _bounded(strength, 0, 1)
+    _bounded(clip_limit, 1, 8)
+    if type(tiles) is not int or not 2 <= tiles <= 16:
+        raise ValueError("Invalid tile count")
+    result = image.copy()
+    if strength == 0 or not selected.any():
+        return result
+    lab = cv2.cvtColor(image, cv2.COLOR_RGB2LAB)
+    light = lab[:,:,0]
+    if light.min() == light.max():
+        return result
+    enhanced = cv2.createCLAHE(clipLimit=float(clip_limit),
+        tileGridSize=(min(tiles,image.shape[1]), min(tiles,image.shape[0]))).apply(light)
+    lab[:,:,0] = np.clip(np.rint(light.astype(np.float32) +
+        strength*(enhanced.astype(np.float32)-light)),0,255).astype(np.uint8)
+    candidate = cv2.cvtColor(lab,cv2.COLOR_LAB2RGB)
+    result[selected] = candidate[selected]
+    return result
+
+
+def selective_blur(image, *, strength=.5, radius=1.5,
+                   mask=None, protected_mask=None):
+    """Gaussian blur blended with original RGB within the selection."""
+    import cv2
+    import numpy as np
+    selected = _selection(image, mask, protected_mask)
+    _bounded(strength,0,1)
+    _bounded(radius,.3,15)
+    result = image.copy()
+    if strength == 0 or not selected.any():
+        return result
+    blurred = cv2.GaussianBlur(image.astype(np.float32),(0,0),sigmaX=radius)
+    source = image[selected].astype(np.float32)
+    result[selected] = np.clip(np.rint(source+strength*(blurred[selected]-source)),0,255).astype(np.uint8)
+    return result
+
+
+def correct_uneven_lighting(image, *, strength=.5, scale=15.0, max_shift=30.0,
+                            mask=None, protected_mask=None):
+    """Estimate broad luma variation via a reduced-resolution Gaussian field.
+
+    Scale is sigma as percent of the shorter image dimension; subtraction
+    is centered on the median estimated field, with a bounded RGB offset.
+    Real illumination and large subject features cannot be distinguished.
+    """
+    import cv2
+    import numpy as np
+    selected = _selection(image, mask, protected_mask)
+    _bounded(strength,0,1)
+    _bounded(scale,5,50)
+    _bounded(max_shift,1,80)
+    result = image.copy()
+    if strength == 0 or not selected.any():
+        return result
+    h,w = image.shape[:2]
+    gray = cv2.cvtColor(image,cv2.COLOR_RGB2GRAY).astype(np.float32)
+    factor = min(1.0,256/max(h,w))
+    sh,sw = max(1,round(h*factor)),max(1,round(w*factor))
+    small = cv2.resize(gray,(sw,sh),interpolation=cv2.INTER_AREA)
+    sigma = max(.5, min(sh,sw)*scale/100)
+    field = cv2.GaussianBlur(small,(0,0),sigmaX=sigma)
+    field = cv2.resize(field,(w,h),interpolation=cv2.INTER_LINEAR)
+    offset = strength*np.clip(np.median(field)-field,-max_shift,max_shift)
+    result[selected] = np.clip(np.rint(image[selected].astype(np.float32)+
+        offset[selected,None]),0,255).astype(np.uint8)
+    return result
