@@ -16,6 +16,7 @@ from .restoration_diagnostics import measured_period, preview_difference
 from . import restoration, restoration_detail
 from .gui_restoration_charts import ChannelField, HistogramChart, CurveChart
 from .restoration_session import RestorationSession
+from .restoration_clone import CloneStroke
 from .restoration_project import save_project, load_project, project_digest, KEYS
 from .restoration_mask_history import MaskHistory
 from .restoration_export import export_restored_image, FORMATS
@@ -230,6 +231,8 @@ class RestorationDialog(QDialog):
         self._protection = None
         self._mask_histories = {key: MaskHistory() for key in ('_mask', '_reference', '_protection')}
         self._stroke_target = None
+        self._clone_source = None
+        self._clone_stroke = None
         self._worker = None
         self._fields = {}
         self._syncing = False
@@ -261,6 +264,7 @@ class RestorationDialog(QDialog):
         self.after.mask_point.connect(self._edit_mask_point)
         self.after.mask_segment.connect(self._edit_mask_segment)
         self.after.stroke_finished.connect(self._finish_mask_stroke)
+        self.after.clone_source_selected.connect(self._select_clone_source)
         for label, view in (("Original", self.before), ("Prévia", self.after)):
             panel = QWidget()
             layout = QVBoxLayout(panel)
@@ -289,6 +293,7 @@ class RestorationDialog(QDialog):
         outer.addLayout(zoom)
         self.filter = QComboBox()
         self.filter.addItems(FILTERS)
+        self.filter.addItem("Pincel de clonagem")
         outer.addWidget(self.filter)
         self.fft_panel = QWidget()
         diagnostic_row = QHBoxLayout(self.fft_panel)
@@ -353,6 +358,27 @@ class RestorationDialog(QDialog):
                        self.protect_clear, self.protect_show, self.protect_count):
             protection_row.addWidget(widget)
         outer.addWidget(self.protection_panel)
+        self.clone_panel = QWidget()
+        clone_row = QHBoxLayout(self.clone_panel)
+        clone_row.setContentsMargins(0,0,0,0)
+        self.clone_enabled = QPushButton("Pintar com carimbo")
+        self.clone_enabled.setCheckable(True)
+        self.clone_enabled.toggled.connect(self._clone_mode_changed)
+        self.clone_width = QSpinBox()
+        self.clone_width.setRange(1,99)
+        self.clone_width.setValue(20)
+        self.clone_width.valueChanged.connect(self._mask_mode_changed)
+        self.clone_opacity = QDoubleSpinBox()
+        self.clone_hardness = QDoubleSpinBox()
+        for field, value in ((self.clone_opacity,1.0),(self.clone_hardness,.75)):
+            field.setRange(0,1)
+            field.setSingleStep(.05)
+            field.setValue(value)
+        self.clone_hint = QLabel("Alt + clique: selecionar origem")
+        for widget in (self.clone_enabled, QLabel("Pincel (px)"), self.clone_width,
+                       QLabel("Opacidade"),self.clone_opacity,QLabel("Dureza"),self.clone_hardness,self.clone_hint):
+            clone_row.addWidget(widget)
+        outer.addWidget(self.clone_panel)
         mask_history_row = QHBoxLayout()
         self.mask_history_target = QComboBox()
         self.mask_history_target.addItems(["Histórico: tratamento", "Histórico: referência", "Histórico: proteção"])
@@ -542,6 +568,10 @@ class RestorationDialog(QDialog):
             self.curve_chart.set_values([self._fields[k].value() for k in ("black","shadows","midtones","highlights","white")])
 
     def _build_fields(self, name):
+        self.after.finish_stroke()
+        self.clone_enabled.setChecked(False)
+        self._reset_clone_source()
+        self.clone_panel.setVisible(name == 'Pincel de clonagem')
         while self.form.rowCount():
             self.form.removeRow(0)
         self._fields = {}
@@ -557,7 +587,7 @@ class RestorationDialog(QDialog):
         self.mask_target.setVisible(name == "Manchas cromáticas")
         self._clear_mask()
         self.mask_target.setCurrentIndex(1 if name == "Equilíbrio de branco" else 0)
-        for key, label, low, high, default, step in FILTERS[name][1]:
+        for key, label, low, high, default, step in FILTERS.get(name, ('', ()))[1]:
             integer = key in ("harmonics", "max_width", "tiles") or (key == "radius" and name not in ("Nitidez seletiva", "Desfoque seletivo")) or (name in ("Níveis RGB", "Curvas RGB") and key != "gamma")
             field = ChannelField() if key == "channel" else QSpinBox() if integer else QDoubleSpinBox()
             if isinstance(field, QDoubleSpinBox):
@@ -576,9 +606,17 @@ class RestorationDialog(QDialog):
             field.valueChanged.connect(self._update_curve_chart)
         self._update_curve_chart()
         self._invalidate_pending()
+        if hasattr(self, 'preview'):
+            self._update_history_buttons()
 
     def _mask_mode_changed(self, *_args):
         mode = self.mask_mode.currentIndex()
+        cloning = self.filter.currentText() == 'Pincel de clonagem' and self.clone_enabled.isChecked() and not self.protect_mode.currentIndex()
+        self.after.set_clone_mode(cloning)
+        if cloning:
+            self.after.set_brush(self.clone_width.value())
+            self.after.set_mask_editing(self._worker is None and self._session is not None)
+            return
         if self.protect_mode.currentIndex():
             self.after.set_brush(self.protect_width.value())
             self.after.set_mask_editing(self._worker is None and self._session is not None)
@@ -602,6 +640,7 @@ class RestorationDialog(QDialog):
     def _protection_mode_changed(self, *_args):
         self.after.finish_stroke()
         if self.protect_mode.currentIndex():
+            self.clone_enabled.setChecked(False)
             self.mask_mode.setCurrentIndex(0)
             self._invalidate_pending()
             self._select_mask_history('_protection')
@@ -624,6 +663,8 @@ class RestorationDialog(QDialog):
         self._mask_redo_shortcut.setEnabled(bool(ready and history.can_redo))
 
     def _finish_mask_stroke(self):
+        if self._clone_stroke is not None:
+            self._finish_clone()
         key = self._stroke_target
         self._stroke_target = None
         if key is not None:
@@ -702,8 +743,63 @@ class RestorationDialog(QDialog):
         self.mask_count.setText(f"Tratamento: {percent:.2f}% | Ref.: {count} px")
         self.protect_count.setText(f"Protegido: {protected:.2f}%")
 
+    def _reset_clone_source(self):
+        self._clone_source = None
+        self.after.clone_source = None
+        self.after.clone_offset = None
+        self.clone_hint.setText("Alt + clique: selecionar origem")
+        self.after.viewport().update()
+
+    def _clone_mode_changed(self, enabled):
+        self.after.finish_stroke()
+        if enabled:
+            self.protect_mode.setCurrentIndex(0)
+            self.mask_mode.setCurrentIndex(0)
+        self._mask_mode_changed()
+
+    def _select_clone_source(self, x, y):
+        if self._worker is not None or self._session is None or not self.after.clone_mode:
+            return
+        self._clone_source = (int(x),int(y))
+        self.after.clone_source = self._clone_source
+        self.clone_hint.setText(f"Origem: {int(x)}, {int(y)}")
+        self.after.viewport().update()
+
+    def _begin_clone(self,x,y):
+        if self._clone_source is None:
+            self.status.setText("Selecione a origem com Alt + clique antes de pintar.")
+            return
+        self._invalidate_pending()
+        self._clone_stroke = CloneStroke(self._session.current, self._clone_source,(x,y),
+            width=self.clone_width.value(),opacity=self.clone_opacity.value(),
+            hardness=self.clone_hardness.value(),protected_mask=self._protection)
+        self.after.clone_offset = self._clone_stroke.offset
+        self.after.replace_image(array_to_image(self._clone_stroke.result))
+        self._update_history_buttons()
+
+    def _finish_clone(self):
+        import numpy as np
+        stroke, self._clone_stroke = self._clone_stroke, None
+        self.after.clone_offset = None
+        if stroke is None:
+            return
+        if not np.array_equal(stroke.base,stroke.result):
+            self._session.stage(stroke.result, "Pincel de clonagem", {
+                "width":stroke.width, "opacity":stroke.opacity,
+                "hardness":self.clone_hardness.value(),
+                "source_x":self._clone_source[0], "source_y":self._clone_source[1]})
+            self._session.apply()
+            self.metrics.setText("Traçado aplicado — use Desfazer para revertê-lo.")
+            self.status.setText("Clonagem aplicada em memória. Alt + clique para trocar origem.")
+        self.after.replace_image(array_to_image(self._session.current))
+        self._render_mask()
+        self._update_history_buttons()
+
     def _edit_mask_point(self, x, y):
         if self._session is None or self._worker is not None:
+            return
+        if self.after.clone_mode:
+            self._begin_clone(x,y)
             return
         name = self.filter.currentText()
         if self.protect_mode.currentIndex():
@@ -719,6 +815,13 @@ class RestorationDialog(QDialog):
         self._edit_mask_segment(x, y, x, y)
 
     def _edit_mask_segment(self, x0, y0, x1, y1):
+        if self._clone_stroke is not None:
+            if self._clone_stroke.last != (int(x0),int(y0)):
+                self._clone_stroke.break_segment()
+                self._clone_stroke.add_point((x0,y0))
+            self._clone_stroke.add_point((x1,y1))
+            self.after.replace_image(array_to_image(self._clone_stroke.result))
+            return
         if self._session is None or self._worker is not None or self._stroke_target is None:
             return
         import numpy as np
@@ -776,7 +879,10 @@ class RestorationDialog(QDialog):
             self._update_history_buttons()
 
     def _update_history_buttons(self):
-        ready = self._session is not None and self._worker is None
+        ready = self._session is not None and self._worker is None and self._clone_stroke is None
+        cloning = self.filter.currentText() == 'Pincel de clonagem'
+        self.preview.setEnabled(bool(ready and not cloning))
+        self.reset.setEnabled(bool(ready and not cloning))
         self.apply_button.setEnabled(bool(ready and self._session.pending is not None))
         self.undo_button.setEnabled(bool(ready and self._session.can_undo))
         self.redo_button.setEnabled(bool(ready and self._session.can_redo))
@@ -785,7 +891,10 @@ class RestorationDialog(QDialog):
         self.save_button.setEnabled(bool(ready))
         self.project_save.setEnabled(bool(ready))
         self.histogram_button.setEnabled(bool(ready))
-        self.project_open.setEnabled(self._worker is None)
+        self.project_open.setEnabled(self._worker is None and self._clone_stroke is None)
+        self.filter.setEnabled(self._worker is None and self._clone_stroke is None)
+        self.clone_panel.setEnabled(bool(ready))
+        self.protection_panel.setEnabled(bool(ready))
         self._update_mask_history_buttons()
 
     def _start(self, operation, callback):
@@ -797,6 +906,7 @@ class RestorationDialog(QDialog):
         self.fft_panel.setEnabled(False)
         self.mask_panel.setEnabled(False)
         self.protection_panel.setEnabled(False)
+        self.clone_panel.setEnabled(False)
         self.after.set_mask_editing(False)
         for field in self._fields.values():
             field.setEnabled(False)
@@ -836,7 +946,7 @@ class RestorationDialog(QDialog):
         self.status.setText(f"{source.shape[1]} × {source.shape[0]} px — escolha um filtro.")
 
     def _preview(self):
-        if self._source is None or self._worker is not None:
+        if self._source is None or self._worker is not None or self.filter.currentText() not in FILTERS:
             return
         function = getattr(restoration, FILTERS[self.filter.currentText()][0])
         params = {key: field.value() for key, field in self._fields.items()}
@@ -916,6 +1026,8 @@ class RestorationDialog(QDialog):
 
     def _display_current(self, message):
         self._clear_mask()
+        self._reset_clone_source()
+        self._mask_mode_changed()
         self.after.replace_image(array_to_image(self._session.current))
         self.metrics.setText("Estado aplicado em memória — métricas serão recalculadas na próxima prévia.")
         self.status.setText(message)
@@ -970,7 +1082,9 @@ class RestorationDialog(QDialog):
                 "fields": {key: field.value() for key, field in self._fields.items()},
                 "brush": self.brush_width.value(), "protect_brush": self.protect_width.value(),
                 "threshold": self.mask_threshold.value(), "show_protection": self.protect_show.isChecked(),
-                "target": self.mask_target.currentIndex()}
+                "target": self.mask_target.currentIndex(),
+                "clone_width":self.clone_width.value(), "clone_opacity":self.clone_opacity.value(),
+                "clone_hardness":self.clone_hardness.value()}
 
     def _project_masks(self):
         return {key: getattr(self, key) for key in KEYS}
@@ -1040,7 +1154,7 @@ class RestorationDialog(QDialog):
         finally:
             self._syncing = False
         name = settings.get("filter")
-        self.filter.setCurrentText(name if isinstance(name, str) and name in FILTERS else next(iter(FILTERS)))
+        self.filter.setCurrentText(name if isinstance(name, str) and (name in FILTERS or name == "Pincel de clonagem") else next(iter(FILTERS)))
         self._build_fields(self.filter.currentText())
         values = settings.get("fields", {})
         if isinstance(values, dict):
@@ -1055,6 +1169,10 @@ class RestorationDialog(QDialog):
         if type(settings.get("target")) is int and settings["target"] in (0,1):
             self.mask_target.setCurrentIndex(settings["target"])
         self.protect_show.setChecked(settings.get("show_protection") is not False)
+        for key, field in (("clone_width",self.clone_width),("clone_opacity",self.clone_opacity),("clone_hardness",self.clone_hardness)):
+            value = settings.get(key)
+            if type(value) in (int,float) and field.minimum() <= value <= field.maximum():
+                field.setValue(int(value) if isinstance(field,QSpinBox) else float(value))
         for key in KEYS:
             setattr(self, key, masks[key])
         self._mask_histories = histories
