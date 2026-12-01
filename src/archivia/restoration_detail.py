@@ -182,3 +182,75 @@ def correct_uneven_lighting(image, *, strength=.5, scale=15.0, max_shift=30.0,
     result[selected] = np.clip(np.rint(image[selected].astype(np.float32)+
         offset[selected,None]),0,255).astype(np.uint8)
     return result
+
+
+def reduce_grain(image, *, strength=.5, radius=3, sensitivity=12.0,
+                 mask=None, protected_mask=None):
+    """Edge-aware bilateral smoothing of luma, with a bounded local blend."""
+    import cv2
+    import numpy as np
+    selected = _selection(image, mask, protected_mask)
+    _bounded(strength,0,1)
+    _bounded(sensitivity,1,50)
+    if type(radius) is not int or not 1 <= radius <= 7:
+        raise ValueError("Invalid grain radius")
+    result = image.copy()
+    if strength == 0 or not selected.any():
+        return result
+    gray = cv2.cvtColor(image,cv2.COLOR_RGB2GRAY).astype(np.float32)
+    smooth = cv2.bilateralFilter(gray,2*radius+1,float(sensitivity),float(radius))
+    delta = strength*np.clip(smooth-gray,-sensitivity,sensitivity)
+    result[selected] = np.clip(np.rint(image[selected].astype(np.float32)+
+        delta[selected,None]),0,255).astype(np.uint8)
+    return result
+
+
+def correct_blur(image, *, strength=.5, radius=1.2, iterations=5, max_shift=25.0,
+                 mask=None, protected_mask=None):
+    """Early-stopped Landweber deconvolution for an assumed Gaussian PSF.
+
+    Estimate luma only; limit the RGB correction to reduce ringing and
+    amplification of noise. Cannot recover information absent from the image.
+    """
+    import cv2
+    import numpy as np
+    selected = _selection(image, mask, protected_mask)
+    _bounded(strength,0,1)
+    _bounded(radius,.3,3)
+    _bounded(max_shift,1,60)
+    if type(iterations) is not int or not 1 <= iterations <= 12:
+        raise ValueError("Invalid iteration count")
+    result = image.copy()
+    if strength == 0 or not selected.any():
+        return result
+    gray = cv2.cvtColor(image,cv2.COLOR_RGB2GRAY).astype(np.float32)
+    estimate = gray.copy()
+    def blur(values):
+        return cv2.GaussianBlur(values,(0,0),sigmaX=radius,
+                                borderType=cv2.BORDER_REFLECT)
+    for _ in range(iterations):
+        residual = gray-blur(estimate)
+        estimate = np.clip(estimate+blur(residual),0,255)
+    delta = strength*np.clip(estimate-gray,-max_shift,max_shift)
+    result[selected] = np.clip(np.rint(image[selected].astype(np.float32)+
+        delta[selected,None]),0,255).astype(np.uint8)
+    return result
+
+
+def convert_monochrome(image, *, strength=1.0, red=30, green=59, blue=11,
+                       mask=None, protected_mask=None):
+    """Weighted RGB monochrome conversion, with normalized channel weights."""
+    import numpy as np
+    selected = _selection(image, mask, protected_mask)
+    _bounded(strength,0,1)
+    weights = (red,green,blue)
+    if any(type(v) is not int or not 0 <= v <= 100 for v in weights) or sum(weights)==0:
+        raise ValueError("At least one monochrome weight must be positive")
+    result = image.copy()
+    if strength == 0 or not selected.any():
+        return result
+    source = image[selected].astype(np.float32)
+    normalized = np.array(weights,dtype=np.float32)/sum(weights)
+    gray = source @ normalized
+    result[selected] = np.clip(np.rint(source+strength*(gray[:,None]-source)),0,255).astype(np.uint8)
+    return result
