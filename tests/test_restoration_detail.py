@@ -71,3 +71,56 @@ class DetailTests(unittest.TestCase):
         self.assertTrue((result[effective]!=image[effective]).any())
         self.assertLess(result[16,15,0],80)
         self.assertGreater(result[16,16,0],160)
+
+
+    def test_new_filters_identity_and_api(self):
+        from archivia import restoration
+        image = np.full((32,40,3),110,dtype=np.uint8)
+        for name in ("local_contrast","selective_blur","correct_uneven_lighting"):
+            function = getattr(restoration,name)
+            np.testing.assert_array_equal(function(image,strength=0),image)
+            np.testing.assert_array_equal(function(image),image)
+
+    def test_blur_softens_edge_and_respects_mask(self):
+        from archivia.restoration import selective_blur
+        image = np.zeros((40,40,3),dtype=np.uint8)
+        image[:,20:] = 200
+        mask = np.zeros((40,40),dtype=bool)
+        mask[10:30,15:25] = True
+        protection = np.zeros_like(mask)
+        protection[10:15] = True
+        result = selective_blur(image,strength=1,radius=2,mask=mask,protected_mask=protection)
+        np.testing.assert_array_equal(result[~(mask & ~protection)],image[~(mask & ~protection)])
+        self.assertGreater(result[20,19,0],0)
+        self.assertLess(result[20,20,0],200)
+
+    def test_clahe_selected_nonuniform_region(self):
+        from archivia.restoration import local_contrast
+        image = np.tile(np.arange(80,112,dtype=np.uint8),(32,1))[:,:,None].repeat(3,axis=2)
+        mask = np.zeros((32,32),dtype=bool)
+        mask[4:28,4:28] = True
+        result = local_contrast(image,strength=1,tiles=4,mask=mask)
+        np.testing.assert_array_equal(result[~mask],image[~mask])
+        self.assertTrue((result[mask]!=image[mask]).any())
+
+    def test_lighting_reduces_gradient_with_bounded_shift(self):
+        from archivia.restoration import correct_uneven_lighting
+        image = np.tile(np.linspace(70,170,120).astype(np.uint8),(80,1))[:,:,None].repeat(3,axis=2)
+        result = correct_uneven_lighting(image,strength=1,scale=15,max_shift=30)
+        self.assertLess(float(result.std()),float(image.std()))
+        self.assertLessEqual(np.abs(result.astype(int)-image.astype(int)).max(),30)
+
+    def test_new_filters_protection_and_invalid_controls(self):
+        from archivia.restoration import local_contrast, selective_blur, correct_uneven_lighting
+        image = np.tile(np.arange(32,dtype=np.uint8),(32,1))[:,:,None].repeat(3,axis=2)
+        protected = np.ones((32,32),dtype=bool)
+        for function in (local_contrast,selective_blur,correct_uneven_lighting):
+            np.testing.assert_array_equal(function(image,protected_mask=protected),image)
+            with self.assertRaises(ValueError):
+                function(image,strength=2)
+        with self.assertRaises(ValueError):
+            local_contrast(image,tiles=0)
+        with self.assertRaises(ValueError):
+            selective_blur(image,radius=0)
+        with self.assertRaises(ValueError):
+            correct_uneven_lighting(image,scale=0)
