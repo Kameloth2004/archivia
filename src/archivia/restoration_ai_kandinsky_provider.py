@@ -36,11 +36,57 @@ def read_execution_report(path, *, width, height, creativity, device):
     return {**expected, "device": report["device"], **timings}
 
 
+RUNNER_STAGES = ("imports", "load", "infer", "sync", "save", "exit")
+
+
+def read_runner_stages(path, seen, trace):
+    """Read a small stage file without retaining model stdout in the trace."""
+    try:
+        with path.open("rb") as stream:
+            data = stream.read(4097)
+    except OSError:
+        return seen
+    if len(data) > 4096:
+        raise ValueError("Registro de etapas excede o limite.")
+    lines = data.split(b"\n")[:-1]
+    for line in lines[seen:]:
+        stage = line.decode("ascii").strip()
+        if stage not in RUNNER_STAGES:
+            raise ValueError("Etapa do runner inválida.")
+        if trace is not None:
+            trace.mark(stage)
+    return len(lines)
+
+
+def stop_process(process):
+    """Stop only the launched process tree (Windows venv may use a launcher)."""
+    if process.poll() is not None:
+        return
+    if os.name == "nt":
+        system_root = Path(os.environ.get("SystemRoot", r"C:\Windows"))
+        try:
+            subprocess.run([str(system_root/"System32"/"taskkill.exe"),
+                            "/PID", str(process.pid), "/T", "/F"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=10, check=False,
+                           creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    if process.poll() is None:
+        process.kill()
+    process.wait(timeout=10)
+
+
 class KandinskyProvider:
-    def __init__(self, preference, *, creativity=0, timeout=1800):
+    def __init__(self, preference, *, creativity=0, timeout=1800, trace=None):
         self.preference = preference
         self.creativity = creativity
         self.timeout = timeout
+        self.trace = trace
+
+    def _mark(self, stage, **kwargs):
+        if self.trace is not None:
+            self.trace.mark(stage, **kwargs)
 
     def check(self, model_dir):
         if not self.preference.enabled:
@@ -69,34 +115,40 @@ class KandinskyProvider:
             folder = Path(tmp)
             source, target = folder/"input.png", folder/"output.png"
             report_path = folder/"report.json"
+            stage_path = folder/"stages.txt"
             original.convert("RGB").save(source)
             command = [executable,str(runner),"--model-dir",str(model_dir),
-                       "--input",str(source),"--output",str(target),"--report",str(report_path),"--device",
+                       "--input",str(source),"--output",str(target),"--report",str(report_path),"--stages",str(stage_path),"--device",
                        self.preference.device,"--creativity",str(self.creativity)]
             env = os.environ.copy()
             env.update(HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",
                        HF_HUB_DISABLE_TELEMETRY="1",PYTHONUNBUFFERED="1")
             progress(5,"Carregando Kandinsky e processando imagem...")
+            self._mark("launch")
             with (folder/"process.log").open("w+b") as log:
                 process = subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,
                                            env=env,cwd=tmp,shell=False,
                                            creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
                 try:
                     deadline = time.monotonic()+self.timeout
+                    seen = 0
                     while process.poll() is None:
+                        seen = read_runner_stages(stage_path, seen, self.trace)
                         if cancel.wait(.2):
                             raise JobCancelled("Processamento cancelado.")
                         if time.monotonic() >= deadline:
                             raise TimeoutError("Tempo limite de inferência excedido.")
                     if cancel.is_set():
                         raise JobCancelled("Processamento cancelado.")
+                    read_runner_stages(stage_path, seen, self.trace)
                     if process.returncode:
                         log.seek(max(0,log.seek(0,2)-8000))
                         raise RuntimeError(log.read().decode("utf-8",errors="replace"))
                 finally:
                     if process.poll() is None:
-                        process.kill()
-                        process.wait()
+                        self._mark("stopping")
+                        stop_process(process)
+            self._mark("receive")
             metadata = read_execution_report(report_path, width=data.width, height=data.height,
                                              creativity=self.creativity, device=self.preference.device)
             with Image.open(target) as output:
