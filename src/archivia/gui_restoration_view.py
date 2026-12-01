@@ -13,6 +13,7 @@ class RestorationView(ZoomImageView):
     mask_point = Signal(float, float)
     mask_segment = Signal(float, float, float, float)
     stroke_finished = Signal()
+    clone_source_selected = Signal(float, float)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -23,6 +24,9 @@ class RestorationView(ZoomImageView):
         self._brush_pos = None
         self._last_stroke = None
         self._stroke_active = False
+        self.clone_mode = False
+        self.clone_source = None
+        self.clone_offset = None
         self._overlay = None
         self._guides = []
         self.setMouseTracking(True)
@@ -72,6 +76,10 @@ class RestorationView(ZoomImageView):
             self.viewport().update()
         return super().viewportEvent(event)
 
+    def set_clone_mode(self, enabled):
+        self.clone_mode = enabled
+        self.viewport().update()
+
     def drawForeground(self, painter, rect):
         super().drawForeground(painter, rect)
         if not self.mask_editing or self._brush_pos is None:
@@ -96,6 +104,15 @@ class RestorationView(ZoomImageView):
                 painter.drawRect(shape)
             else:
                 painter.drawEllipse(shape)
+        if self.clone_mode and self.clone_source is not None:
+            sx, sy = self.clone_source
+            if self.clone_offset is not None:
+                sx, sy = int(point.x())+self.clone_offset[0], int(point.y())+self.clone_offset[1]
+            pen = QPen(QColor("#00e5ff"), 2)
+            pen.setCosmetic(True)
+            painter.setPen(pen)
+            sx, sy, sw, sh = brush_bounds(sx,sy,self._brush_width)
+            painter.drawEllipse(QRectF(sx,sy,sw,sh))
         painter.restore()
 
     def show_mask(self, image=None):
@@ -150,6 +167,10 @@ class RestorationView(ZoomImageView):
             point = self._image_position(event)
             if point is not None:
                 self.finish_stroke()
+                if self.clone_mode and event.modifiers() & Qt.KeyboardModifier.AltModifier:
+                    self.clone_source_selected.emit(point.x(), point.y())
+                    event.accept()
+                    return
                 self._stroke_active = True
                 self._last_stroke = point
                 self.mask_point.emit(point.x(), point.y())
