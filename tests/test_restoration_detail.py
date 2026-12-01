@@ -124,3 +124,53 @@ class DetailTests(unittest.TestCase):
             selective_blur(image,radius=0)
         with self.assertRaises(ValueError):
             correct_uneven_lighting(image,scale=0)
+
+
+    def test_grain_reduces_noise(self):
+        from archivia.restoration import reduce_grain
+        rng = np.random.default_rng(42)
+        gray = np.clip(120+rng.integers(-10,11,(64,64)),0,255).astype(np.uint8)
+        image = gray[:,:,None].repeat(3,axis=2)
+        result = reduce_grain(image,strength=1,sensitivity=20)
+        self.assertLess(result.std(),image.std())
+
+    def test_deblur_increases_edge_contrast(self):
+        from archivia.restoration import correct_blur
+        sharp = np.full((64,64,3),60,dtype=np.uint8)
+        sharp[:,32:] = 180
+        image = cv2.GaussianBlur(sharp,(0,0),1.2)
+        result = correct_blur(image,strength=1,radius=1.2,iterations=8)
+        self.assertGreater(int(result[32,32,0])-int(result[32,31,0]),
+                           int(image[32,32,0])-int(image[32,31,0]))
+        self.assertLessEqual(np.abs(result.astype(int)-image.astype(int)).max(),25)
+
+    def test_monochrome_weights(self):
+        from archivia.restoration import convert_monochrome
+        image = np.array([[[200,100,50],[20,40,60]]],dtype=np.uint8)
+        result = convert_monochrome(image,red=100,green=0,blue=0)
+        np.testing.assert_array_equal(result,[[[200,200,200],[20,20,20]]])
+        partial = convert_monochrome(image,strength=.5,red=100,green=0,blue=0)
+        np.testing.assert_array_equal(partial[0,0],[200,150,125])
+
+    def test_final_filters_identity_and_selection(self):
+        from archivia.restoration import reduce_grain, correct_blur, convert_monochrome
+        rng = np.random.default_rng(7)
+        image = rng.integers(30,220,(32,32,3),dtype=np.uint8)
+        original = image.copy()
+        mask = np.zeros((32,32),dtype=bool)
+        mask[4:24,4:24] = True
+        protected = np.zeros_like(mask)
+        protected[4:8] = True
+        for function in (reduce_grain,correct_blur,convert_monochrome):
+            np.testing.assert_array_equal(function(image,strength=0),image)
+            result = function(image,mask=mask,protected_mask=protected)
+            np.testing.assert_array_equal(result[~(mask & ~protected)],image[~(mask & ~protected)])
+            np.testing.assert_array_equal(image,original)
+
+    def test_final_filters_invalid_controls(self):
+        from archivia.restoration import reduce_grain, correct_blur, convert_monochrome
+        image = np.zeros((8,8,3),dtype=np.uint8)
+        for function, params in ((reduce_grain,{"radius":0}),(correct_blur,{"iterations":13}),
+                                 (convert_monochrome,{"red":0,"green":0,"blue":0})):
+            with self.assertRaises(ValueError):
+                function(image,**params)
