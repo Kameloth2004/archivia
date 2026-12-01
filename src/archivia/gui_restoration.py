@@ -24,7 +24,8 @@ from .restoration_ai_preferences import load_preference
 from .restoration_ai_kandinsky_provider import KandinskyProvider
 from .restoration_ai_blend import blend_ai_result
 from .restoration_ai_trace import AiRunTrace, STAGES, TERMINAL
-from .restoration_ai import JobCancelled
+from .restoration_ai import JobCancelled, MAX_OUTPUT_PIXELS
+from .restoration_ai_upscale import prepare_upscale
 from .restoration_clone import CloneStroke
 from .restoration_project import save_project, load_project, project_digest, KEYS
 from .restoration_mask_history import MaskHistory
@@ -266,6 +267,8 @@ class RestorationDialog(QDialog):
         self._ai_runner = None
         self._ai_cache = None
         self._ai_trace = None
+        self._ai_factor = 1
+        self._upscale_result = None
         self._ai_cancel_requested = False
         self._ai_clock = QTimer(self)
         self._ai_clock.setInterval(500)
@@ -616,7 +619,7 @@ class RestorationDialog(QDialog):
             return
         dialog = QDialog(self)
         dialog.setWindowTitle("ArchivIA — IA fotográfica local")
-        dialog.resize(480,420)
+        dialog.resize(520,600)
         layout = QVBoxLayout(dialog)
         area, content = scroll_page()
         content.addWidget(RestorationAiOverview())
@@ -625,13 +628,41 @@ class RestorationDialog(QDialog):
         creativity = QSpinBox()
         creativity.setRange(0,8)
         creativity.setValue(0)
-        content.addWidget(QLabel("Kandinsky 1x — criatividade (0 a 8)"))
+        content.addWidget(QLabel("Kandinsky — criatividade (0 a 8)"))
         content.addWidget(creativity)
-        run = QPushButton("Gerar prévia Kandinsky 1x")
+        factor_box = QComboBox()
+        for factor in (1,2,4):
+            factor_box.addItem(f"{factor}x", factor)
+        content.addWidget(QLabel("Fator de resolução"))
+        content.addWidget(factor_box)
+        dimensions = QLabel()
+        dimensions.setWordWrap(True)
+        content.addWidget(dimensions)
+        content.addWidget(QLabel("Avançado — sobreposição dos blocos"))
+        overlap = QComboBox()
+        for value in (25,10,50):
+            overlap.addItem(f"{value}%", value)
+        content.addWidget(overlap)
+        content.addWidget(QLabel("Blocos simultâneos (1 recomendado)"))
+        batch = QComboBox()
+        for value in (1,2):
+            batch.addItem(str(value), value)
+        content.addWidget(batch)
+        run = QPushButton("Gerar prévia Kandinsky")
         pref = load_preference("kandinsky-imagesr")
         provider = KandinskyProvider(pref)
         ready, reason = provider.check(Path(pref.directory)) if pref.directory else (False,"Configure o modelo.")
-        run.setEnabled(ready and self._session is not None)
+        def refresh():
+            factor = factor_box.currentData()
+            if self._session is None:
+                run.setEnabled(False)
+                return
+            h,w = self._session.current.shape[:2]
+            allowed = w*h*factor**2 <= MAX_OUTPUT_PIXELS
+            dimensions.setText(f"Saída: {w*factor} × {h*factor} px — " + ("histórico original" if factor == 1 else "prévia e exportação independentes") + ("" if allowed else " — acima de 32 MP"))
+            run.setEnabled(ready and allowed)
+        factor_box.currentIndexChanged.connect(refresh)
+        refresh()
         run.setToolTip(reason)
         content.addWidget(run)
         run.clicked.connect(dialog.accept)
@@ -639,24 +670,33 @@ class RestorationDialog(QDialog):
         close.clicked.connect(dialog.reject)
         layout.addWidget(close)
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            self._run_kandinsky(creativity.value())
+            self._run_kandinsky(creativity.value(), factor_box.currentData(), overlap.currentData(), batch.currentData())
 
-    def _run_kandinsky(self, creativity):
+    def _run_kandinsky(self, creativity, factor=1, overlap=25, tile_batch_size=1):
         if self._session is None or self._worker is not None:
             return
         import numpy as np
         pref = load_preference("kandinsky-imagesr")
-        provider = KandinskyProvider(pref,creativity=creativity)
+        provider = KandinskyProvider(pref,creativity=creativity,overlap=overlap,tile_batch_size=tile_batch_size)
         ready,reason = provider.check(Path(pref.directory)) if pref.directory else (False,"Configure o modelo.")
         if not ready:
             self.status.setText(reason)
             return
         self.after.finish_stroke()
-        self._invalidate_pending()
-        source = self._session.current
+        if factor == 1:
+            self._invalidate_pending()
+        else:
+            self._preview_timer.stop()
+            self._preview_requests.invalidate()
+        source = self._session.current if factor == 1 else self._visible_result()
         protection = self._protection.copy() if self._protection is not None else None
         h,w,c = source.shape
-        request = AiJobRequest("kandinsky-imagesr","smart_cleanup",ImageData(w,h,c,source.tobytes()))
+        if factor not in (1,2,4) or w*h*factor**2 > MAX_OUTPUT_PIXELS:
+            self.status.setText("Fator incompatível com o limite de 32 MP.")
+            return
+        request = AiJobRequest("kandinsky-imagesr","smart_cleanup" if factor == 1 else "image_upscale",ImageData(w,h,c,source.tobytes()),factor=factor)
+        self._ai_factor = factor
+        self._upscale_result = None
         trace = self._ai_trace = AiRunTrace()
         provider.trace = trace
         self._ai_cancel_requested = False
@@ -666,11 +706,15 @@ class RestorationDialog(QDialog):
             try:
                 result = runner.submit(request,pref.directory).result()
                 trace.mark('metrics')
-                pixels = np.frombuffer(result.image.pixels,dtype=np.uint8).reshape(source.shape)
+                pixels = np.frombuffer(result.image.pixels,dtype=np.uint8).reshape(h*factor,w*factor,c)
+                if factor != 1:
+                    trace.mark('blend')
+                    return prepare_upscale(source,pixels,factor,protection), result.metadata
                 raw_metrics = preview_difference(source,pixels)
                 metadata = result.metadata
                 params = {"source": "ai_local", "creativity": creativity,
                           "factor": 1, "device": metadata["device"],
+                          "overlap": overlap, "tile_batch_size": tile_batch_size,
                           "load_seconds": metadata["load_seconds"],
                           "inference_seconds": metadata["inference_seconds"],
                           "elapsed_seconds": metadata["elapsed_seconds"],
@@ -683,8 +727,8 @@ class RestorationDialog(QDialog):
                 return source, pixels, protection, params, composed, preview_difference(self._source, composed), initial
             finally:
                 runner.close()
-        self._start(operation,self._show_ai_result)
-        self.preview_origin.setText(f"IA LOCAL — Kandinsky 1x | criatividade {creativity} | processando…")
+        self._start(operation,self._show_ai_result if factor == 1 else self._accept_upscale_result)
+        self.preview_origin.setText(f"IA LOCAL — Kandinsky {factor}x | criatividade {creativity} | processando…")
         self._ai_clock.start()
         self._refresh_ai_trace()
 
@@ -699,8 +743,32 @@ class RestorationDialog(QDialog):
             minutes, seconds = divmod(int(seconds), 60)
             hours, minutes = divmod(minutes, 60)
             return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
-        self.preview_origin.setText(f"IA LOCAL — Kandinsky 1x | {STAGES[stage]} | total {clock(elapsed)} | etapa {clock(stage_elapsed)}")
+        self.preview_origin.setText(f"IA LOCAL — Kandinsky {self._ai_factor}x | {STAGES[stage]} | total {clock(elapsed)} | etapa {clock(stage_elapsed)}")
         self.status.setText(f"Log: {self._ai_trace.path}" if log_ok else "Registro em memória — não foi possível gravar o log.")
+
+    def _accept_upscale_result(self, payload):
+        if self._ai_cancel_requested:
+            self._worker_failed("JobCancelled: Processamento cancelado.")
+            return
+        self._upscale_result = payload
+        self._ai_trace.mark("render")
+        self._ai_clock.stop()
+
+    def _open_upscale_result(self):
+        payload, self._upscale_result = self._upscale_result, None
+        if payload is None:
+            return
+        from .gui_restoration_upscale import UpscaleDialog
+        try:
+            pixels, metadata = payload
+            dialog = UpscaleDialog(pixels, metadata, self._source_path, self)
+            self._ai_trace.mark("done")
+            self.preview_origin.setText("IA LOCAL — ampliação independente concluída")
+            self.status.setText("Histórico e máscaras preservados.")
+            dialog.exec()
+        except Exception as exc:
+            self._ai_trace.mark("failed", detail=type(exc).__name__)
+            self.status.setText(f"{type(exc).__name__}: {str(exc)[:250]}")
 
     def _clear_ai_cache(self):
         self._ai_cache = None
@@ -1341,7 +1409,7 @@ class RestorationDialog(QDialog):
         worker, self._worker = self._worker, None
         if self._ai_runner is not None:
             self._ai_clock.stop()
-            if self._ai_trace is not None and self._ai_trace.snapshot()[0] not in TERMINAL:
+            if self._upscale_result is None and self._ai_trace is not None and self._ai_trace.snapshot()[0] not in TERMINAL:
                 self._ai_trace.mark('failed', detail='MissingTerminalResult')
                 self.preview_origin.setText('IA LOCAL — execução encerrada sem prévia confirmada')
         self._ai_runner = None
@@ -1361,6 +1429,8 @@ class RestorationDialog(QDialog):
         self._update_history_buttons()
         if self._preview_requests.queued and not self._preview_timer.isActive():
             self._preview_timer.start(0)
+        if self._upscale_result is not None:
+            self._open_upscale_result()
 
     def _loaded(self, source):
         self._session = RestorationSession(source)
