@@ -12,15 +12,15 @@ from .restoration_ai import AiJobResult, ImageData, JobCancelled
 from .restoration_ai_diagnostics import inspect_bundle
 
 
-def read_execution_report(path, *, width, height, creativity, device):
+def read_execution_report(path, *, width, height, creativity, device, factor=1, overlap=25, tile_batch_size=1):
     if path.stat().st_size > 16384:
         raise ValueError("Relatório de inferência excede o limite.")
     report = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(report, dict):
         raise ValueError("Relatório de inferência inválido.")
     expected = {"schema": 1, "ok": True, "model": "kandinsky-imagesr",
-                "factor": 1, "width": width, "height": height,
-                "creativity": creativity}
+                "factor": factor, "width": width, "height": height,
+                "creativity": creativity, "overlap": overlap, "tile_batch_size": tile_batch_size}
     if any(type(report.get(k)) is not type(v) or report[k] != v for k,v in expected.items()):
         raise ValueError("Relatório incompatível com a solicitação.")
     if report.get("device") not in ("cpu","cuda") or (device != "auto" and report["device"] != device):
@@ -78,9 +78,17 @@ def stop_process(process):
 
 
 class KandinskyProvider:
-    def __init__(self, preference, *, creativity=0, timeout=1800, trace=None):
+    def __init__(self, preference, *, creativity=0, overlap=25, tile_batch_size=1, timeout=1800, trace=None):
         self.preference = preference
+        if type(creativity) is not int or not 0 <= creativity <= 8:
+            raise ValueError('Criatividade inválida.')
+        if type(overlap) is not int or overlap not in (10,25,50):
+            raise ValueError('Sobreposição inválida.')
+        if type(tile_batch_size) is not int or tile_batch_size not in (1,2):
+            raise ValueError('Quantidade de blocos inválida.')
         self.creativity = creativity
+        self.overlap = overlap
+        self.tile_batch_size = tile_batch_size
         self.timeout = timeout
         self.trace = trace
 
@@ -102,13 +110,17 @@ class KandinskyProvider:
     def run(self, request, model_dir, cancel, progress):
         from PIL import Image
         request.validate()
-        if request.task != "smart_cleanup" or request.factor != 1 or request.mask is not None:
-            raise ValueError("Kandinsky supports only unmasked 1x in this integration")
+        if request.model_id != "kandinsky-imagesr" or request.task not in ("smart_cleanup","image_upscale") or request.mask is not None:
+            raise ValueError("Solicitação Kandinsky incompatível.")
+        factor = request.factor
+        if factor not in inspect_bundle(str(model_dir))["factors"]:
+            raise ValueError("Fator indisponível nos pesos locais.")
         if cancel.is_set():
             raise JobCancelled("AI job cancelled")
         runner = Path(__file__).with_name("restoration_ai_kandinsky_runner.py")
         executable = self.preference.python_executable or sys.executable
         data = request.image
+        size = (data.width*factor, data.height*factor)
         mode = "RGBA" if data.channels == 4 else "RGB"
         original = Image.frombytes(mode,(data.width,data.height),data.pixels)
         with tempfile.TemporaryDirectory(prefix="archivia-kandinsky-") as tmp:
@@ -119,7 +131,9 @@ class KandinskyProvider:
             original.convert("RGB").save(source)
             command = [executable,str(runner),"--model-dir",str(model_dir),
                        "--input",str(source),"--output",str(target),"--report",str(report_path),"--stages",str(stage_path),"--device",
-                       self.preference.device,"--creativity",str(self.creativity)]
+                       self.preference.device,"--creativity",str(self.creativity),
+                       "--factor",str(factor),"--overlap",str(self.overlap),
+                       "--tile-batch-size",str(self.tile_batch_size)]
             env = os.environ.copy()
             env.update(HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",
                        HF_HUB_DISABLE_TELEMETRY="1",PYTHONUNBUFFERED="1")
@@ -149,14 +163,17 @@ class KandinskyProvider:
                         self._mark("stopping")
                         stop_process(process)
             self._mark("receive")
-            metadata = read_execution_report(report_path, width=data.width, height=data.height,
-                                             creativity=self.creativity, device=self.preference.device)
+            metadata = read_execution_report(report_path, width=size[0], height=size[1],
+                                             creativity=self.creativity, device=self.preference.device,
+                                             factor=factor, overlap=self.overlap, tile_batch_size=self.tile_batch_size)
             with Image.open(target) as output:
-                if output.size != original.size or output.format != "PNG":
+                if output.size != size or output.format != "PNG":
                     raise ValueError("Unexpected output format or dimensions")
                 result = output.convert("RGB")
             if mode == "RGBA":
-                result.putalpha(original.getchannel("A"))
-                result.paste(original,mask=original.getchannel("A").point(lambda a:255 if a==0 else 0))
+                reference = original if factor == 1 else original.resize(size, Image.Resampling.NEAREST)
+                alpha = reference.getchannel("A")
+                result.putalpha(alpha)
+                result.paste(reference,mask=alpha.point(lambda a:255 if a==0 else 0))
             progress(100,"Inferência concluída.")
-            return AiJobResult(ImageData(data.width,data.height,data.channels,result.tobytes()), metadata)
+            return AiJobResult(ImageData(size[0],size[1],data.channels,result.tobytes()), metadata)
