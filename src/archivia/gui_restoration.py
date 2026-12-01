@@ -256,6 +256,7 @@ class RestorationDialog(QDialog):
         self._clone_stroke = None
         self._worker = None
         self._live_worker = False
+        self._preview_stale = False
         self._preview_requests = PreviewRequests()
         self._preview_timer = QTimer(self)
         self._preview_timer.setSingleShot(True)
@@ -1009,10 +1010,10 @@ class RestorationDialog(QDialog):
         if enabled:
             self._parameter_changed()
         else:
-            self._preview_timer.stop()
-            self._preview_requests.invalidate()
-            if self._live_worker:
+            if self._preview_requests.queued or self._live_worker:
                 self._invalidate_pending()
+            else:
+                self._preview_timer.stop()
 
     def _parameter_changed(self, *_args):
         if self._session is None:
@@ -1021,6 +1022,7 @@ class RestorationDialog(QDialog):
             self._invalidate_pending()
             return
         self._preview_requests.invalidate()
+        self._preview_stale = self._preview_stale or self._session.pending is not None
         self._session.discard()
         self._preview_requests.request()
         self._preview_timer.start()
@@ -1042,7 +1044,8 @@ class RestorationDialog(QDialog):
     def _invalidate_pending(self, *_args):
         self._preview_timer.stop()
         self._preview_requests.invalidate()
-        if self._session is not None and self._session.pending is not None:
+        if self._session is not None and (self._session.pending is not None or self._preview_stale):
+            self._preview_stale = False
             self._session.discard()
             self.after.replace_image(array_to_image(self._session.current))
             self.metrics.setText("Prévia descartada — gere uma nova prévia.")
@@ -1097,10 +1100,17 @@ class RestorationDialog(QDialog):
         self.status.setText("Processando…")
         self._worker = _RestorationWorker(operation, self)
         self._worker.ready.connect(callback)
-        self._worker.failed.connect(lambda error: self.status.setText(error))
+        self._worker.failed.connect(self._worker_failed)
         self._worker.finished.connect(self._finished)
         self._update_history_buttons()
         self._worker.start()
+
+    def _worker_failed(self, error):
+        if self._live_worker and self._preview_requests.queued:
+            return
+        if self._preview_stale:
+            self._invalidate_pending()
+        self.status.setText(error)
 
     def _finished(self):
         worker, self._worker = self._worker, None
@@ -1141,6 +1151,7 @@ class RestorationDialog(QDialog):
         params = {key: field.value() for key, field in self._fields.items()}
         self._preview_timer.stop()
         self._preview_requests.invalidate()
+        self._preview_stale = self._preview_stale or self._session.pending is not None
         self._session.discard()
         name = self.filter.currentText()
         source = self._session.current
@@ -1153,12 +1164,12 @@ class RestorationDialog(QDialog):
                 selections = prepare_reference_masks(source, self._mask, self._reference,
                     localized=name == "Manchas cromáticas")
             except ValueError as exc:
-                self.status.setText(str(exc))
+                self._preview_unavailable(str(exc))
                 return
             if protection is not None and 'mask' in selections:
                 selections['mask'] &= ~protection
                 if selections['mask'].sum() < 16:
-                    self.status.setText('Selecione pelo menos 16 pixels não protegidos da mancha.')
+                    self._preview_unavailable('Selecione pelo menos 16 pixels não protegidos da mancha.')
                     return
             params.update(selections)
             history_params["pixels_referencia"] = int(selections["reference_mask"].sum())
@@ -1168,7 +1179,7 @@ class RestorationDialog(QDialog):
             self.mask_mode.setCurrentIndex(0)
         elif name in DAMAGE_FILTERS:
             if self._mask is None or not self._mask.any():
-                self.status.setText("Marque ou detecte danos antes de gerar a prévia.")
+                self._preview_unavailable("Marque ou detecte danos antes de gerar a prévia.")
                 return
             mask = self._mask.copy()
             if source.shape[2] == 4:
@@ -1176,10 +1187,10 @@ class RestorationDialog(QDialog):
             if protection is not None:
                 mask &= ~protection
             if not mask.any():
-                self.status.setText('Nenhum pixel disponível para reparar.')
+                self._preview_unavailable('Nenhum pixel disponível para reparar.')
                 return
             if mask.mean() > 0.10:
-                self.status.setText("Máscara acima de 10%. Reduza a seleção.")
+                self._preview_unavailable("Máscara acima de 10%. Reduza a seleção.")
                 return
             history_params["pixels_marcados"] = int(mask.sum())
             params["mask"] = mask
@@ -1193,7 +1204,7 @@ class RestorationDialog(QDialog):
                 if protection is not None:
                     mask &= ~protection
                 if not mask.any():
-                    self.status.setText("Nenhum pixel disponível para o filtro.")
+                    self._preview_unavailable("Nenhum pixel disponível para o filtro.")
                     return
                 params["mask"] = mask
                 history_params["pixels_marcados"] = int(mask.sum())
@@ -1212,7 +1223,13 @@ class RestorationDialog(QDialog):
                 self._show_result(payload)
         self._start(operation, receive, live=self.live_preview.isChecked())
 
+    def _preview_unavailable(self, message):
+        self._invalidate_pending()
+        self._render_mask()
+        self.status.setText(message)
+
     def _show_result(self, payload):
+        self._preview_stale = False
         result, metrics, name, params = payload
         self._session.stage(result, name, params)
         self.after.replace_image(array_to_image(result))
@@ -1270,8 +1287,10 @@ class RestorationDialog(QDialog):
 
     def _reset(self):
         if self._session is not None and self._worker is None:
-            self._session.discard()
-            self._display_current("Prévia descartada. Tratamentos aplicados preservados.")
+            self._invalidate_pending()
+            self.after.replace_image(array_to_image(self._session.current))
+            self._render_mask()
+            self.status.setText("Prévia descartada. Parâmetros, máscaras e tratamentos preservados.")
 
     def _project_settings(self):
         return {"filter": self.filter.currentText(),
