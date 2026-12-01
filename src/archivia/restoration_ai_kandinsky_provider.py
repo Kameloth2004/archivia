@@ -1,5 +1,7 @@
 """Invoke the configured local Python and exchange PNG files in a temporary directory."""
 import os
+import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -8,6 +10,30 @@ import time
 
 from .restoration_ai import AiJobResult, ImageData, JobCancelled
 from .restoration_ai_diagnostics import inspect_bundle
+
+
+def read_execution_report(path, *, width, height, creativity, device):
+    if path.stat().st_size > 16384:
+        raise ValueError("Relatório de inferência excede o limite.")
+    report = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(report, dict):
+        raise ValueError("Relatório de inferência inválido.")
+    expected = {"schema": 1, "ok": True, "model": "kandinsky-imagesr",
+                "factor": 1, "width": width, "height": height,
+                "creativity": creativity}
+    if any(type(report.get(k)) is not type(v) or report[k] != v for k,v in expected.items()):
+        raise ValueError("Relatório incompatível com a solicitação.")
+    if report.get("device") not in ("cpu","cuda") or (device != "auto" and report["device"] != device):
+        raise ValueError("Dispositivo da inferência incompatível.")
+    timings = {}
+    for key in ("load_seconds","inference_seconds","elapsed_seconds"):
+        value = report.get(key)
+        if type(value) not in (int,float) or not math.isfinite(value) or value < 0:
+            raise ValueError("Tempo de execução inválido.")
+        timings[key] = value
+    if timings["load_seconds"] + timings["inference_seconds"] > timings["elapsed_seconds"] + .002:
+        raise ValueError("Tempos de execução inconsistentes.")
+    return {**expected, "device": report["device"], **timings}
 
 
 class KandinskyProvider:
@@ -42,9 +68,10 @@ class KandinskyProvider:
         with tempfile.TemporaryDirectory(prefix="archivia-kandinsky-") as tmp:
             folder = Path(tmp)
             source, target = folder/"input.png", folder/"output.png"
+            report_path = folder/"report.json"
             original.convert("RGB").save(source)
             command = [executable,str(runner),"--model-dir",str(model_dir),
-                       "--input",str(source),"--output",str(target),"--device",
+                       "--input",str(source),"--output",str(target),"--report",str(report_path),"--device",
                        self.preference.device,"--creativity",str(self.creativity)]
             env = os.environ.copy()
             env.update(HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",
@@ -70,6 +97,8 @@ class KandinskyProvider:
                     if process.poll() is None:
                         process.kill()
                         process.wait()
+            metadata = read_execution_report(report_path, width=data.width, height=data.height,
+                                             creativity=self.creativity, device=self.preference.device)
             with Image.open(target) as output:
                 if output.size != original.size or output.format != "PNG":
                     raise ValueError("Unexpected output format or dimensions")
@@ -78,4 +107,4 @@ class KandinskyProvider:
                 result.putalpha(original.getchannel("A"))
                 result.paste(original,mask=original.getchannel("A").point(lambda a:255 if a==0 else 0))
             progress(100,"Inferência concluída.")
-            return AiJobResult(ImageData(data.width,data.height,data.channels,result.tobytes()))
+            return AiJobResult(ImageData(data.width,data.height,data.channels,result.tobytes()), metadata)
