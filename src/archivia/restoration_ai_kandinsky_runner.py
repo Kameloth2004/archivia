@@ -6,18 +6,26 @@ import time
 from pathlib import Path
 
 
+def mark_stage(path, stage):
+    if path:
+        with Path(path).open("a", encoding="utf-8") as stream:
+            stream.write(stage + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-dir", required=True)
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--report", help="JSON de execução concluída")
+    parser.add_argument("--stages", help="Registro temporário das etapas")
     parser.add_argument("--device", choices=("auto","cuda","cpu"), default="auto")
     parser.add_argument("--creativity", type=int, choices=range(9), default=0)
     args = parser.parse_args()
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+    mark_stage(args.stages, "imports")
     import torch
     from PIL import Image
     from kandinsky_image_sr import KandinskyImageSRPipeline
@@ -35,18 +43,22 @@ def main():
             raise ValueError("Input exceeds pixel limit")
         image = opened.convert("RGB")
     started = time.monotonic()
+    mark_stage(args.stages, "load")
     print("Loading model",flush=True)
     pipe = KandinskyImageSRPipeline.from_pretrained(str(folder), dtype=dtype,
                                                    local_files_only=True).to(device)
     loaded = time.monotonic()
+    mark_stage(args.stages, "infer")
     print("Running inference",flush=True)
     with torch.inference_mode():
         output = pipe(image, upscale_factor=1, creativity=args.creativity).images[0]
     if device == "cuda":
+        mark_stage(args.stages, "sync")
         torch.cuda.synchronize()
     inferred = time.monotonic()
     if output.size != image.size:
         raise ValueError("Unexpected output size")
+    mark_stage(args.stages, "save")
     output.convert("RGB").save(args.output,format="PNG")
     report = {"schema": 1, "ok": True, "model": "kandinsky-imagesr",
               "factor": 1, "device": device, "creativity": args.creativity,
@@ -57,6 +69,7 @@ def main():
     if args.report:
         Path(args.report).write_text(json.dumps(report), encoding="utf-8")
     print(json.dumps(report), flush=True)
+    mark_stage(args.stages, "exit")
 
 
 if __name__ == "__main__":
