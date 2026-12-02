@@ -79,6 +79,9 @@ def inspect_preference(identifier, preference, registry=None):
         if identifier == 'kandinsky-imagesr':
             from .restoration_ai_kandinsky_provider import KandinskyProvider
             registry = ModelRegistry({identifier: KandinskyProvider(preference)})
+        elif identifier == 'lama':
+            from .restoration_ai_lama_provider import LamaProvider
+            registry = ModelRegistry({identifier: LamaProvider(preference)})
         else:
             registry = ModelRegistry()
     return registry.status(identifier,preference.directory)
