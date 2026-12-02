@@ -102,3 +102,42 @@ def preserve_protected(source, result, protection):
     output = result.copy()
     output[protection] = source[protection]
     return output
+
+
+def edit_shape(mask, start, end, *, shape, width=3, erase=False):
+    """Apply one filled geometric selection in original image coordinates."""
+    import numpy as np
+    if not isinstance(mask,np.ndarray) or mask.ndim != 2 or mask.dtype != np.bool_:
+        raise ValueError("Expected boolean mask")
+    if shape not in ("line","rectangle","ellipse"):
+        raise ValueError("Unknown selection shape")
+    if type(width) is not int or not 1 <= width <= 99:
+        raise ValueError("Invalid brush width")
+    if not all(math.isfinite(v) for v in (*start,*end)):
+        raise ValueError("Invalid selection coordinates")
+    h,w = mask.shape
+    if not h or not w:
+        return
+    x0,y0 = start
+    x1,y1 = end
+    x0,x1 = sorted((math.floor(x0),math.floor(x1)))
+    y0,y1 = sorted((math.floor(y0),math.floor(y1)))
+    if shape == "line":
+        # Endpoints normally arrive clipped by the view.
+        if any(abs(v)>max(h,w)*2+99 for v in (*start,*end)):
+            raise ValueError("Line endpoints outside supported bounds")
+        edit_stroke(mask,start,end,width=width,erase=erase)
+        return
+    left,right = max(0,x0),min(w,x1+1)
+    top,bottom = max(0,y0),min(h,y1+1)
+    if left >= right or top >= bottom:
+        return
+    region = mask[top:bottom,left:right]
+    if shape == "rectangle":
+        region[:] = not erase
+    else:
+        rx,ry = (x1-x0+1)/2,(y1-y0+1)/2
+        cx,cy = x0+rx,y0+ry
+        yy,xx = np.ogrid[top:bottom,left:right]
+        selected = ((xx+.5-cx)/rx)**2+((yy+.5-cy)/ry)**2 <= 1
+        region[selected] = not erase
