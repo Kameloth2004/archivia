@@ -32,7 +32,7 @@ from .restoration_clone import CloneStroke
 from .restoration_project import save_project, load_project, project_digest, KEYS
 from .restoration_mask_history import MaskHistory
 from .restoration_export import export_restored_image, FORMATS
-from .restoration_masks import edit_stroke, reference_overlay, prepare_reference_masks, preserve_protected
+from .restoration_masks import edit_shape, edit_stroke, reference_overlay, prepare_reference_masks, preserve_protected
 
 MAX_PIXELS = 8_000_000
 
@@ -345,6 +345,7 @@ class RestorationDialog(QDialog):
         self.before.point_selected.connect(self._measure_point)
         self.after.mask_point.connect(self._edit_mask_point)
         self.after.mask_segment.connect(self._edit_mask_segment)
+        self.after.mask_shape.connect(self._edit_mask_shape)
         self.after.stroke_finished.connect(self._finish_mask_stroke)
         self.after.clone_source_selected.connect(self._select_clone_source)
         for label, view in (("Original", self.before), ("Prévia", self.after)):
@@ -457,6 +458,7 @@ class RestorationDialog(QDialog):
         self.mask_mode = QComboBox()
         self.mask_mode.addItems(["Navegar", "Marcar", "Apagar", "Marcar linha inteira", "Apagar linha inteira"])
         self.mask_mode.currentIndexChanged.connect(self._damage_mode_changed)
+        self.mask_shape = self._make_shape_selector()
         self.brush_width = QSpinBox()
         self.brush_width.setRange(1, 99)
         self.brush_width.setValue(3)
@@ -474,16 +476,17 @@ class RestorationDialog(QDialog):
         mask_layout.addWidget(heading("Seleção de tratamento"))
         self.brush_control, self.brush_slider = slider_field("Diâmetro (px)", self.brush_width)
         self.threshold_control, self.threshold_slider = slider_field("Limiar de detecção", self.mask_threshold)
-        for widget in (self.mask_mode, self.brush_control, self.threshold_control,
+        for widget in (self.mask_mode, self.mask_shape, self.brush_control, self.threshold_control,
                        self.mask_detect, self.mask_target, self.mask_clear, self.mask_count):
             mask_layout.addWidget(widget)
-        params_layout.addWidget(self.mask_panel)
+        mask_page.addWidget(self.mask_panel)
         self.protection_panel = QWidget()
         protection_row = QVBoxLayout(self.protection_panel)
         protection_row.setContentsMargins(0,0,0,0)
         self.protect_mode = QComboBox()
         self.protect_mode.addItems(["Proteção: desligar edição", "Proteger (verde)", "Apagar proteção"])
         self.protect_mode.currentIndexChanged.connect(self._protection_mode_changed)
+        self.protect_shape = self._make_shape_selector()
         self.protect_width = QSpinBox()
         self.protect_width.setRange(1,99)
         self.protect_width.setValue(20)
@@ -497,7 +500,7 @@ class RestorationDialog(QDialog):
         self.protect_count = QLabel("Protegido: 0%")
         protection_row.addWidget(heading("Proteção de regiões"))
         protect_control, self.protect_slider = slider_field("Diâmetro (px)",self.protect_width)
-        for widget in (self.protect_mode, protect_control, self.protect_show,
+        for widget in (self.protect_mode, self.protect_shape, protect_control, self.protect_show,
                        self.protect_clear, self.protect_count):
             protection_row.addWidget(widget)
         mask_page.addWidget(self.protection_panel)
@@ -703,8 +706,11 @@ class RestorationDialog(QDialog):
             if self.filter.currentText() not in DAMAGE_FILTERS and self._mask is None:
                 self.filter.setCurrentText("Riscos e arranhões")
             self.mask_panel.show()
+            self.inspector_tabs.setCurrentIndex(1)
+            self.protect_mode.setCurrentIndex(0)
             self.mask_target.setCurrentIndex(0)
             self.mask_mode.setCurrentIndex(1)
+            self._mask_mode_changed()
             self.status.setText("Marque o dano em vermelho e volte à IA fotográfica.")
         select_damage.clicked.connect(mark_damage)
         content.addWidget(select_damage)
@@ -1140,18 +1146,31 @@ class RestorationDialog(QDialog):
         if hasattr(self, 'preview'):
             self._update_history_buttons()
 
+    def _make_shape_selector(self):
+        box = QComboBox()
+        for label, key in (("Forma: mão livre","freehand"),("Linha reta","line"),
+                           ("Retângulo preenchido","rectangle"),("Círculo / elipse preenchida","ellipse")):
+            box.addItem(label,key)
+        box.setAccessibleName("Forma da seleção")
+        box.currentIndexChanged.connect(self._mask_mode_changed)
+        return box
+
     def _mask_mode_changed(self, *_args):
         mode = self.mask_mode.currentIndex()
         cloning = self.filter.currentText() == 'Pincel de clonagem' and self.clone_enabled.isChecked() and not self.protect_mode.currentIndex()
         self.after.set_clone_mode(cloning)
         if cloning:
+            self.after.set_selection_shape('freehand')
             self.after.set_brush(self.clone_width.value())
             self.after.set_mask_editing(self._worker is None and self._session is not None)
             return
         if self.protect_mode.currentIndex():
+            self.after.set_selection_shape(self.protect_shape.currentData())
             self.after.set_brush(self.protect_width.value())
             self.after.set_mask_editing(self._worker is None and self._session is not None)
             return
+        self.mask_shape.setEnabled(mode in (1,2) and self._worker is None)
+        self.after.set_selection_shape('freehand' if mode in (3,4) else self.mask_shape.currentData())
         self.after.set_brush(self.brush_width.value(), horizontal=mode in (3,4))
         self.after.set_mask_editing(mode != 0 and self._worker is None and self._session is not None)
 
@@ -1325,6 +1344,34 @@ class RestorationDialog(QDialog):
         self.after.replace_image(array_to_image(self._session.current))
         self._render_mask()
         self._update_history_buttons()
+
+    def _edit_mask_shape(self, x0, y0, x1, y1, shape):
+        if self._session is None or self._worker is not None or self.after.clone_mode:
+            return
+        import numpy as np
+        mode = self.mask_mode.currentIndex()
+        protection = self.protect_mode.currentIndex()
+        name = self.filter.currentText()
+        if protection:
+            key, width, erase = "_protection", self.protect_width.value(), protection == 2
+        elif mode in (1,2) and name in MASK_FILTERS:
+            key = "_reference" if name == "Equilíbrio de branco" or (
+                name == "Manchas cromáticas" and self.mask_target.currentIndex() == 1) else "_mask"
+            width, erase = self.brush_width.value(), mode == 2
+        else:
+            return
+        current = getattr(self,key)
+        selected = current.copy() if current is not None else np.zeros(self._source.shape[:2],dtype=bool)
+        edit_shape(selected,(x0,y0),(x1,y1),shape=shape,width=width,erase=erase)
+        other = self._reference if key == "_mask" else self._mask if key == "_reference" else None
+        if other is not None:
+            selected &= ~other
+        if (current is None and not selected.any()) or (current is not None and np.array_equal(current,selected)):
+            return
+        self._replace_mask(key,selected)
+        self._invalidate_pending()
+        self._render_mask()
+        self._update_mask_history_buttons()
 
     def _edit_mask_point(self, x, y):
         if self._session is None or self._worker is not None:
