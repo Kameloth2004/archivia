@@ -110,11 +110,34 @@ def slider_field(label, field):
     caption = QLabel(label)
     caption.setBuddy(field)
     row.addWidget(caption,1)
-    field.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
+    field.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.UpDownArrows)
     field.setAlignment(Qt.AlignmentFlag.AlignRight)
-    field.setFixedWidth(76)
+    field.setFixedWidth(100)
+    field.setMinimumHeight(30)
     field.setKeyboardTracking(False)
     field.setAccessibleName(label)
+    field.setStyleSheet("""
+        QSpinBox, QDoubleSpinBox {
+            background-color: #141c26; color: #eaf2fa;
+            border: 1px solid #465568; border-radius: 4px; padding: 2px;
+        }
+        QSpinBox:focus, QDoubleSpinBox:focus { border-color: #51c4d6; }
+    """)
+    editor = field.lineEdit()
+    editor.setTextMargins(0, 0, 0, 0)
+    editor.setStyleSheet("""
+        QLineEdit { background-color: #141c26; color: #eaf2fa;
+            border: none; padding: 0px; margin: 0px;
+            selection-background-color: #225469; selection-color: #ffffff; }
+        QLineEdit:disabled { color: #8392a4; }
+    """)
+    palette = editor.palette()
+    for group in (QPalette.ColorGroup.Active, QPalette.ColorGroup.Inactive,
+                  QPalette.ColorGroup.Disabled):
+        palette.setColor(group, QPalette.ColorRole.Base, QColor("#141c26"))
+        palette.setColor(group, QPalette.ColorRole.Text,
+                         QColor("#8392a4" if group == QPalette.ColorGroup.Disabled else "#eaf2fa"))
+    editor.setPalette(palette)
     row.addWidget(field)
     layout.addLayout(row)
     scale = 10 ** field.decimals() if isinstance(field,QDoubleSpinBox) else 1
