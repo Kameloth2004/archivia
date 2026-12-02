@@ -13,6 +13,21 @@ def mark_stage(path, stage):
             stream.write(stage + "\n")
 
 
+def pipeline_options(pipe, factor, creativity, overlap, tile_batch_size):
+    """Validate the actual pipeline and its baked-weight restrictions."""
+    if factor not in pipe.config.upscale_factors:
+        raise ValueError("Factor not supported by this local bundle")
+    if tile_batch_size != 1 and getattr(pipe.transformer.config, "baked_visual_modulation", False):
+        raise ValueError("This baked bundle requires one tile per call")
+    options = {"upscale_factor": factor, "creativity": creativity}
+    available = inspect.signature(pipe.__call__).parameters
+    for key, value in (("overlap", overlap / 100), ("tile_batch_size", tile_batch_size)):
+        if key not in available:
+            raise ValueError(f"Installed pipeline does not support {key}")
+        options[key] = value
+    return options
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-dir", required=True)
@@ -53,15 +68,8 @@ def main():
     print("Loading model",flush=True)
     pipe = KandinskyImageSRPipeline.from_pretrained(str(folder), dtype=dtype,
                                                    local_files_only=True).to(device)
-    if args.factor not in pipe.config.upscale_factors:
-        raise ValueError("Factor not supported by this local bundle")
-    options = {"upscale_factor": args.factor, "creativity": args.creativity}
-    available = inspect.signature(pipe.__call__).parameters
-    for key, value, default in (("overlap", args.overlap / 100, .25), ("tile_batch_size", args.tile_batch_size, 1)):
-        if key in available:
-            options[key] = value
-        elif value != default:
-            raise ValueError(f"Installed pipeline does not support {key}")
+    options = pipeline_options(pipe, args.factor, args.creativity,
+                               args.overlap, args.tile_batch_size)
     loaded = time.monotonic()
     mark_stage(args.stages, "infer")
     print("Running inference",flush=True)
