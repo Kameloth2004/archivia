@@ -43,12 +43,20 @@ def infer(model, image, mask, device):
     return result
 
 
+def mark_stage(path, stage):
+    if path:
+        with Path(path).open("a", encoding="utf-8") as stream:
+            stream.write(stage + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser()
     for name in ("model","input","mask","output","report"):
         parser.add_argument("--"+name, required=True)
     parser.add_argument("--device", choices=("auto","cuda","cpu"), default="auto")
+    parser.add_argument("--stages")
     args = parser.parse_args()
+    mark_stage(args.stages, "imports")
     import numpy as np
     import torch
     from PIL import Image
@@ -67,6 +75,7 @@ def main():
     device = ("cuda" if torch.cuda.is_available() else "cpu") if args.device=="auto" else args.device
     if device=="cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA unavailable.")
+    mark_stage(args.stages, "load")
     verify_weights(args.model)
     start = time.monotonic()
     print("Loading Big-LaMa", flush=True)
@@ -75,11 +84,14 @@ def main():
         torch.cuda.synchronize()
         torch.cuda.reset_peak_memory_stats()
     loaded = time.monotonic()
+    mark_stage(args.stages, "infer")
     print("Running masked inference", flush=True)
     result = infer(model,image,mask,device)
     if device=="cuda":
+        mark_stage(args.stages, "sync")
         torch.cuda.synchronize()
     inferred = time.monotonic()
+    mark_stage(args.stages, "save")
     Image.fromarray(result).save(args.output,format="PNG")
     report = dict(schema=1,ok=True,model="lama",factor=1,width=w,height=h,
                   device=device,masked_pixels=int(mask.sum()),
@@ -89,6 +101,7 @@ def main():
                   peak_vram_bytes=int(torch.cuda.max_memory_allocated()) if device=="cuda" else 0)
     Path(args.report).write_text(json.dumps(report),encoding="utf-8")
     print(json.dumps(report),flush=True)
+    mark_stage(args.stages, "exit")
 
 
 if __name__=="__main__":
