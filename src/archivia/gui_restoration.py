@@ -32,6 +32,7 @@ from .restoration_clone import CloneStroke
 from .restoration_project import save_project, load_project, project_digest, KEYS
 from .restoration_mask_history import MaskHistory
 from .restoration_export import export_restored_image, FORMATS
+from .restoration_color_select import select_color, merge_selection
 from .restoration_masks import edit_shape, edit_stroke, reference_overlay, prepare_reference_masks, preserve_protected
 
 MAX_PIXELS = 8_000_000
@@ -346,6 +347,7 @@ class RestorationDialog(QDialog):
         self.after.mask_point.connect(self._edit_mask_point)
         self.after.mask_segment.connect(self._edit_mask_segment)
         self.after.mask_shape.connect(self._edit_mask_shape)
+        self.after.color_sample.connect(self._edit_color_sample)
         self.after.stroke_finished.connect(self._finish_mask_stroke)
         self.after.clone_source_selected.connect(self._select_clone_source)
         for label, view in (("Original", self.before), ("Prévia", self.after)):
@@ -504,6 +506,29 @@ class RestorationDialog(QDialog):
                        self.protect_clear, self.protect_count):
             protection_row.addWidget(widget)
         mask_page.addWidget(self.protection_panel)
+        self.color_panel = QWidget()
+        color_layout = QVBoxLayout(self.color_panel)
+        color_layout.setContentsMargins(0,0,0,0)
+        color_layout.addWidget(heading('Seleção por cor'))
+        self.color_tolerance = QSpinBox()
+        self.color_tolerance.setRange(0,255)
+        self.color_tolerance.setValue(24)
+        tolerance_control, _ = slider_field('Tolerância RGB',self.color_tolerance)
+        color_layout.addWidget(tolerance_control)
+        self.color_radius = QSpinBox()
+        self.color_radius.setRange(1,512)
+        self.color_radius.setValue(64)
+        radius_control, _ = slider_field('Raio de busca (px)',self.color_radius)
+        color_layout.addWidget(radius_control)
+        self.color_connected = QComboBox()
+        self.color_connected.addItem('Somente pixels conectados',True)
+        self.color_connected.addItem('Pixels semelhantes no raio',False)
+        color_layout.addWidget(self.color_connected)
+        self.color_info = QLabel('Clique em um pixel na prévia. Cada clique altera apenas a máscara. Para ajustar, desfaça a seleção e clique novamente.')
+        self.color_info.setWordWrap(True)
+        color_layout.addWidget(self.color_info)
+        mask_page.addWidget(self.color_panel)
+        self.color_panel.hide()
         self.clone_panel = QWidget()
         clone_row = QVBoxLayout(self.clone_panel)
         clone_row.setContentsMargins(0,0,0,0)
@@ -1178,7 +1203,7 @@ class RestorationDialog(QDialog):
     def _make_shape_selector(self):
         box = QComboBox()
         for label, key in (("Forma: mão livre","freehand"),("Linha reta","line"),
-                           ("Retângulo preenchido","rectangle"),("Círculo / elipse preenchida","ellipse")):
+                           ("Retângulo preenchido","rectangle"),("Círculo / elipse preenchida","ellipse"),("Selecionar por cor","color")):
             box.addItem(label,key)
         box.setAccessibleName("Forma da seleção")
         box.currentIndexChanged.connect(self._mask_mode_changed)
@@ -1188,6 +1213,10 @@ class RestorationDialog(QDialog):
         mode = self.mask_mode.currentIndex()
         cloning = self.filter.currentText() == 'Pincel de clonagem' and self.clone_enabled.isChecked() and not self.protect_mode.currentIndex()
         self.after.set_clone_mode(cloning)
+        if hasattr(self,'color_panel'):
+            color_active = not cloning and (self.protect_shape.currentData() == 'color' if self.protect_mode.currentIndex() else mode in (1,2) and self.mask_shape.currentData() == 'color')
+            self.color_panel.setVisible(color_active)
+            self.color_panel.setEnabled(self._worker is None and self._session is not None)
         if cloning:
             self.after.set_selection_shape('freehand')
             self.after.set_brush(self.clone_width.value())
@@ -1373,6 +1402,50 @@ class RestorationDialog(QDialog):
         self.after.replace_image(array_to_image(self._session.current))
         self._render_mask()
         self._update_history_buttons()
+
+    def _edit_color_sample(self, x, y):
+        if self._session is None or self._worker is not None or self.after.clone_mode:
+            return
+        import numpy as np
+        mode = self.mask_mode.currentIndex()
+        protection = self.protect_mode.currentIndex()
+        name = self.filter.currentText()
+        if protection and self.protect_shape.currentData() == "color":
+            key, erase = "_protection", protection == 2
+        elif not protection and mode in (1,2) and name in MASK_FILTERS and self.mask_shape.currentData() == "color":
+            key = "_reference" if name == "Equilíbrio de branco" or (
+                name == "Manchas cromáticas" and self.mask_target.currentIndex() == 1) else "_mask"
+            erase = mode == 2
+        else:
+            return
+        # Sample the applied image, never the tinted mask overlay.
+        if self._session.pending is not None:
+            self.status.setText("Descarte ou aplique a prévia antes de amostrar uma cor.")
+            return
+        source = self._session.current
+        try:
+            selection = select_color(source,x,y,tolerance=self.color_tolerance.value(),
+                                     radius=self.color_radius.value(),
+                                     connected=self.color_connected.currentData())
+            current = getattr(self,key)
+            other = self._reference if key == "_mask" else self._mask if key == "_reference" else None
+            if not erase and key == "_mask" and self._protection is not None:
+                other = self._protection if other is None else other | self._protection
+            updated = merge_selection(current,selection,erase=erase,excluded=other if not erase else None)
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        changed = int(np.count_nonzero(updated)) if current is None else int(np.count_nonzero(updated != current))
+        rgb = tuple(int(v) for v in source[int(y),int(x),:3])
+        self.color_info.setText(f"RGB {rgb} | encontrados: {int(selection.sum())} px | alterados na máscara: {changed} px")
+        if not changed:
+            self.status.setText("Nenhum pixel adicional alterado na máscara.")
+            return
+        self._replace_mask(key,updated)
+        self._invalidate_pending()
+        self._render_mask()
+        self._update_mask_history_buttons()
+        self.status.setText("Seleção por cor registrada. Ctrl+Z para desfazer.")
 
     def _edit_mask_shape(self, x0, y0, x1, y1, shape):
         if self._session is None or self._worker is not None or self.after.clone_mode:
@@ -1569,6 +1642,7 @@ class RestorationDialog(QDialog):
         self.fft_panel.setEnabled(False)
         self.mask_panel.setEnabled(False)
         self.protection_panel.setEnabled(False)
+        self.color_panel.setEnabled(False)
         self.clone_panel.setEnabled(False)
         self.after.set_mask_editing(False)
         for field in self._fields.values():
