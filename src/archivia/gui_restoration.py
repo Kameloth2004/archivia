@@ -23,7 +23,9 @@ from .restoration_ai import AiJobRequest, ImageData, ModelRegistry, AiJobRunner
 from .restoration_ai_preferences import load_preference
 from .restoration_ai_kandinsky_provider import KandinskyProvider
 from .restoration_ai_blend import blend_ai_result
-from .restoration_ai_trace import AiRunTrace, STAGES, TERMINAL
+from .restoration_ai_lama_provider import LamaProvider
+from .restoration_ai_lama_masks import prepare_mask, compose_inpainting
+from .restoration_ai_trace import AiRunTrace, STAGES, TERMINAL, last_trace_path
 from .restoration_ai import JobCancelled, MAX_OUTPUT_PIXELS
 from .restoration_ai_upscale import prepare_upscale
 from .restoration_clone import CloneStroke
@@ -268,6 +270,7 @@ class RestorationDialog(QDialog):
         self._ai_cache = None
         self._ai_trace = None
         self._ai_factor = 1
+        self._ai_model = 'kandinsky-imagesr'
         self._upscale_result = None
         self._ai_cancel_requested = False
         self._ai_clock = QTimer(self)
@@ -665,12 +668,119 @@ class RestorationDialog(QDialog):
         refresh()
         run.setToolTip(reason)
         content.addWidget(run)
+        selected = {"model": "kandinsky-imagesr"}
         run.clicked.connect(dialog.accept)
+        content.addWidget(heading("LaMa — reconstrução localizada"))
+        hint = QLabel("Marque a área de dano em vermelho no editor. A proteção verde tem prioridade. Expansão autoriza pixels adicionais.")
+        hint.setWordWrap(True)
+        content.addWidget(hint)
+        expansion = QSpinBox()
+        expansion.setRange(0,20)
+        feather = QSpinBox()
+        feather.setRange(0,20)
+        margin = QComboBox()
+        for label,value in (("128 px",128),("64 px",64),("256 px",256),("Imagem integral",-1)):
+            margin.addItem(label,value)
+        for label,control in (("Expansão da máscara (px)",expansion),
+                              ("Suavização interna (px)",feather),
+                              ("Margem de contexto",margin)):
+            content.addWidget(QLabel(label))
+            content.addWidget(control)
+        lama_pref = load_preference("lama")
+        lama_ready, lama_reason = LamaProvider(lama_pref).check(Path(lama_pref.directory)) if lama_pref.directory else (False,"Configure o LaMa.")
+        lama_run = QPushButton("Gerar prévia LaMa")
+        lama_run.setEnabled(bool(lama_ready and self._session is not None and self._mask is not None and self._mask.any()))
+        lama_run.setToolTip(lama_reason if not lama_ready else "Selecione dano em vermelho antes de executar.")
+        def choose_lama():
+            selected["model"] = "lama"
+            dialog.accept()
+        lama_run.clicked.connect(choose_lama)
+        content.addWidget(lama_run)
+        select_damage = QPushButton("Voltar e marcar dano")
+        def mark_damage():
+            dialog.reject()
+            self.live_preview.setChecked(False)
+            if self.filter.currentText() not in DAMAGE_FILTERS and self._mask is None:
+                self.filter.setCurrentText("Riscos e arranhões")
+            self.mask_panel.show()
+            self.mask_target.setCurrentIndex(0)
+            self.mask_mode.setCurrentIndex(1)
+            self.status.setText("Marque o dano em vermelho e volte à IA fotográfica.")
+        select_damage.clicked.connect(mark_damage)
+        content.addWidget(select_damage)
         close = QPushButton("Fechar")
         close.clicked.connect(dialog.reject)
         layout.addWidget(close)
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            self._run_kandinsky(creativity.value(), factor_box.currentData(), overlap.currentData(), batch.currentData())
+            if selected["model"] == "lama":
+                self._run_lama(expansion.value(),feather.value(),None if margin.currentData()==-1 else margin.currentData())
+            else:
+                self._run_kandinsky(creativity.value(), factor_box.currentData(), overlap.currentData(), batch.currentData())
+
+    def _run_lama(self, expansion=0, feather=0, margin=128):
+        if self._session is None or self._worker is not None:
+            return
+        import numpy as np
+        from PySide6.QtWidgets import QMessageBox
+        pref = load_preference("lama")
+        provider = LamaProvider(pref,margin=margin)
+        ready,reason = provider.check(Path(pref.directory)) if pref.directory else (False,"Configure o LaMa.")
+        if not ready:
+            self.status.setText(reason)
+            return
+        self.after.finish_stroke()
+        source = self._session.current
+        try:
+            mask = prepare_mask(source,self._mask,self._protection,expansion=expansion)
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        if expansion or mask.mean() > .5:
+            message = f"Reconstruir {int(mask.sum())} pixels ({100*mask.mean():.2f}% da fotografia), incluindo a expansão selecionada? Regiões protegidas permanecem intactas."
+            if mask.mean() > .5:
+                message += " A seleção extensa pode gerar conteúdo inventado."
+            if QMessageBox.question(self,"Confirmar região LaMa",message,
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+                return
+        self._invalidate_pending()
+        h,w,c = source.shape
+        request = AiJobRequest("lama","photo_inpainting",ImageData(w,h,c,source.tobytes()),
+                               mask=(mask.astype(np.uint8)*255).tobytes())
+        self._ai_model = "lama"
+        self._ai_factor = 1
+        self._upscale_result = None
+        trace = self._ai_trace = AiRunTrace(last_trace_path().with_name("lama-last.jsonl"))
+        provider.trace = trace
+        self._ai_cancel_requested = False
+        runner = AiJobRunner(ModelRegistry({"lama":provider}))
+        self._ai_runner = runner
+        def operation():
+            try:
+                result = runner.submit(request,pref.directory).result()
+                trace.mark("metrics")
+                pixels = np.frombuffer(result.image.pixels,dtype=np.uint8).reshape(source.shape)
+                raw = preview_difference(source,pixels)
+                metadata = result.metadata
+                params = dict(source="ai_local",model="lama",factor=1,expansion=expansion,
+                              feather=feather,context_margin=metadata["context_margin"],
+                              masked_pixels=metadata["masked_pixels"],crop_width=metadata["crop_width"],
+                              crop_height=metadata["crop_height"],device=metadata["device"],
+                              peak_vram_bytes=metadata["peak_vram_bytes"],
+                              load_seconds=metadata["load_seconds"],inference_seconds=metadata["inference_seconds"],
+                              elapsed_seconds=metadata["elapsed_seconds"],model_changed_percent=raw["changed_percent"],
+                              model_mean=raw["mean"])
+                trace.mark("blend")
+                composed = compose_inpainting(source,pixels,mask,feather=feather)
+                effective = preview_difference(source,composed)
+                initial = dict(params,intensity=100,effective_changed_percent=effective["changed_percent"],
+                               effective_mean=effective["mean"],effective_maximum=effective["maximum"])
+                return source,pixels,mask,params,composed,preview_difference(self._source,composed),initial
+            finally:
+                runner.close()
+        self._start(operation,self._show_ai_result)
+        self._ai_clock.start()
+        self._refresh_ai_trace()
 
     def _run_kandinsky(self, creativity, factor=1, overlap=25, tile_batch_size=1):
         if self._session is None or self._worker is not None:
@@ -696,6 +806,7 @@ class RestorationDialog(QDialog):
             return
         request = AiJobRequest("kandinsky-imagesr","smart_cleanup" if factor == 1 else "image_upscale",ImageData(w,h,c,source.tobytes()),factor=factor)
         self._ai_factor = factor
+        self._ai_model = 'kandinsky-imagesr'
         self._upscale_result = None
         trace = self._ai_trace = AiRunTrace()
         provider.trace = trace
@@ -743,7 +854,8 @@ class RestorationDialog(QDialog):
             minutes, seconds = divmod(int(seconds), 60)
             hours, minutes = divmod(minutes, 60)
             return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
-        self.preview_origin.setText(f"IA LOCAL — Kandinsky {self._ai_factor}x | {STAGES[stage]} | total {clock(elapsed)} | etapa {clock(stage_elapsed)}")
+        model = "LaMa" if self._ai_model == "lama" else f"Kandinsky {self._ai_factor}x"
+        self.preview_origin.setText(f"IA LOCAL — {model} | {STAGES[stage]} | total {clock(elapsed)} | etapa {clock(stage_elapsed)}")
         self.status.setText(f"Log: {self._ai_trace.path}" if log_ok else "Registro em memória — não foi possível gravar o log.")
 
     def _accept_upscale_result(self, payload):
@@ -791,7 +903,8 @@ class RestorationDialog(QDialog):
                     control.setValue(100)
                 finally:
                     control.blockSignals(blocked)
-            self._show_result((composed, metrics, "Kandinsky ImageSR 1x", initial))
+            name = "LaMa — reconstrução localizada" if params.get("model") == "lama" else "Kandinsky ImageSR 1x"
+            self._show_result((composed, metrics, name, initial))
             self.ai_intensity_panel.show()
             trace.mark("done")
             self._ai_clock.stop()
@@ -815,7 +928,9 @@ class RestorationDialog(QDialog):
 
     def _compose_ai_preview(self, intensity):
         source, neural, protection, base_params = self._ai_cache
-        result = blend_ai_result(source, neural, intensity, protection)
+        lama = base_params.get("model") == "lama"
+        result = (compose_inpainting(source,neural,protection,intensity=intensity,feather=base_params["feather"])
+                  if lama else blend_ai_result(source, neural, intensity, protection))
         effective = preview_difference(source, result)
         params = dict(base_params, intensity=intensity,
                       effective_changed_percent=effective["changed_percent"],
@@ -828,7 +943,7 @@ class RestorationDialog(QDialog):
             finally:
                 control.blockSignals(blocked)
         self._show_result((result, preview_difference(self._source, result),
-                           "Kandinsky ImageSR 1x", params))
+                           "LaMa — reconstrução localizada" if lama else "Kandinsky ImageSR 1x", params))
         self.status.setText("Prévia IA pronta — intensidade ajustável sem nova inferência.")
         self._update_history_buttons()
 
@@ -1544,7 +1659,11 @@ class RestorationDialog(QDialog):
         if params.get("source") == "ai_local":
             changed = params.get("effective_changed_percent")
             device = str(params.get("device", "não registrado")).upper()
-            text = f"IA LOCAL — {name} | criatividade {params.get('creativity', '—')} | {device}"
+            text = f"IA LOCAL — {name} | {device}"
+            if params.get("model") == "lama":
+                text += f" | máscara {params['masked_pixels']} px | recorte {params['crop_width']} × {params['crop_height']} px"
+            else:
+                text += f" | criatividade {params.get('creativity', '—')}"
             if "intensity" in params:
                 text += f" | intensidade {params['intensity']}%"
             if isinstance(changed, (int,float)):
