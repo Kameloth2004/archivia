@@ -13,6 +13,7 @@ class RestorationView(ZoomImageView):
     mask_point = Signal(float, float)
     mask_segment = Signal(float, float, float, float)
     mask_shape = Signal(float, float, float, float, str)
+    color_sample = Signal(float, float)
     stroke_finished = Signal()
     clone_source_selected = Signal(float, float)
 
@@ -68,7 +69,7 @@ class RestorationView(ZoomImageView):
             self.stroke_finished.emit()
 
     def set_selection_shape(self, shape):
-        if shape not in ("freehand","line","rectangle","ellipse"):
+        if shape not in ("freehand","line","rectangle","ellipse","color"):
             raise ValueError("Unknown selection shape")
         if self._selection_shape != shape:
             self.finish_stroke()
@@ -97,7 +98,7 @@ class RestorationView(ZoomImageView):
 
     def drawForeground(self, painter, rect):
         super().drawForeground(painter, rect)
-        if not self.mask_editing:
+        if not self.mask_editing or self._selection_shape == "color":
             return
         if self._shape_start is not None and self._shape_end is not None:
             painter.save()
@@ -188,7 +189,7 @@ class RestorationView(ZoomImageView):
         point = self._image_position(event)
         if self.mask_editing:
             self._brush_pos = event.position().toPoint() if point is not None else None
-            self.viewport().setCursor(Qt.CursorShape.BlankCursor if point is not None
+            self.viewport().setCursor((Qt.CursorShape.CrossCursor if self._selection_shape == "color" else Qt.CursorShape.BlankCursor) if point is not None
                                       else Qt.CursorShape.ArrowCursor)
             self.viewport().update()
         self.position_changed.emit(f"X: {point.x():.1f}  Y: {point.y():.1f}" if point else "X: —  Y: —")
@@ -223,6 +224,10 @@ class RestorationView(ZoomImageView):
                 self.finish_stroke()
                 if self.clone_mode and event.modifiers() & Qt.KeyboardModifier.AltModifier:
                     self.clone_source_selected.emit(point.x(), point.y())
+                    event.accept()
+                    return
+                if not self.clone_mode and self._selection_shape == "color":
+                    self.color_sample.emit(point.x(),point.y())
                     event.accept()
                     return
                 if not self.clone_mode and self._selection_shape != "freehand":
