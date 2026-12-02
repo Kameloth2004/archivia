@@ -91,11 +91,12 @@ class LamaProvider:
                 ("input.png","mask.png","output.png","report.json"))
             Image.fromarray(crop).save(image)
             Image.fromarray(local_mask.astype(np.uint8)*255).save(mask_file)
+            stages=folder/"stages.txt"
             command=[self.preference.python_executable,str(runner),
                      "--model",str(Path(model_dir)/"big-lama.pt"),
                      "--input",str(image),"--mask",str(mask_file),
                      "--output",str(target),"--report",str(report),
-                     "--device",self.preference.device]
+                     "--device",self.preference.device,"--stages",str(stages)]
             env=os.environ.copy()
             env.update(HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",
                        HF_HUB_DISABLE_TELEMETRY="1",PYTHONUNBUFFERED="1")
@@ -107,11 +108,25 @@ class LamaProvider:
                     creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
                 try:
                     deadline=time.monotonic()+self.timeout
+                    observed=0
+                    def observe():
+                        nonlocal observed
+                        if not stages.is_file():
+                            return
+                        with stages.open("r", encoding="utf-8") as stream:
+                            lines=stream.read(4096).splitlines(keepends=True)
+                        complete=[line.strip() for line in lines if line.endswith("\n")]
+                        for stage in complete[observed:]:
+                            if stage in ("imports","load","infer","sync","save","exit"):
+                                self._mark(stage)
+                        observed=len(complete)
                     while process.poll() is None:
+                        observe()
                         if cancel.wait(.2):
                             raise JobCancelled("Processamento cancelado.")
                         if time.monotonic()>=deadline:
                             raise TimeoutError("Tempo limite LaMa excedido.")
+                    observe()
                     if cancel.is_set():
                         raise JobCancelled("Processamento cancelado.")
                     if process.returncode:
