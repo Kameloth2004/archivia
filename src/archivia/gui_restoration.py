@@ -25,6 +25,7 @@ from .restoration_ai_kandinsky_provider import KandinskyProvider
 from .restoration_ai_blend import blend_ai_result
 from .restoration_ai_lama_provider import LamaProvider
 from .restoration_ai_lama_masks import prepare_mask, compose_inpainting
+from .restoration_ai_harmonize import harmonize_local
 from .restoration_ai_trace import AiRunTrace, STAGES, TERMINAL, last_trace_path
 from .restoration_ai import JobCancelled, MAX_OUTPUT_PIXELS
 from .restoration_ai_upscale import prepare_upscale
@@ -383,6 +384,40 @@ class RestorationDialog(QDialog):
         self.ai_intensity_value.valueChanged.connect(self._change_ai_intensity)
         canvas_layout.addWidget(self.ai_intensity_panel)
         self.ai_intensity_panel.hide()
+        self.harmony_panel = QWidget()
+        harmony_row = QHBoxLayout(self.harmony_panel)
+        harmony_row.setContentsMargins(4,0,4,0)
+        from PySide6.QtWidgets import QCheckBox
+        self.harmony_enabled = QCheckBox("Harmonização local")
+        self.harmony_enabled.setChecked(False)
+        harmony_row.addWidget(self.harmony_enabled)
+        self.harmony_strength = QSpinBox()
+        self.harmony_strength.setRange(0,100)
+        self.harmony_strength.setValue(80)
+        self.harmony_strength.setSuffix("%")
+        self.harmony_strength.setKeyboardTracking(False)
+        harmony_row.addWidget(self.harmony_strength)
+        self.harmony_radius = QSpinBox()
+        self.harmony_radius.setRange(1,32)
+        self.harmony_radius.setValue(8)
+        self.harmony_radius.setSuffix(" px")
+        self.harmony_radius.setKeyboardTracking(False)
+        harmony_row.addWidget(QLabel("Referência"))
+        harmony_row.addWidget(self.harmony_radius)
+        self.harmony_luminosity = QCheckBox("Luminosidade")
+        self.harmony_luminosity.setChecked(True)
+        self.harmony_chroma = QCheckBox("Cor")
+        self.harmony_chroma.setChecked(True)
+        harmony_row.addWidget(self.harmony_luminosity)
+        harmony_row.addWidget(self.harmony_chroma)
+        self.harmony_apply = QPushButton("Atualizar harmonização")
+        self.harmony_apply.clicked.connect(self._refresh_harmony)
+        harmony_row.addWidget(self.harmony_apply)
+        harmony_row.addStretch(1)
+        canvas_layout.addWidget(self.harmony_panel)
+        self.harmony_panel.hide()
+        self._harmony_cache = None
+        self._harmony_reference_excluded = None
         canvas_layout.addWidget(split, 1)
         zoom = QHBoxLayout()
         for label, method in (("Ajustar à tela", "fit_image"), ("1:1", "actual_size")):
@@ -804,6 +839,7 @@ class RestorationDialog(QDialog):
                     QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
                 return
         self._invalidate_pending()
+        self._harmony_reference_excluded = self._protection.copy() if self._protection is not None else None
         h,w,c = source.shape
         request = AiJobRequest("lama","photo_inpainting",ImageData(w,h,c,source.tobytes()),
                                mask=(mask.astype(np.uint8)*255).tobytes())
@@ -945,6 +981,9 @@ class RestorationDialog(QDialog):
     def _clear_ai_cache(self):
         self._ai_cache = None
         self.ai_intensity_panel.hide()
+        self._harmony_cache = None
+        self._harmony_reference_excluded = None
+        self.harmony_panel.hide()
 
     def _show_ai_result(self, payload):
         trace = self._ai_trace
@@ -966,6 +1005,9 @@ class RestorationDialog(QDialog):
             name = "LaMa — reconstrução localizada" if params.get("model") == "lama" else "Kandinsky ImageSR 1x"
             self._show_result((composed, metrics, name, initial))
             self.ai_intensity_panel.show()
+            self._harmony_cache = None
+            self.harmony_enabled.setChecked(False)
+            self.harmony_panel.setVisible(params.get("model") == "lama")
             trace.mark("done")
             self._ai_clock.stop()
         except Exception as exc:
@@ -986,13 +1028,49 @@ class RestorationDialog(QDialog):
             self.preview_origin.setText("IA LOCAL — falha na composição da intensidade")
             self.status.setText(f"{type(exc).__name__}: {str(exc)[:250]}")
 
+    def _refresh_harmony(self, checked=False):
+        if (self._ai_cache is None or self._worker is not None or
+                self._session is None or self._session.pending is None):
+            return
+        source, neural, mask, params = self._ai_cache
+        if params.get("model") != "lama" or source is not self._session.current:
+            return
+        options = dict(strength=self.harmony_strength.value() if self.harmony_enabled.isChecked() else 0,
+                       radius=self.harmony_radius.value(),
+                       luminosity=self.harmony_luminosity.isChecked(),
+                       chroma=self.harmony_chroma.isChecked())
+        intensity = self.ai_intensity_value.value()
+        previous = self._harmony_cache
+        excluded = self._harmony_reference_excluded
+        self.status.setText("Calculando harmonização cromática local…")
+        def operation():
+            adjusted, stats = harmonize_local(source,neural,mask,
+                reference_excluded=excluded,**options)
+            return adjusted,dict(harmony_strength=options["strength"],
+                harmony_radius=options["radius"],
+                harmony_luminosity=options["luminosity"],
+                harmony_chroma=options["chroma"],**stats)
+        def accepted(payload):
+            if self._ai_cache is None or self._session.current is not source:
+                return
+            try:
+                self._harmony_cache = payload
+                self._compose_ai_preview(intensity)
+            except Exception as exc:
+                self._harmony_cache = previous
+                self.status.setText(f"Falha na harmonização: {str(exc)[:200]}")
+        self._start(operation,accepted)
+
     def _compose_ai_preview(self, intensity):
         source, neural, protection, base_params = self._ai_cache
         lama = base_params.get("model") == "lama"
+        harmony_params = {}
+        if lama and self._harmony_cache is not None:
+            neural,harmony_params = self._harmony_cache
         result = (compose_inpainting(source,neural,protection,intensity=intensity,feather=base_params["feather"])
                   if lama else blend_ai_result(source, neural, intensity, protection))
         effective = preview_difference(source, result)
-        params = dict(base_params, intensity=intensity,
+        params = dict(base_params, **harmony_params, intensity=intensity,
                       effective_changed_percent=effective["changed_percent"],
                       effective_mean=effective["mean"],
                       effective_maximum=effective["maximum"])
@@ -1612,6 +1690,7 @@ class RestorationDialog(QDialog):
         self.reset.setEnabled(bool(ready and (not cloning or neural_pending)))
         self.apply_button.setEnabled(bool(fresh and self._session.pending is not None))
         self.ai_intensity_panel.setEnabled(bool(fresh and neural_pending and self._ai_cache is not None))
+        self.harmony_panel.setEnabled(bool(fresh and neural_pending and self._ai_cache is not None))
         self.undo_button.setEnabled(bool(ready and self._session.can_undo))
         self.redo_button.setEnabled(bool(ready and self._session.can_redo))
         self.history_button.setEnabled(bool(ready))
@@ -1816,6 +1895,8 @@ class RestorationDialog(QDialog):
                 text += f" | criatividade {params.get('creativity', '—')}"
             if "intensity" in params:
                 text += f" | intensidade {params['intensity']}%"
+            if params.get('harmony_strength',0):
+                text += f" | harmonização {params['harmony_strength']}% ({params['harmonized_regions']} regiões, {params['harmonization_skipped']} ignoradas)"
             if isinstance(changed, (int,float)):
                 text += (f"\nCarregamento: {params['load_seconds']:.2f} s | "
                          f"Inferência: {params['inference_seconds']:.2f} s | "
