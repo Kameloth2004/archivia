@@ -11,6 +11,7 @@ import os
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
+import sys
 import tempfile
 
 
@@ -29,8 +30,23 @@ def ensure_clean():
     status = git("status", "--porcelain=v1", "--untracked-files=all", "--",
                  ".", ":(exclude).gitignore", ":(exclude)docs/code-map",
                  ":(exclude)graft")
-    if status.strip():
-        raise ValueError("Existem alterações locais fora dos mapas: \n" + status)
+    # Trail 0.30.5 creates this search-only override alongside its cache.
+    # Allow only the exact untracked generated file, not arbitrary changes
+    # to an existing or customized .ignore.
+    pending = status.splitlines()
+    ignore = ROOT / ".ignore"
+    if "?? .ignore" in pending and not ignore.is_symlink() and ignore.is_file():
+        expected = [
+            "# graft's cards are gitignored but should stay greppable: ripgrep reads",
+            "# .ignore before .gitignore, so this re-admits the tree to search only.",
+            "!graft/",
+            "graft/.cache/",
+            "graft/.graph/",
+        ]
+        if ignore.read_text(encoding="utf-8").splitlines() == expected:
+            pending.remove("?? .ignore")
+    if pending:
+        raise ValueError("Existem alterações locais fora dos mapas: \n" + "\n".join(pending))
 
 
 def source_path(value):
@@ -176,6 +192,12 @@ def main():
 
 
 if __name__ == "__main__":
+    # Git Bash on Windows commonly exposes redirected UTF-8 streams rather
+    # than a native console; avoid legacy code-page output in that case.
+    if os.name == "nt":
+        for stream in (sys.stdout, sys.stderr):
+            if not stream.isatty() and hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     try:
         main()
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
