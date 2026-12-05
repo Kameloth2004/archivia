@@ -58,7 +58,7 @@ def _estimate_band_width(candidate, weighted, window, indices):
     import numpy as np
 
     candidate.update(profile_width_px=None, profile_polarity=None,
-                     profile_resolution_px=None)
+                     profile_resolution_px=None, profile_center_px=None)
     orders = [1] + sorted({h["order"] for h in candidate["harmonics"]})
     if len(orders) < 3 or orders[:3] != [1,2,3]:
         return
@@ -85,14 +85,20 @@ def _estimate_band_width(candidate, weighted, window, indices):
     excursion = waveform if bright else -waveform
     above = excursion >= excursion.max()*.5
     # A unique circular interval is required; separated peaks are ambiguous.
-    if np.count_nonzero(above & ~np.roll(above,1)) != 1:
+    starts = np.flatnonzero(above & ~np.roll(above,1))
+    if len(starts) != 1:
         return
     width = float(above.mean()*period)
+    # Midpoint of the unique circular half-height interval. The forward
+    # difference response was undone above, so phase zero is source row 0.
+    center = float(((starts[0] + (int(above.sum())-1)/2) % len(phase))
+                   / len(phase)*period)
     if width > period*.35:
         return
     candidate.update(profile_width_px=width,
                      profile_polarity="bright" if bright else "dark",
-                     profile_resolution_px=float(period/(2*max(orders))))
+                     profile_resolution_px=float(period/(2*max(orders))),
+                     profile_center_px=center)
 
 
 def diagnose_horizontal_bands(image, *, min_period=3.0, max_period=128.0,
