@@ -5,7 +5,7 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QDoubleSpinBox, QHBoxLayout,
     QLabel, QScrollArea, QSlider, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 TOOL_GROUPS = (
-    ("Danos físicos", "repair", ("Linhas horizontais (FFT)", "Linhas horizontais (adaptativo)",
+    ("Danos físicos", "repair", ("Linhas horizontais (regional)", "Linhas horizontais (FFT)", "Linhas horizontais (adaptativo)",
         "Interpolação de linhas", "Poeira e partículas", "Riscos e arranhões")),
     ("Cores", "color", ("Manchas cromáticas", "Equilíbrio de branco", "Cores", "Conversão monocromática")),
     ("Luz e contraste", "tone", ("Ajustes tonais", "Níveis RGB", "Curvas RGB",
