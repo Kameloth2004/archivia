@@ -128,3 +128,17 @@ def correct_horizontal_bands(image, *, period, strength=.75, max_shift=25.,
         report["changed_pixels"] += int(np.count_nonzero(shift))
         report["max_applied_shift"] = max(report["max_applied_shift"],int(np.abs(shift).max()))
     return result,report
+
+
+def preview_horizontal_bands(image, *, period, strength_percent=75,
+                             protected_mask=None):
+    """Generate a reviewed correction and measure its residual pattern."""
+    if type(strength_percent) is not int or not 0 <= strength_percent <= 100:
+        raise ValueError("Expected intensity from 0 to 100 percent")
+    from .restoration_band_residual import measure_band_residual
+    result, correction = correct_horizontal_bands(
+        image, period=period, strength=strength_percent/100,
+        protected_mask=protected_mask)
+    residual = measure_band_residual(
+        image, result, period=correction["period"], protected_mask=protected_mask)
+    return result, correction, residual
