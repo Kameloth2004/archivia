@@ -1,0 +1,90 @@
+name: Atualizar mapa estrutural
+
+on:
+  push:
+    branches:
+      - feat/v2-lama-provider-2026-12-02
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'pyproject.toml'
+      - '.github/workflows/code-map.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-map-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/feat/v2-lama-provider-2026-12-02'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DO_NOT_TRACK: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar Trail-Code
+        run: npm install --global @trailhq/trail-code@0.30.5
+      - name: Exportar
+        run: python scripts/export_code_map.py
+      - name: Verificar e preparar somente os mapas
+        run: |
+          test "$(cat docs/code-map/SOURCE_COMMIT.txt)" = "$(git rev-parse HEAD)"
+          git add -- docs/code-map/
+          git diff --cached --stat
+          git diff --cached --binary -- docs/code-map/ > "$RUNNER_TEMP/code-map.patch"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: code-map-patch
+          path: ${{ runner.temp }}/code-map.patch
+          retention-days: 1
+  publish:
+    needs: generate
+    if: github.ref == 'refs/heads/feat/v2-lama-provider-2026-12-02'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: code-map-patch
+          path: ${{ runner.temp }}
+      - name: Publicar documentação gerada
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch="$RUNNER_TEMP/code-map.patch"
+          if [ ! -s "$patch" ]; then
+            echo "Nenhuma alteração."
+            exit 0
+          fi
+          git apply --index --include='docs/code-map/**' "$patch"
+          test "$(cat docs/code-map/SOURCE_COMMIT.txt)" = "$GITHUB_SHA"
+          if git diff --cached --name-only | grep -v '^docs/code-map/'; then
+            echo "Arquivo fora do escopo."
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'docs: atualizar mapa estrutural [skip ci]'
+          # Never force-push. A newer branch head must not be overwritten.
+          git push origin "HEAD:refs/heads/feat/v2-lama-provider-2026-12-02"
