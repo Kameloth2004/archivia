@@ -2,19 +2,19 @@
 
 ## Símbolos
 
-- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L63]
-- src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62]
+- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L65]
+- src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L64]
 
 ## Relações de saída
 
-- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L63] --contains (extracted)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62]
-- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L63] --imports (extracted)--> .restoration_band_diagnostics [referência não resolvida]
-- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L63] --imports (extracted)--> math [referência não resolvida]
-- src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62] --calls (inferred)--> src/archivia/restoration_band_diagnostics.py#_regional_profiles [src/archivia/restoration_band_diagnostics.py:L9-L49]
-- src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62] --calls (inferred)--> src/archivia/restoration_band_diagnostics.py#diagnose_horizontal_bands [src/archivia/restoration_band_diagnostics.py:L98-L201]
+- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L65] --contains (extracted)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L64]
+- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L65] --imports (extracted)--> .restoration_band_diagnostics [referência não resolvida]
+- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L65] --imports (extracted)--> math [referência não resolvida]
+- src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L64] --calls (inferred)--> src/archivia/restoration_band_diagnostics.py#_regional_profiles [src/archivia/restoration_band_diagnostics.py:L9-L49]
+- src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L64] --calls (inferred)--> src/archivia/restoration_band_diagnostics.py#diagnose_horizontal_bands [src/archivia/restoration_band_diagnostics.py:L98-L201]
 
 ## Relações de entrada
 
-- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L63] --contains (extracted)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62]
-- tests/test_restoration_band_residual.py#BandResidualTests.measure [tests/test_restoration_band_residual.py:L25-L26] --calls (inferred)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62]
-- tests/test_restoration_band_residual.py#BandResidualTests.test_reject_incompatible_input_and_unsupported_period [tests/test_restoration_band_residual.py:L93-L104] --calls (inferred)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62]
+- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L65] --contains (extracted)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L64]
+- tests/test_restoration_band_residual.py#BandResidualTests.measure [tests/test_restoration_band_residual.py:L25-L26] --calls (inferred)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L64]
+- tests/test_restoration_band_residual.py#BandResidualTests.test_reject_incompatible_input_and_unsupported_period [tests/test_restoration_band_residual.py:L108-L119] --calls (inferred)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L64]
