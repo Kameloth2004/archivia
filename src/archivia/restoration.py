@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 
 # Public filter API; implementations remain in their dedicated module.
+from .restoration_band_correction import preview_horizontal_bands
 from .restoration_detail import (adjust_levels, adjust_curves, sharpen_detail,
                                  local_contrast, selective_blur, correct_uneven_lighting,
                                  reduce_grain, correct_blur, convert_monochrome)
