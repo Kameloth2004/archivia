@@ -40,6 +40,52 @@ def _regional_profiles(image, excluded, strips):
     return np.asarray(profiles), indices
 
 
+def _estimate_band_width(candidate, weighted, window, indices):
+    """Half-height width of a dominant excursion in the observed Fourier family.
+
+    This describes a band-limited waveform, not the physical size of damage.
+    No estimate for a sinusoid or a waveform with ambiguous polarity/peaks.
+    """
+    import numpy as np
+
+    candidate.update(profile_width_px=None, profile_polarity=None,
+                     profile_resolution_px=None)
+    orders = [1] + sorted({h["order"] for h in candidate["harmonics"]})
+    if len(orders) < 3 or orders[:3] != [1,2,3]:
+        return
+    selected = [indices.index(i) for i in candidate["strip_indices"]]
+    period = candidate["period"]
+    n = weighted.shape[1]
+    positions = np.arange(n)
+    phase = np.arange(1024)/1024
+    waveform = np.zeros_like(phase)
+    for order in orders:
+        frequency = order/period
+        if frequency >= .5:
+            return
+        # Undo the response of the forward row difference, retaining phase.
+        coeff = (weighted[selected] @ np.exp(-2j*np.pi*frequency*positions))
+        coeff = 2*coeff/window.sum()/np.expm1(2j*np.pi*frequency)
+        robust = np.median(coeff.real)+1j*np.median(coeff.imag)
+        waveform += np.real(robust*np.exp(2j*np.pi*order*phase))
+    waveform -= np.median(waveform)
+    positive, negative = float(waveform.max()), float(-waveform.min())
+    if max(positive,negative) < 1 or max(positive,negative) < 1.5*min(positive,negative):
+        return
+    bright = positive > negative
+    excursion = waveform if bright else -waveform
+    above = excursion >= excursion.max()*.5
+    # A unique circular interval is required; separated peaks are ambiguous.
+    if np.count_nonzero(above & ~np.roll(above,1)) != 1:
+        return
+    width = float(above.mean()*period)
+    if width > period*.35:
+        return
+    candidate.update(profile_width_px=width,
+                     profile_polarity="bright" if bright else "dark",
+                     profile_resolution_px=float(period/(2*max(orders))))
+
+
 def diagnose_horizontal_bands(image, *, min_period=3.0, max_period=128.0,
                               strips=8, excluded_mask=None):
     """Estimate periodicity shared across horizontal regions, without changing pixels.
@@ -140,5 +186,7 @@ def diagnose_horizontal_bands(image, *, min_period=3.0, max_period=128.0,
                                              amplitude=candidate["amplitude"]))
     families.sort(key=lambda c:c["amplitude"]*c["support_fraction"],reverse=True)
     report["candidates"] = families[:5]
+    for candidate in report["candidates"]:
+        _estimate_band_width(candidate,weighted,window,indices)
     report["status"] = ("candidate" if len(families)==1 else "review" if families or report["rejected_peaks"] else "none")
     return report
