@@ -1,0 +1,18 @@
+# tests/test_gui_viewer_v2.py
+
+- FullscreenViewerV2Tests · class · L25-L267 — class FullscreenViewerV2Tests(unittest.TestCase)
+- setUpClass · method · L27-L28 — def setUpClass(cls)
+- setUp · method · L30-L40 — def setUp(self)
+- tearDown · method · L42-L43 — def tearDown(self)
+- _expected · method · L45-L47 — def _expected(self, path)
+- test_real_image_preview_and_zoom · method · L49-L71 — def test_real_image_preview_and_zoom(self)
+- test_arrows_navigate_and_reset_zoom_and_metadata_without_auto_read · method · L73-L126 — def test_arrows_navigate_and_reset_zoom_and_metadata_without_auto_read(self)
+- test_old_async_image_is_ignored_after_navigating · method · L128-L157 — def test_old_async_image_is_ignored_after_navigating(self)
+- test_next_file_can_load_one_more_batch · method · L159-L189 — def test_next_file_can_load_one_more_batch(self)
+- load_one · function · L168-L171 — def load_one()
+- test_real_decoder_task_works_without_modifying_fixture · method · L191-L203 — def test_real_decoder_task_works_without_modifying_fixture(self)
+- test_non_image_shows_readonly_placeholder_and_requires_metadata_click · method · L205-L223 — def test_non_image_shows_readonly_placeholder_and_requires_metadata_click(self)
+- test_close_button_marks_dialog_closed_and_returns_to_explorer · method · L225-L230 — def test_close_button_marks_dialog_closed_and_returns_to_explorer(self)
+- test_stale_metadata_and_image_after_close_are_ignored · method · L232-L238 — def test_stale_metadata_and_image_after_close_are_ignored(self)
+- test_reject_outside_folder_or_modified_file · method · L240-L249 — def test_reject_outside_folder_or_modified_file(self)
+- test_explorer_doubleclick_opens_preview_only_for_files · method · L251-L267 — def test_explorer_doubleclick_opens_preview_only_for_files(self)

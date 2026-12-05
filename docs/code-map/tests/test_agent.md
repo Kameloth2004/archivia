@@ -1,0 +1,30 @@
+# tests/test_agent.py
+
+- AgentTests · class · L14-L578 — class AgentTests(unittest.TestCase)
+- test_unknown_tool_blocked · method · L15-L17 — def test_unknown_tool_blocked(self)
+- test_rejects_extra_tool_arguments · method · L19-L24 — def test_rejects_extra_tool_arguments(self)
+- test_ollama_mock_uses_readonly_summary · method · L26-L42 — def test_ollama_mock_uses_readonly_summary(self): # MOCK-ONLY: substitui chamadas de rede ao Ollama, não fica em produção.
+- test_search_tool_returns_limited_readonly_results · method · L44-L65 — def test_search_tool_returns_limited_readonly_results(self): # TEST-ONLY: consulta local sintética; não acessa dados reais.
+- test_search_tool_rejects_unsafe_parameters · method · L67-L77 — def test_search_tool_rejects_unsafe_parameters(self)
+- test_ollama_mock_search_calls_tool_without_network · method · L79-L98 — def test_ollama_mock_search_calls_tool_without_network(self): # MOCK-ONLY: ferramenta selecionada pelo modelo simulado, sem Ollama real.
+- test_agent_search_by_filename_and_modification_date · method · L100-L121 — def test_agent_search_by_filename_and_modification_date(self): # TEST-ONLY: testes de data e nome-base em diretórios descartáveis.
+- test_agent_search_rejects_invalid_scope_and_date · method · L123-L132 — def test_agent_search_rejects_invalid_scope_and_date(self)
+- test_date_organization_tool_is_readonly_and_limited · method · L134-L157 — def test_date_organization_tool_is_readonly_and_limited(self): # TEST-ONLY: arquivos sintéticos; a ferramenta não cria subpastas.
+- test_date_organization_tool_rejects_unauthorized_arguments · method · L159-L173 — def test_date_organization_tool_rejects_unauthorized_arguments(self): # TEST-ONLY: falhas são verificadas antes de qualquer tentativa de leitura.
+- test_ollama_mock_date_plan_never_executes · method · L175-L200 — def test_ollama_mock_date_plan_never_executes(self): # MOCK-ONLY: modelo simulado, sem chamadas de rede Ollama.
+- test_selected_folder_uses_its_snapshot_for_agent_tools · method · L202-L230 — def test_selected_folder_uses_its_snapshot_for_agent_tools(self): # TEST-ONLY: não misturar origens mesmo com snapshot mais novo no banco.
+- test_selected_folder_without_catalog_must_not_fallback · method · L232-L242 — def test_selected_folder_without_catalog_must_not_fallback(self)
+- test_agent_mock_enforces_selected_folder_snapshot · method · L244-L267 — def test_agent_mock_enforces_selected_folder_snapshot(self)
+- test_agent_consolidation_preview_uses_selected_origin_and_blocks_collision · method · L269-L316 — def test_agent_consolidation_preview_uses_selected_origin_and_blocks_collision(self): # TEST-ONLY / MOCK-ONLY: arquivos em subpastas, com nome repetido.
+- test_ollama_mock_global_consolidation_uses_selected_snapshot_and_only_summary · method · L318-L362 — def test_ollama_mock_global_consolidation_uses_selected_snapshot_and_only_summary(self): # TEST-ONLY/MOCK-ONLY: leitura global por IA, sem alterações nos arquivos.
+- test_global_consolidation_agent_rejects_bad_arguments · method · L364-L377 — def test_global_consolidation_agent_rejects_bad_arguments(self)
+- test_folder_session_reuses_catalog_and_refreshes_when_requested · method · L379-L415 — def test_folder_session_reuses_catalog_and_refreshes_when_requested(self): # TEST-ONLY/MOCK-ONLY: duas perguntas, uma catalogação e refresh explícito.
+- test_folder_session_refresh_failure_keeps_previous_snapshot · method · L417-L438 — def test_folder_session_refresh_failure_keeps_previous_snapshot(self): # TEST-ONLY: erro não troca a sessão válida nem deixa catálogo parcial.
+- test_auto_folder_session_is_temporary_and_preserves_persistent_catalog · method · L440-L474 — def test_auto_folder_session_is_temporary_and_preserves_persistent_catalog(self): # TEST-ONLY: consulta a pasta escolhida sem aumentar histórico permanente.
+- tracked_temporary · function · L451-L454 — def tracked_temporary(**kwargs)
+- test_auto_folder_session_cleans_up_after_agent_failure · method · L476-L494 — def test_auto_folder_session_cleans_up_after_agent_failure(self): # MOCK-ONLY: verifica remoção da pasta temporária mesmo com erro Ollama.
+- tracked_temporary · function · L484-L487 — def tracked_temporary(**kwargs)
+- test_auto_folder_session_rejects_unreadable_inventory_without_agent_call · method · L496-L509 — def test_auto_folder_session_rejects_unreadable_inventory_without_agent_call(self)
+- test_search_absolute_origin_path_is_not_a_filename_filter · method · L511-L533 — def test_search_absolute_origin_path_is_not_a_filename_filter(self): # TEST-ONLY: caminho absoluto da origem não pode reduzir contagem a zero.
+- test_agent_logs_real_tool_arguments_and_missing_limit_uses_default · method · L535-L566 — def test_agent_logs_real_tool_arguments_and_missing_limit_uses_default(self): # MOCK-ONLY: texto narrado pelo modelo pode diferir do tool_call real.
+- test_ollama_mock_cannot_execute_unknown_tool · method · L568-L578 — def test_ollama_mock_cannot_execute_unknown_tool(self)

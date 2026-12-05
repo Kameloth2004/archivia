@@ -1,0 +1,58 @@
+# tests/test_gui_presentation.py
+
+## Símbolos
+
+- tests/test_gui_presentation.py [tests/test_gui_presentation.py:L1-L114]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_agent_report_preserves_short_and_technical_versions [tests/test_gui_presentation.py:L104-L113]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_catalog_filters_allow_empty_masked_dates [tests/test_gui_presentation.py:L24-L30]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_catalog_filters_preserve_normalized_values_and_dates [tests/test_gui_presentation.py:L11-L22]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_catalog_filters_reject_inverted_dates [tests/test_gui_presentation.py:L32-L38]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_inventory_report_preserves_messages [tests/test_gui_presentation.py:L69-L78]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_page_navigation_respects_bounds [tests/test_gui_presentation.py:L40-L45]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_pagination_rejects_invalid_inputs [tests/test_gui_presentation.py:L47-L53]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_recursive_plan_report_does_not_invent_plan [tests/test_gui_presentation.py:L96-L102]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_recursive_plan_report_shows_summary_and_sample [tests/test_gui_presentation.py:L80-L94]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_summary_report_preserves_text_and_counts [tests/test_gui_presentation.py:L55-L67]
+
+## Relações de saída
+
+- tests/test_gui_presentation.py [tests/test_gui_presentation.py:L1-L114] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113]
+- tests/test_gui_presentation.py [tests/test_gui_presentation.py:L1-L114] --imports (extracted)--> archivia.gui_presentation [referência não resolvida]
+- tests/test_gui_presentation.py [tests/test_gui_presentation.py:L1-L114] --imports (extracted)--> unittest [referência não resolvida]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_agent_report_preserves_short_and_technical_versions [tests/test_gui_presentation.py:L104-L113]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_catalog_filters_allow_empty_masked_dates [tests/test_gui_presentation.py:L24-L30]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_catalog_filters_preserve_normalized_values_and_dates [tests/test_gui_presentation.py:L11-L22]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_catalog_filters_reject_inverted_dates [tests/test_gui_presentation.py:L32-L38]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_inventory_report_preserves_messages [tests/test_gui_presentation.py:L69-L78]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_page_navigation_respects_bounds [tests/test_gui_presentation.py:L40-L45]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_pagination_rejects_invalid_inputs [tests/test_gui_presentation.py:L47-L53]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_recursive_plan_report_does_not_invent_plan [tests/test_gui_presentation.py:L96-L102]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_recursive_plan_report_shows_summary_and_sample [tests/test_gui_presentation.py:L80-L94]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_summary_report_preserves_text_and_counts [tests/test_gui_presentation.py:L55-L67]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_agent_report_preserves_short_and_technical_versions [tests/test_gui_presentation.py:L104-L113] --calls (inferred)--> src/archivia/gui_presentation.py#agent_report [src/archivia/gui_presentation.py:L72-L88]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_catalog_filters_allow_empty_masked_dates [tests/test_gui_presentation.py:L24-L30] --calls (inferred)--> src/archivia/gui_presentation.py#catalog_filters [src/archivia/gui_presentation.py:L14-L29]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_catalog_filters_preserve_normalized_values_and_dates [tests/test_gui_presentation.py:L11-L22] --calls (inferred)--> src/archivia/gui_presentation.py#catalog_filters [src/archivia/gui_presentation.py:L14-L29]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_catalog_filters_reject_inverted_dates [tests/test_gui_presentation.py:L32-L38] --calls (inferred)--> src/archivia/gui_presentation.py#catalog_filters [src/archivia/gui_presentation.py:L14-L29]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_inventory_report_preserves_messages [tests/test_gui_presentation.py:L69-L78] --calls (inferred)--> src/archivia/gui_presentation.py#inventory_report [src/archivia/gui_presentation.py:L60-L69]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_page_navigation_respects_bounds [tests/test_gui_presentation.py:L40-L45] --calls (inferred)--> src/archivia/gui_presentation.py#next_page [src/archivia/gui_presentation.py:L39-L44]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_page_navigation_respects_bounds [tests/test_gui_presentation.py:L40-L45] --calls (inferred)--> src/archivia/gui_presentation.py#previous_page [src/archivia/gui_presentation.py:L32-L36]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_pagination_rejects_invalid_inputs [tests/test_gui_presentation.py:L47-L53] --calls (inferred)--> src/archivia/gui_presentation.py#next_page [src/archivia/gui_presentation.py:L39-L44]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_pagination_rejects_invalid_inputs [tests/test_gui_presentation.py:L47-L53] --calls (inferred)--> src/archivia/gui_presentation.py#previous_page [src/archivia/gui_presentation.py:L32-L36]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_recursive_plan_report_does_not_invent_plan [tests/test_gui_presentation.py:L96-L102] --calls (inferred)--> src/archivia/gui_presentation.py#recursive_plan_report [src/archivia/gui_presentation.py:L91-L125]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_recursive_plan_report_shows_summary_and_sample [tests/test_gui_presentation.py:L80-L94] --calls (inferred)--> src/archivia/gui_presentation.py#recursive_plan_report [src/archivia/gui_presentation.py:L91-L125]
+- tests/test_gui_presentation.py#GUIPresentationTests.test_summary_report_preserves_text_and_counts [tests/test_gui_presentation.py:L55-L67] --calls (inferred)--> src/archivia/gui_presentation.py#summary_report [src/archivia/gui_presentation.py:L47-L57]
+
+## Relações de entrada
+
+- tests/test_gui_presentation.py [tests/test_gui_presentation.py:L1-L114] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_agent_report_preserves_short_and_technical_versions [tests/test_gui_presentation.py:L104-L113]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_catalog_filters_allow_empty_masked_dates [tests/test_gui_presentation.py:L24-L30]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_catalog_filters_preserve_normalized_values_and_dates [tests/test_gui_presentation.py:L11-L22]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_catalog_filters_reject_inverted_dates [tests/test_gui_presentation.py:L32-L38]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_inventory_report_preserves_messages [tests/test_gui_presentation.py:L69-L78]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_page_navigation_respects_bounds [tests/test_gui_presentation.py:L40-L45]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_pagination_rejects_invalid_inputs [tests/test_gui_presentation.py:L47-L53]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_recursive_plan_report_does_not_invent_plan [tests/test_gui_presentation.py:L96-L102]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_recursive_plan_report_shows_summary_and_sample [tests/test_gui_presentation.py:L80-L94]
+- tests/test_gui_presentation.py#GUIPresentationTests [tests/test_gui_presentation.py:L10-L113] --contains (extracted)--> tests/test_gui_presentation.py#GUIPresentationTests.test_summary_report_preserves_text_and_counts [tests/test_gui_presentation.py:L55-L67]

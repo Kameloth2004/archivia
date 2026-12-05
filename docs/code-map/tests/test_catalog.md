@@ -1,0 +1,21 @@
+# tests/test_catalog.py
+
+- CatalogTests · class · L16-L371 — class CatalogTests(unittest.TestCase)
+- test_persists_snapshot_without_changing_media · method · L17-L40 — def test_persists_snapshot_without_changing_media(self)
+- test_rejects_incomplete_inventory · method · L42-L54 — def test_rejects_incomplete_inventory(self)
+- test_query_latest_snapshot_and_category_filter · method · L57-L77 — def test_query_latest_snapshot_and_category_filter(self): # TEST-ONLY: arquivos sintéticos e SQLite restritos a tests/.runtime.
+- test_summary_uses_latest_snapshot_without_listing_files · method · L79-L95 — def test_summary_uses_latest_snapshot_without_listing_files(self): # TEST-ONLY: nunca acessa o banco real nem mídias pessoais.
+- test_universal_catalog_persists_and_filters_without_migration · method · L97-L120 — def test_universal_catalog_persists_and_filters_without_migration(self): # TEST-ONLY: valida que o schema anterior suporta categorias novas.
+- test_summary_missing_database_never_creates_file · method · L122-L127 — def test_summary_missing_database_never_creates_file(self)
+- test_pagination_and_category_filters_are_read_only · method · L129-L153 — def test_pagination_and_category_filters_are_read_only(self): # TEST-ONLY: banco de dados e mídias sintéticos ficam em tests/.runtime.
+- test_pagination_rejects_bad_limits_and_missing_database · method · L155-L170 — def test_pagination_rejects_bad_limits_and_missing_database(self)
+- test_history_lists_snapshots_and_selects_previous_scan · method · L172-L193 — def test_history_lists_snapshots_and_selects_previous_scan(self): # TEST-ONLY: histórico isolado em tests/.runtime, nunca banco do usuário.
+- test_history_rejects_invalid_ids_and_missing_database · method · L195-L211 — def test_history_rejects_invalid_ids_and_missing_database(self)
+- test_origins_summary_uses_only_latest_snapshot_for_each_root · method · L213-L241 — def test_origins_summary_uses_only_latest_snapshot_for_each_root(self): # TEST-ONLY: múltiplos diretórios sintéticos, sem banco pessoal.
+- test_origins_summary_missing_database_and_empty_catalog · method · L243-L255 — def test_origins_summary_missing_database_and_empty_catalog(self)
+- test_search_name_extension_history_and_literal_wildcards · method · L257-L284 — def test_search_name_extension_history_and_literal_wildcards(self): # TEST-ONLY: busca SQL em arquivos sintéticos e banco descartável.
+- test_search_filters_reject_invalid_inputs · method · L286-L295 — def test_search_filters_reject_invalid_inputs(self)
+- test_filename_scope_excludes_directory_matches · method · L297-L312 — def test_filename_scope_excludes_directory_matches(self): # TEST-ONLY: nomes de pastas não devem contaminar busca por nome-base.
+- test_modified_date_range_and_sorting · method · L314-L345 — def test_modified_date_range_and_sorting(self): # TEST-ONLY: timestamps sintéticos em UTC no diretório de testes.
+- test_search_scope_and_date_validations · method · L347-L364 — def test_search_scope_and_date_validations(self)
+- test_query_missing_database_does_not_create_it · method · L366-L371 — def test_query_missing_database_does_not_create_it(self)

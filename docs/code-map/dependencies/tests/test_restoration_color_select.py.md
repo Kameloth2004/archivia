@@ -1,0 +1,56 @@
+# tests/test_restoration_color_select.py
+
+## Símbolos
+
+- tests/test_restoration_color_select.py [tests/test_restoration_color_select.py:L1-L83]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82]
+- tests/test_restoration_color_select.py#ColorSelectionTests.setUp [tests/test_restoration_color_select.py:L16-L20]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_disconnected [tests/test_restoration_color_select.py:L28-L30]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_exact_connected [tests/test_restoration_color_select.py:L22-L26]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_invalid_parameters [tests/test_restoration_color_select.py:L73-L82]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_no_input_mutation_and_merge_history [tests/test_restoration_color_select.py:L55-L71]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_radius_and_edges [tests/test_restoration_color_select.py:L38-L43]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_tolerance_and_fixed_seed [tests/test_restoration_color_select.py:L32-L36]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_transparency_blocks_connectivity [tests/test_restoration_color_select.py:L45-L53]
+
+## Relações de saída
+
+- tests/test_restoration_color_select.py [tests/test_restoration_color_select.py:L1-L83] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82]
+- tests/test_restoration_color_select.py [tests/test_restoration_color_select.py:L1-L83] --imports (extracted)--> archivia.restoration_color_select [referência não resolvida]
+- tests/test_restoration_color_select.py [tests/test_restoration_color_select.py:L1-L83] --imports (extracted)--> archivia.restoration_mask_history [referência não resolvida]
+- tests/test_restoration_color_select.py [tests/test_restoration_color_select.py:L1-L83] --imports (extracted)--> cv2 [referência não resolvida]
+- tests/test_restoration_color_select.py [tests/test_restoration_color_select.py:L1-L83] --imports (extracted)--> unittest [referência não resolvida]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.setUp [tests/test_restoration_color_select.py:L16-L20]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_disconnected [tests/test_restoration_color_select.py:L28-L30]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_exact_connected [tests/test_restoration_color_select.py:L22-L26]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_invalid_parameters [tests/test_restoration_color_select.py:L73-L82]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_no_input_mutation_and_merge_history [tests/test_restoration_color_select.py:L55-L71]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_radius_and_edges [tests/test_restoration_color_select.py:L38-L43]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_tolerance_and_fixed_seed [tests/test_restoration_color_select.py:L32-L36]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_transparency_blocks_connectivity [tests/test_restoration_color_select.py:L45-L53]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_disconnected [tests/test_restoration_color_select.py:L28-L30] --calls (inferred)--> src/archivia/restoration_color_select.py#select_color [src/archivia/restoration_color_select.py:L5-L47]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_exact_connected [tests/test_restoration_color_select.py:L22-L26] --calls (inferred)--> src/archivia/restoration_color_select.py#select_color [src/archivia/restoration_color_select.py:L5-L47]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_invalid_parameters [tests/test_restoration_color_select.py:L73-L82] --calls (inferred)--> src/archivia/restoration_color_select.py#merge_selection [src/archivia/restoration_color_select.py:L50-L64]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_invalid_parameters [tests/test_restoration_color_select.py:L73-L82] --calls (inferred)--> src/archivia/restoration_color_select.py#select_color [src/archivia/restoration_color_select.py:L5-L47]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_no_input_mutation_and_merge_history [tests/test_restoration_color_select.py:L55-L71] --calls (inferred)--> src/archivia/restoration_color_select.py#merge_selection [src/archivia/restoration_color_select.py:L50-L64]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_no_input_mutation_and_merge_history [tests/test_restoration_color_select.py:L55-L71] --calls (inferred)--> src/archivia/restoration_color_select.py#select_color [src/archivia/restoration_color_select.py:L5-L47]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_no_input_mutation_and_merge_history [tests/test_restoration_color_select.py:L55-L71] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory [src/archivia/restoration_mask_history.py:L2-L68]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_no_input_mutation_and_merge_history [tests/test_restoration_color_select.py:L55-L71] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.begin [src/archivia/restoration_mask_history.py:L34-L37]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_no_input_mutation_and_merge_history [tests/test_restoration_color_select.py:L55-L71] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.finish [src/archivia/restoration_mask_history.py:L39-L48]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_no_input_mutation_and_merge_history [tests/test_restoration_color_select.py:L55-L71] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.redo [src/archivia/restoration_mask_history.py:L57-L62]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_no_input_mutation_and_merge_history [tests/test_restoration_color_select.py:L55-L71] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.undo [src/archivia/restoration_mask_history.py:L50-L55]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_radius_and_edges [tests/test_restoration_color_select.py:L38-L43] --calls (inferred)--> src/archivia/restoration_color_select.py#select_color [src/archivia/restoration_color_select.py:L5-L47]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_tolerance_and_fixed_seed [tests/test_restoration_color_select.py:L32-L36] --calls (inferred)--> src/archivia/restoration_color_select.py#select_color [src/archivia/restoration_color_select.py:L5-L47]
+- tests/test_restoration_color_select.py#ColorSelectionTests.test_transparency_blocks_connectivity [tests/test_restoration_color_select.py:L45-L53] --calls (inferred)--> src/archivia/restoration_color_select.py#select_color [src/archivia/restoration_color_select.py:L5-L47]
+
+## Relações de entrada
+
+- tests/test_restoration_color_select.py [tests/test_restoration_color_select.py:L1-L83] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.setUp [tests/test_restoration_color_select.py:L16-L20]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_disconnected [tests/test_restoration_color_select.py:L28-L30]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_exact_connected [tests/test_restoration_color_select.py:L22-L26]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_invalid_parameters [tests/test_restoration_color_select.py:L73-L82]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_no_input_mutation_and_merge_history [tests/test_restoration_color_select.py:L55-L71]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_radius_and_edges [tests/test_restoration_color_select.py:L38-L43]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_tolerance_and_fixed_seed [tests/test_restoration_color_select.py:L32-L36]
+- tests/test_restoration_color_select.py#ColorSelectionTests [tests/test_restoration_color_select.py:L15-L82] --contains (extracted)--> tests/test_restoration_color_select.py#ColorSelectionTests.test_transparency_blocks_connectivity [tests/test_restoration_color_select.py:L45-L53]

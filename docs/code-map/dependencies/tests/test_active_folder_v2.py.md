@@ -1,0 +1,57 @@
+# tests/test_active_folder_v2.py
+
+## Símbolos
+
+- tests/test_active_folder_v2.py [tests/test_active_folder_v2.py:L1-L156]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.setUp [tests/test_active_folder_v2.py:L25-L34]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.setUpClass [tests/test_active_folder_v2.py:L22-L23]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.tearDown [tests/test_active_folder_v2.py:L36-L38]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_active_catalog_uses_session_not_saved_database [tests/test_active_folder_v2.py:L118-L141]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_analysis_details_start_closed_and_toggle_without_losing_text [tests/test_active_folder_v2.py:L72-L86]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_clear_keeps_saved_catalog_configuration [tests/test_active_folder_v2.py:L106-L116]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_global_actions_keep_source_and_navigation [tests/test_active_folder_v2.py:L60-L70]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_home_source_is_the_same_widget_as_inventory_folder [tests/test_active_folder_v2.py:L51-L58]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_selected_folder_is_shared_and_is_not_saved_to_settings [tests/test_active_folder_v2.py:L40-L49]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_switch_folder_discards_previous_temporary_catalog_and_plan [tests/test_active_folder_v2.py:L88-L104]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_while_busy_selection_controls_are_disabled [tests/test_active_folder_v2.py:L143-L151]
+
+## Relações de saída
+
+- tests/test_active_folder_v2.py [tests/test_active_folder_v2.py:L1-L156] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151]
+- tests/test_active_folder_v2.py [tests/test_active_folder_v2.py:L1-L156] --imports (extracted)--> PySide6.QtWidgets [referência não resolvida]
+- tests/test_active_folder_v2.py [tests/test_active_folder_v2.py:L1-L156] --imports (extracted)--> archivia.catalog [referência não resolvida]
+- tests/test_active_folder_v2.py [tests/test_active_folder_v2.py:L1-L156] --imports (extracted)--> archivia.gui [referência não resolvida]
+- tests/test_active_folder_v2.py [tests/test_active_folder_v2.py:L1-L156] --imports (extracted)--> os [referência não resolvida]
+- tests/test_active_folder_v2.py [tests/test_active_folder_v2.py:L1-L156] --imports (extracted)--> support [referência não resolvida]
+- tests/test_active_folder_v2.py [tests/test_active_folder_v2.py:L1-L156] --imports (extracted)--> unittest [referência não resolvida]
+- tests/test_active_folder_v2.py [tests/test_active_folder_v2.py:L1-L156] --imports (extracted)--> unittest.mock [referência não resolvida]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.setUp [tests/test_active_folder_v2.py:L25-L34]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.setUpClass [tests/test_active_folder_v2.py:L22-L23]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.tearDown [tests/test_active_folder_v2.py:L36-L38]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_active_catalog_uses_session_not_saved_database [tests/test_active_folder_v2.py:L118-L141]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_analysis_details_start_closed_and_toggle_without_losing_text [tests/test_active_folder_v2.py:L72-L86]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_clear_keeps_saved_catalog_configuration [tests/test_active_folder_v2.py:L106-L116]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_global_actions_keep_source_and_navigation [tests/test_active_folder_v2.py:L60-L70]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_home_source_is_the_same_widget_as_inventory_folder [tests/test_active_folder_v2.py:L51-L58]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_selected_folder_is_shared_and_is_not_saved_to_settings [tests/test_active_folder_v2.py:L40-L49]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_switch_folder_discards_previous_temporary_catalog_and_plan [tests/test_active_folder_v2.py:L88-L104]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_while_busy_selection_controls_are_disabled [tests/test_active_folder_v2.py:L143-L151]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.setUp [tests/test_active_folder_v2.py:L25-L34] --calls (inferred)--> src/archivia/gui.py#ArchivIAWindow [src/archivia/gui.py:L53-L2685]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.setUp [tests/test_active_folder_v2.py:L25-L34] --calls (inferred)--> tests/support.py#temporary_test_directory [tests/support.py:L17-L21]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_active_catalog_uses_session_not_saved_database [tests/test_active_folder_v2.py:L118-L141] --calls (inferred)--> src/archivia/catalog.py#query_catalog_page [src/archivia/catalog.py:L212-L347]
+
+## Relações de entrada
+
+- tests/test_active_folder_v2.py [tests/test_active_folder_v2.py:L1-L156] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.setUp [tests/test_active_folder_v2.py:L25-L34]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.setUpClass [tests/test_active_folder_v2.py:L22-L23]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.tearDown [tests/test_active_folder_v2.py:L36-L38]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_active_catalog_uses_session_not_saved_database [tests/test_active_folder_v2.py:L118-L141]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_analysis_details_start_closed_and_toggle_without_losing_text [tests/test_active_folder_v2.py:L72-L86]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_clear_keeps_saved_catalog_configuration [tests/test_active_folder_v2.py:L106-L116]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_global_actions_keep_source_and_navigation [tests/test_active_folder_v2.py:L60-L70]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_home_source_is_the_same_widget_as_inventory_folder [tests/test_active_folder_v2.py:L51-L58]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_selected_folder_is_shared_and_is_not_saved_to_settings [tests/test_active_folder_v2.py:L40-L49]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_switch_folder_discards_previous_temporary_catalog_and_plan [tests/test_active_folder_v2.py:L88-L104]
+- tests/test_active_folder_v2.py#ActiveFolderV2Tests [tests/test_active_folder_v2.py:L20-L151] --contains (extracted)--> tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_while_busy_selection_controls_are_disabled [tests/test_active_folder_v2.py:L143-L151]

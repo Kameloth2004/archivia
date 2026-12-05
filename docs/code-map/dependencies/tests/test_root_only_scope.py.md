@@ -1,0 +1,57 @@
+# tests/test_root_only_scope.py
+
+## Símbolos
+
+- tests/test_root_only_scope.py [tests/test_root_only_scope.py:L1-L113]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.setUp [tests/test_root_only_scope.py:L12-L25]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.tearDown [tests/test_root_only_scope.py:L27-L29]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_executor_enforces_declared_root_only_scope [tests/test_root_only_scope.py:L86-L96]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_inventory_only_root_files_without_visiting_subdirectories [tests/test_root_only_scope.py:L31-L37]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_only_subfolders_results_in_empty_valid_plan [tests/test_root_only_scope.py:L98-L108]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_real_move_only_root_and_preserves_subfolder_contents [tests/test_root_only_scope.py:L56-L75]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_recursive_default_still_sees_nested_images [tests/test_root_only_scope.py:L77-L84]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_root_only_analysis_and_plan_ignore_subfolders [tests/test_root_only_scope.py:L39-L54]
+
+## Relações de saída
+
+- tests/test_root_only_scope.py [tests/test_root_only_scope.py:L1-L113] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108]
+- tests/test_root_only_scope.py [tests/test_root_only_scope.py:L1-L113] --imports (extracted)--> archivia.agent [referência não resolvida]
+- tests/test_root_only_scope.py [tests/test_root_only_scope.py:L1-L113] --imports (extracted)--> archivia.inventory [referência não resolvida]
+- tests/test_root_only_scope.py [tests/test_root_only_scope.py:L1-L113] --imports (extracted)--> archivia.move_executor [referência não resolvida]
+- tests/test_root_only_scope.py [tests/test_root_only_scope.py:L1-L113] --imports (extracted)--> archivia.queue_move [referência não resolvida]
+- tests/test_root_only_scope.py [tests/test_root_only_scope.py:L1-L113] --imports (extracted)--> support [referência não resolvida]
+- tests/test_root_only_scope.py [tests/test_root_only_scope.py:L1-L113] --imports (extracted)--> unittest [referência não resolvida]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.setUp [tests/test_root_only_scope.py:L12-L25]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.tearDown [tests/test_root_only_scope.py:L27-L29]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.test_executor_enforces_declared_root_only_scope [tests/test_root_only_scope.py:L86-L96]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.test_inventory_only_root_files_without_visiting_subdirectories [tests/test_root_only_scope.py:L31-L37]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.test_only_subfolders_results_in_empty_valid_plan [tests/test_root_only_scope.py:L98-L108]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.test_real_move_only_root_and_preserves_subfolder_contents [tests/test_root_only_scope.py:L56-L75]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.test_recursive_default_still_sees_nested_images [tests/test_root_only_scope.py:L77-L84]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.test_root_only_analysis_and_plan_ignore_subfolders [tests/test_root_only_scope.py:L39-L54]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.setUp [tests/test_root_only_scope.py:L12-L25] --calls (inferred)--> src/archivia/agent.py#FolderCatalogSession [src/archivia/agent.py:L555-L656]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.setUp [tests/test_root_only_scope.py:L12-L25] --calls (inferred)--> tests/support.py#temporary_test_directory [tests/support.py:L17-L21]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.tearDown [tests/test_root_only_scope.py:L27-L29] --calls (inferred)--> src/archivia/agent.py#FolderCatalogSession.close [src/archivia/agent.py:L648-L656]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_executor_enforces_declared_root_only_scope [tests/test_root_only_scope.py:L86-L96] --calls (inferred)--> src/archivia/agent.py#FolderCatalogSession.prepare_recursive_plan [src/archivia/agent.py:L610-L625]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_executor_enforces_declared_root_only_scope [tests/test_root_only_scope.py:L86-L96] --calls (inferred)--> src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_inventory_only_root_files_without_visiting_subdirectories [tests/test_root_only_scope.py:L31-L37] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L42-L115]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_only_subfolders_results_in_empty_valid_plan [tests/test_root_only_scope.py:L98-L108] --calls (inferred)--> src/archivia/agent.py#FolderCatalogSession.prepare_recursive_plan [src/archivia/agent.py:L610-L625]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_real_move_only_root_and_preserves_subfolder_contents [tests/test_root_only_scope.py:L56-L75] --calls (inferred)--> src/archivia/agent.py#FolderCatalogSession.prepare_recursive_plan [src/archivia/agent.py:L610-L625]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_real_move_only_root_and_preserves_subfolder_contents [tests/test_root_only_scope.py:L56-L75] --calls (inferred)--> src/archivia/queue_move.py#move_queue_approved [src/archivia/queue_move.py:L17-L94]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_recursive_default_still_sees_nested_images [tests/test_root_only_scope.py:L77-L84] --calls (inferred)--> src/archivia/agent.py#FolderCatalogSession.analyze_source [src/archivia/agent.py:L600-L608]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_recursive_default_still_sees_nested_images [tests/test_root_only_scope.py:L77-L84] --calls (inferred)--> src/archivia/agent.py#FolderCatalogSession.prepare_recursive_plan [src/archivia/agent.py:L610-L625]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_root_only_analysis_and_plan_ignore_subfolders [tests/test_root_only_scope.py:L39-L54] --calls (inferred)--> src/archivia/agent.py#FolderCatalogSession.analyze_source [src/archivia/agent.py:L600-L608]
+- tests/test_root_only_scope.py#RootOnlyScopeTests.test_root_only_analysis_and_plan_ignore_subfolders [tests/test_root_only_scope.py:L39-L54] --calls (inferred)--> src/archivia/agent.py#FolderCatalogSession.prepare_recursive_plan [src/archivia/agent.py:L610-L625]
+
+## Relações de entrada
+
+- tests/test_root_only_scope.py [tests/test_root_only_scope.py:L1-L113] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.setUp [tests/test_root_only_scope.py:L12-L25]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.tearDown [tests/test_root_only_scope.py:L27-L29]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.test_executor_enforces_declared_root_only_scope [tests/test_root_only_scope.py:L86-L96]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.test_inventory_only_root_files_without_visiting_subdirectories [tests/test_root_only_scope.py:L31-L37]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.test_only_subfolders_results_in_empty_valid_plan [tests/test_root_only_scope.py:L98-L108]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.test_real_move_only_root_and_preserves_subfolder_contents [tests/test_root_only_scope.py:L56-L75]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.test_recursive_default_still_sees_nested_images [tests/test_root_only_scope.py:L77-L84]
+- tests/test_root_only_scope.py#RootOnlyScopeTests [tests/test_root_only_scope.py:L11-L108] --contains (extracted)--> tests/test_root_only_scope.py#RootOnlyScopeTests.test_root_only_analysis_and_plan_ignore_subfolders [tests/test_root_only_scope.py:L39-L54]

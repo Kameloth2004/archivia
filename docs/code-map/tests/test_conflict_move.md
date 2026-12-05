@@ -1,0 +1,15 @@
+# tests/test_conflict_move.py
+
+- ConflictMoveTests · class · L11-L116 — class ConflictMoveTests(unittest.TestCase)
+- setUp · method · L12-L25 — def setUp(self)
+- tearDown · method · L27-L29 — def tearDown(self)
+- new_plan · method · L31-L36 — def new_plan(self)
+- preview · method · L38-L42 — def preview(self)
+- move · method · L44-L49 — def move(self, name=None, approval=APPROVAL_PHRASE)
+- test_different_content_preserves_original_destination_and_moves_renamed · method · L51-L62 — def test_different_content_preserves_original_destination_and_moves_renamed(self)
+- test_existing_alternative_generates_next_free_name · method · L64-L70 — def test_existing_alternative_generates_next_free_name(self)
+- test_alternative_changed_after_confirmation_is_rejected · method · L72-L78 — def test_alternative_changed_after_confirmation_is_rejected(self)
+- test_identical_content_never_executes_conflict_move · method · L80-L87 — def test_identical_content_never_executes_conflict_move(self)
+- test_wrong_approval_or_unconfirmed_name_cannot_move · method · L89-L97 — def test_wrong_approval_or_unconfirmed_name_cannot_move(self)
+- test_changed_source_blocks_rename · method · L99-L105 — def test_changed_source_blocks_rename(self)
+- test_ambiguous_sources_are_not_automatically_resolved · method · L107-L116 — def test_ambiguous_sources_are_not_automatically_resolved(self)
