@@ -25,7 +25,7 @@ from .image_decode import decode_preview
 from PySide6.QtWidgets import (
     QFileIconProvider, QFileSystemModel, QHBoxLayout, QLabel, QLineEdit,
     QListView, QListWidget, QListWidgetItem, QPushButton, QSplitter,
-    QTreeView, QVBoxLayout, QWidget, QAbstractItemView, QScrollArea,
+    QTreeView, QVBoxLayout, QWidget, QAbstractItemView, QScrollArea, QMenu,
 )
 
 _BATCH_SIZE = 120
@@ -269,6 +269,8 @@ class ExplorerPanel(QWidget):
         self.files.setAcceptDrops(False)
         self.files.itemSelectionChanged.connect(self._show_properties)
         self.files.itemDoubleClicked.connect(self._open_item)
+        self.files.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.files.customContextMenuRequested.connect(self._restoration_menu)
         self.files.verticalScrollBar().valueChanged.connect(self._schedule_visible_thumbnails)
         # Qt pode deixar fragmentos do ícone genérico quando a miniatura
         # chega durante a inserção/realocação de itens. Agrupamos pedidos de
@@ -614,6 +616,28 @@ class ExplorerPanel(QWidget):
             self._open_directory(Path(path_text))
         else:
             self._open_preview_for_item(item)
+
+    def _restoration_menu(self, position) -> None:
+        item = self.files.itemAt(position)
+        if item is None or self._root is None:
+            return
+        path_text = item.data(Qt.ItemDataRole.UserRole)
+        metadata = item.data(Qt.ItemDataRole.UserRole + 1)
+        if not path_text or not metadata or metadata[0]:
+            return
+        path = Path(path_text)
+        if path.suffix.lower() not in _IMAGE_EXTENSIONS:
+            return
+        menu = QMenu(self.files)
+        action = menu.addAction("Restaurar fotografia...")
+        if menu.exec(self.files.viewport().mapToGlobal(position)) != action:
+            return
+        from .gui_restoration import RestorationDialog
+        dialog = RestorationDialog(self._root, path, (metadata[1], metadata[2]), self)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
 
     def _open_selected_preview(self) -> None:
         selected = self.files.selectedItems()

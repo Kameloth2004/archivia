@@ -28,6 +28,10 @@ class AudioPlayerV2Tests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
+        # Os testes não dependem da preferência persistente do usuário.
+        self.autoplay_guard = patch("archivia.gui_video.autoplay_enabled", return_value=False)
+        self.autoplay_guard.start()
+        self.addCleanup(self.autoplay_guard.stop)
         self.context = temporary_test_directory()
         self.root = self.context.__enter__()
         self.audio = self.root / "faixa.mp3"
