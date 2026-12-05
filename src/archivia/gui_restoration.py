@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 from .gui_viewer import verified_file, PREVIEW_MAX_BYTES
 from .gui_restoration_view import RestorationView
 from .restoration_diagnostics import measured_period, preview_difference
+from .restoration_band_diagnostics import diagnose_horizontal_bands
 from . import restoration, restoration_detail
 from .gui_restoration_charts import ChannelField, HistogramChart, CurveChart
 from .gui_restoration_layout import DARK_STYLE, ToolNavigator, heading, scroll_page, slider_field
@@ -37,6 +38,7 @@ from .restoration_color_select import select_color, merge_selection
 from .restoration_masks import edit_shape, edit_stroke, reference_overlay, prepare_reference_masks, preserve_protected
 
 MAX_PIXELS = 8_000_000
+REGIONAL_FILTER = "Linhas horizontais (regional)"
 
 
 class PeakChart(QWidget):
@@ -215,6 +217,9 @@ FILTERS = {
         ("red", "Peso vermelho", 0, 100, 30, 1),
         ("green", "Peso verde", 0, 100, 59, 1),
         ("blue", "Peso azul", 0, 100, 11, 1),
+    )),
+    REGIONAL_FILTER: ("preview_horizontal_bands", (
+        ("strength_percent", "Intensidade (%)", 0, 100, 75, 5),
     )),
     "Redução de ruído": ("reduce_noise", (
         ("strength", "Intensidade", 0, 1, 0.35, 0.05),
@@ -487,6 +492,22 @@ class RestorationDialog(QDialog):
         for widget in (self.measure, self.detect, self.candidates, self.graph):
             diagnostic_row.addWidget(widget)
         params_layout.addWidget(self.fft_panel)
+        self.regional_panel = QWidget()
+        regional_row = QVBoxLayout(self.regional_panel)
+        regional_row.setContentsMargins(0,0,0,0)
+        self.regional_detect = QPushButton("Detectar padrão automaticamente")
+        self.regional_detect.clicked.connect(self._detect_regional)
+        self.regional_info = QLabel("Analise a imagem atual para identificar linhas periódicas.")
+        self.regional_info.setWordWrap(True)
+        self.regional_candidates = QComboBox()
+        self.regional_candidates.addItem("Selecione um padrão…",None)
+        self.regional_candidates.currentIndexChanged.connect(self._regional_selection_changed)
+        self.regional_details = QLabel("")
+        self.regional_details.setWordWrap(True)
+        for widget in (self.regional_detect,self.regional_info,self.regional_candidates,self.regional_details):
+            regional_row.addWidget(widget)
+        params_layout.addWidget(self.regional_panel)
+        self._regional_data = []
         self.mask_panel = QWidget()
         mask_layout = QVBoxLayout(self.mask_panel)
         mask_layout.setContentsMargins(0, 0, 0, 0)
@@ -1190,6 +1211,99 @@ class RestorationDialog(QDialog):
         if value is not None and "period" in self._fields:
             self._fields["period"].setValue(value)
 
+    def _clear_regional_diagnosis(self):
+        self._regional_data = []
+        blocked = self.regional_candidates.blockSignals(True)
+        self.regional_candidates.clear()
+        self.regional_candidates.addItem("Selecione um padrão…",None)
+        self.regional_candidates.blockSignals(blocked)
+        self.regional_info.setText("Analise a imagem atual para identificar linhas periódicas.")
+        self.regional_details.clear()
+
+    def _detect_regional(self):
+        if self._session is None or self._worker is not None or self.filter.currentText() != REGIONAL_FILTER or self._stroke_target is not None:
+            return
+        self._invalidate_pending()
+        self.protect_mode.setCurrentIndex(0)
+        source = self._session.current
+        protection = self._protection.copy() if self._protection is not None else None
+        revision = self._preview_requests.take()
+        def accepted(report):
+            if not self._preview_requests.accepts(revision) or self._session.current is not source:
+                return
+            self._show_regional_candidates(report)
+        self._start(lambda: diagnose_horizontal_bands(source,excluded_mask=protection),accepted)
+
+    def _show_regional_candidates(self, report):
+        self._regional_data = report["candidates"]
+        blocked = self.regional_candidates.blockSignals(True)
+        self.regional_candidates.clear()
+        self.regional_candidates.addItem("Selecione um padrão…",None)
+        for item in self._regional_data:
+            self.regional_candidates.addItem(f"{item['period']:.2f} px — {item['support_fraction']:.0%} das regiões",item["period"])
+        self.regional_candidates.blockSignals(blocked)
+        messages = {
+            "candidate": "Padrão candidato detectado. Selecione-o para revisar.",
+            "review": "Evidência ambígua ou padrões concorrentes. Revise antes de tratar.",
+            "none": "Nenhum padrão periódico com evidência suficiente.",
+            "insufficient_context": "Contexto insuficiente para diagnóstico regional.",
+        }
+        self.regional_info.setText(messages[report["status"]])
+        self.regional_details.clear()
+        self.status.setText("Análise concluída. Padrões naturais também podem ser detectados.")
+        self._update_history_buttons()
+
+    def _regional_selection_changed(self, *_args):
+        if self.filter.currentText() != REGIONAL_FILTER:
+            return
+        self._invalidate_pending(keep_regional=True)
+        index = self.regional_candidates.currentIndex()-1
+        if not 0 <= index < len(self._regional_data):
+            self.regional_details.clear()
+            return
+        item = self._regional_data[index]
+        width = item["profile_width_px"]
+        polarity = {"bright":"clara","dark":"escura"}.get(item["profile_polarity"],"indeterminada")
+        text = (f"Espaçamento: {item['period']:.2f} px | amplitude: {item['amplitude']:.2f}\n"
+                f"Regiões alinhadas: {item['support_fraction']:.0%} | coerência: {item['phase_coherence']:.2f}")
+        if width is not None:
+            text += f"\nLargura estimada: {width:.1f} px | faixa {polarity}"
+        else:
+            text += "\nLargura indeterminada"
+        self.regional_details.setText(text)
+
+    def _preview_regional(self):
+        if self._session is None or self._worker is not None or self._stroke_target is not None:
+            return
+        period = self.regional_candidates.currentData()
+        if period is None:
+            self.status.setText("Detecte e selecione um padrão antes de gerar a prévia.")
+            return
+        self._invalidate_pending(keep_regional=True)
+        self.protect_mode.setCurrentIndex(0)
+        source = self._session.current
+        protection = self._protection.copy() if self._protection is not None else None
+        strength = self._fields["strength_percent"].value()
+        revision = self._preview_requests.take()
+        original = self._source
+        def operation():
+            result, correction, residual = restoration.preview_horizontal_bands(
+                source,period=period,strength_percent=strength,protected_mask=protection)
+            params = dict(period=correction["period"], strength_percent=strength,
+                band_before_rms=residual["before_rms"],band_after_rms=residual["after_rms"],
+                band_regions=residual["compared_strips"],band_total_regions=residual["total_strips"],
+                max_applied_shift=correction["max_applied_shift"],
+                changed_pixels=correction["changed_pixels"])
+            if residual["reduction_percent"] is not None:
+                params["band_reduction_percent"] = residual["reduction_percent"]
+            if protection is not None:
+                params["pixels_protegidos"] = int(protection.sum())
+            return result,preview_difference(original,result),REGIONAL_FILTER,params
+        def accepted(payload):
+            if self._preview_requests.accepts(revision) and self._session.current is source:
+                self._show_result(payload)
+        self._start(operation,accepted)
+
     def _histograms(self):
         if self._session is None or self._worker is not None:
             return
@@ -1243,6 +1357,7 @@ class RestorationDialog(QDialog):
         self.before.set_measurement(False)
         self.before.clear_guides()
         self.fft_panel.setVisible(name == "Linhas horizontais (FFT)")
+        self.regional_panel.setVisible(name == REGIONAL_FILTER)
         self.mask_panel.setVisible(name in MASK_FILTERS)
         self.curve_chart.setVisible(name == "Curvas RGB")
         automatic = name in ("Poeira e partículas", "Riscos e arranhões")
@@ -1252,7 +1367,7 @@ class RestorationDialog(QDialog):
         self._clear_mask()
         self.mask_target.setCurrentIndex(1 if name == "Equilíbrio de branco" else 0)
         for key, label, low, high, default, step in FILTERS.get(name, ('', ()))[1]:
-            integer = key in ("harmonics", "max_width", "tiles", "iterations", "red", "green", "blue") or (key == "radius" and name not in ("Nitidez seletiva", "Desfoque seletivo", "Correção de desfoque")) or (name in ("Níveis RGB", "Curvas RGB") and key != "gamma")
+            integer = key in ("strength_percent", "harmonics", "max_width", "tiles", "iterations", "red", "green", "blue") or (key == "radius" and name not in ("Nitidez seletiva", "Desfoque seletivo", "Correção de desfoque")) or (name in ("Níveis RGB", "Curvas RGB") and key != "gamma")
             field = ChannelField() if key == "channel" else QSpinBox() if integer else QDoubleSpinBox()
             if isinstance(field, QDoubleSpinBox):
                 field.setDecimals(2)
@@ -1638,6 +1753,9 @@ class RestorationDialog(QDialog):
     def _parameter_changed(self, *_args):
         if self._session is None:
             return
+        if self.filter.currentText() == REGIONAL_FILTER:
+            self._invalidate_pending(keep_regional=True)
+            return
         if not self.live_preview.isChecked() or (self._worker is not None and not self._live_worker):
             self._invalidate_pending()
             return
@@ -1663,7 +1781,9 @@ class RestorationDialog(QDialog):
             return
         self._preview(automatic=True)
 
-    def _invalidate_pending(self, *_args):
+    def _invalidate_pending(self, *_args, keep_regional=False):
+        if not keep_regional:
+            self._clear_regional_diagnosis()
         self._clear_ai_cache()
         self.preview_origin.setText("Sem prévia ativa")
         self._preview_timer.stop()
@@ -1682,7 +1802,10 @@ class RestorationDialog(QDialog):
         ready = self._session is not None and self._worker is None and self._clone_stroke is None
         fresh = ready and not self._preview_requests.queued
         cloning = self.filter.currentText() == 'Pincel de clonagem'
-        self.preview.setEnabled(bool(ready and not cloning))
+        regional = self.filter.currentText() == REGIONAL_FILTER
+        self.regional_panel.setEnabled(bool(ready))
+        self.regional_candidates.setEnabled(bool(ready and self._regional_data))
+        self.preview.setEnabled(bool(ready and not cloning and (not regional or self.regional_candidates.currentData() is not None)))
         self.preview.setVisible(not cloning)
         neural_pending = self._session is not None and self._session.pending is not None and self._session.pending[2].get("source") == "ai_local"
         self.apply_button.setVisible(not cloning or neural_pending)
@@ -1705,7 +1828,7 @@ class RestorationDialog(QDialog):
         self.ai_cancel_button.setVisible(self._ai_runner is not None)
         self.ai_cancel_button.setEnabled(self._ai_runner is not None)
         self.defaults_button.setEnabled(bool(ready or self._live_worker))
-        self.live_preview.setVisible(not cloning)
+        self.live_preview.setVisible(not cloning and not regional)
         self.live_preview.setEnabled(bool(ready or self._live_worker))
         self.clone_panel.setEnabled(bool(ready))
         self.protection_panel.setEnabled(bool(ready))
@@ -1791,6 +1914,10 @@ class RestorationDialog(QDialog):
 
     def _preview(self, checked=False, *, automatic=False):
         if self._source is None or self._worker is not None or self.filter.currentText() not in FILTERS:
+            return
+        if self.filter.currentText() == REGIONAL_FILTER:
+            if not automatic:
+                self._preview_regional()
             return
         self._clear_ai_cache()
         function = getattr(restoration, FILTERS[self.filter.currentText()][0])
@@ -1885,7 +2012,16 @@ class RestorationDialog(QDialog):
         self.status.setText("Prévia pronta. Compare antes de clicar em Aplicar filtro.")
 
     def _describe_preview(self, name, params):
-        if params.get("source") == "ai_local":
+        if name == REGIONAL_FILTER and "band_before_rms" in params:
+            reduction = params.get("band_reduction_percent")
+            text = f"PRÉVIA — {name} | período {params['period']:.2f} px | intensidade {params['strength_percent']}%"
+            text += f"\nAmplitude RMS: {params['band_before_rms']:.2f} → {params['band_after_rms']:.2f} | regiões {params['band_regions']}/{params['band_total_regions']}"
+            if isinstance(reduction,(int,float)):
+                text += f" | redução do padrão: {reduction:.1f}%" if reduction >= 0 else f" | aumento do padrão: {-reduction:.1f}% — revise"
+            else:
+                text += " | redução indeterminada"
+            self.preview_origin.setText(text)
+        elif params.get("source") == "ai_local":
             changed = params.get("effective_changed_percent")
             device = str(params.get("device", "não registrado")).upper()
             text = f"IA LOCAL — {name} | {device}"
@@ -1961,7 +2097,7 @@ class RestorationDialog(QDialog):
 
     def _reset(self):
         if self._session is not None and self._worker is None:
-            self._invalidate_pending()
+            self._invalidate_pending(keep_regional=self.filter.currentText() == REGIONAL_FILTER)
             self.after.replace_image(array_to_image(self._session.current))
             self._render_mask()
             self.status.setText("Prévia descartada. Parâmetros, máscaras e tratamentos preservados.")
