@@ -36,8 +36,10 @@ def measure_band_residual(original, preview, *, period, strips=8,
     period = candidate["period"]
     orders = [1]+sorted({h["order"] for h in candidate["harmonics"]})
     orders = [order for order in orders if order/period < .5]
-    a, ai = _regional_profiles(original,protected_mask,strips)
-    b, bi = _regional_profiles(preview,protected_mask,strips)
+    # Keep candidate selection unchanged, but measure both images using
+    # the same bounded mean to retain fractional quantized differences.
+    a, ai = _regional_profiles(original,protected_mask,strips,bounded_mean=True)
+    b, bi = _regional_profiles(preview,protected_mask,strips,bounded_mean=True)
     if ai != bi:
         raise ValueError("Sampling regions differ")
     selected = [ai.index(i) for i in candidate["strip_indices"]]
