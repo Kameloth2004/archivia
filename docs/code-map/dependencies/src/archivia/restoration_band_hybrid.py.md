@@ -17,6 +17,7 @@
 
 ## Relações de entrada
 
+- src/archivia/gui_restoration.py#RestorationDialog._preview_regional.operation [src/archivia/gui_restoration.py:L1412-L1436] --calls (inferred)--> src/archivia/restoration_band_hybrid.py#preview_band_hybrid [src/archivia/restoration_band_hybrid.py:L9-L90]
 - src/archivia/restoration_band_hybrid.py [src/archivia/restoration_band_hybrid.py:L1-L91] --contains (extracted)--> src/archivia/restoration_band_hybrid.py#preview_band_hybrid [src/archivia/restoration_band_hybrid.py:L9-L90]
 - tests/test_restoration_band_hybrid.py#BandHybridTests.preview [tests/test_restoration_band_hybrid.py:L27-L28] --calls (inferred)--> src/archivia/restoration_band_hybrid.py#preview_band_hybrid [src/archivia/restoration_band_hybrid.py:L9-L90]
 - tests/test_restoration_band_hybrid.py#BandHybridTests.test_rgba_and_protection [tests/test_restoration_band_hybrid.py:L73-L88] --calls (inferred)--> src/archivia/restoration_band_hybrid.py#preview_band_hybrid [src/archivia/restoration_band_hybrid.py:L9-L90]

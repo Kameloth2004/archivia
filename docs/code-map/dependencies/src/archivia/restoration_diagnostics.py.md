@@ -14,12 +14,12 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._compose_ai_preview [src/archivia/gui_restoration.py:L1085-L1107] --calls (inferred)--> src/archivia/restoration_diagnostics.py#preview_difference [src/archivia/restoration_diagnostics.py:L16-L38]
-- src/archivia/gui_restoration.py#RestorationDialog._measure_point [src/archivia/gui_restoration.py:L1153-L1176] --calls (inferred)--> src/archivia/restoration_diagnostics.py#measured_period [src/archivia/restoration_diagnostics.py:L5-L13]
-- src/archivia/gui_restoration.py#RestorationDialog._preview.operation [src/archivia/gui_restoration.py:L1990-L1993] --calls (inferred)--> src/archivia/restoration_diagnostics.py#preview_difference [src/archivia/restoration_diagnostics.py:L16-L38]
-- src/archivia/gui_restoration.py#RestorationDialog._preview_regional.operation [src/archivia/gui_restoration.py:L1289-L1301] --calls (inferred)--> src/archivia/restoration_diagnostics.py#preview_difference [src/archivia/restoration_diagnostics.py:L16-L38]
-- src/archivia/gui_restoration.py#RestorationDialog._run_kandinsky.operation [src/archivia/gui_restoration.py:L933-L957] --calls (inferred)--> src/archivia/restoration_diagnostics.py#preview_difference [src/archivia/restoration_diagnostics.py:L16-L38]
-- src/archivia/gui_restoration.py#RestorationDialog._run_lama.operation [src/archivia/gui_restoration.py:L875-L897] --calls (inferred)--> src/archivia/restoration_diagnostics.py#preview_difference [src/archivia/restoration_diagnostics.py:L16-L38]
+- src/archivia/gui_restoration.py#RestorationDialog._compose_ai_preview [src/archivia/gui_restoration.py:L1137-L1159] --calls (inferred)--> src/archivia/restoration_diagnostics.py#preview_difference [src/archivia/restoration_diagnostics.py:L16-L38]
+- src/archivia/gui_restoration.py#RestorationDialog._measure_point [src/archivia/gui_restoration.py:L1205-L1228] --calls (inferred)--> src/archivia/restoration_diagnostics.py#measured_period [src/archivia/restoration_diagnostics.py:L5-L13]
+- src/archivia/gui_restoration.py#RestorationDialog._preview.operation [src/archivia/gui_restoration.py:L2145-L2148] --calls (inferred)--> src/archivia/restoration_diagnostics.py#preview_difference [src/archivia/restoration_diagnostics.py:L16-L38]
+- src/archivia/gui_restoration.py#RestorationDialog._preview_regional.operation [src/archivia/gui_restoration.py:L1412-L1436] --calls (inferred)--> src/archivia/restoration_diagnostics.py#preview_difference [src/archivia/restoration_diagnostics.py:L16-L38]
+- src/archivia/gui_restoration.py#RestorationDialog._run_kandinsky.operation [src/archivia/gui_restoration.py:L985-L1009] --calls (inferred)--> src/archivia/restoration_diagnostics.py#preview_difference [src/archivia/restoration_diagnostics.py:L16-L38]
+- src/archivia/gui_restoration.py#RestorationDialog._run_lama.operation [src/archivia/gui_restoration.py:L927-L949] --calls (inferred)--> src/archivia/restoration_diagnostics.py#preview_difference [src/archivia/restoration_diagnostics.py:L16-L38]
 - src/archivia/restoration_diagnostics.py [src/archivia/restoration_diagnostics.py:L1-L39] --contains (extracted)--> src/archivia/restoration_diagnostics.py#measured_period [src/archivia/restoration_diagnostics.py:L5-L13]
 - src/archivia/restoration_diagnostics.py [src/archivia/restoration_diagnostics.py:L1-L39] --contains (extracted)--> src/archivia/restoration_diagnostics.py#preview_difference [src/archivia/restoration_diagnostics.py:L16-L38]
 - tests/test_gui_restoration_harmony.py#HarmonyGuiTests.load_preview [tests/test_gui_restoration_harmony.py:L58-L71] --calls (inferred)--> src/archivia/restoration_diagnostics.py#preview_difference [src/archivia/restoration_diagnostics.py:L16-L38]

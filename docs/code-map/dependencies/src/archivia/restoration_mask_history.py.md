@@ -39,7 +39,7 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog.__init__ [src/archivia/gui_restoration.py:L255-L693] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory [src/archivia/restoration_mask_history.py:L2-L68]
+- src/archivia/gui_restoration.py#RestorationDialog.__init__ [src/archivia/gui_restoration.py:L257-L745] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory [src/archivia/restoration_mask_history.py:L2-L68]
 - src/archivia/restoration_mask_history.py [src/archivia/restoration_mask_history.py:L1-L69] --contains (extracted)--> src/archivia/restoration_mask_history.py#MaskHistory [src/archivia/restoration_mask_history.py:L2-L68]
 - src/archivia/restoration_mask_history.py#MaskHistory [src/archivia/restoration_mask_history.py:L2-L68] --contains (extracted)--> src/archivia/restoration_mask_history.py#MaskHistory.__init__ [src/archivia/restoration_mask_history.py:L3-L8]
 - src/archivia/restoration_mask_history.py#MaskHistory [src/archivia/restoration_mask_history.py:L2-L68] --contains (extracted)--> src/archivia/restoration_mask_history.py#MaskHistory._pack [src/archivia/restoration_mask_history.py:L11-L15]
