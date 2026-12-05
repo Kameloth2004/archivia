@@ -55,3 +55,16 @@ Medição inicial (origem dcd5fba44c1bba23e29870f70edf25a4ff4a52ec):
 | Composição LaMa | 112134 | 7949 | 92,91% |
 
 Média aritmética das reduções: 92,86%. Não representa economia total de tokens ou tempo nem garante a mesma redução em outras tarefas. Consulte o relatório do workflow para os valores tokenizados e a revisão correspondente.
+
+### Resultado tokenizado homologado
+
+Execução [#1 do benchmark](https://github.com/Kameloth2004/archivia/actions/runs/47454344556), concluída com sucesso em 04/12/2026 (horário de Brasília). Origem do mapa: 9a76c02dd661cd4cf0a5cb3109541465d1ed2e84. Tokenizer tiktoken 0.12.0 / o200k_base.
+
+| Caso | Tokens sem mapa | Tokens com mapa | Redução |
+|---|---:|---:|---:|
+| Harmonização | 25563 | 1776 | 93,05% |
+| Seleção por cor | 25056 | 2343 | 90,65% |
+| Composição LaMa | 25274 | 2115 | 91,63% |
+| Total | 75893 | 6234 | 91,79% |
+
+Diferença: 69659 tokens; razão de volume aproximadamente 12,17:1. Bytes medidos pelo workflow coincidiram com a medição inicial. Resultados extraídos dos logs do job 145463875377, não estimados. O JSON original foi publicado como artefato temporário e esta tabela preserva os valores permanentemente. As limitações metodológicas acima continuam válidas.
