@@ -65,4 +65,4 @@ python -m unittest discover -s tests -p "test_gui_restoration_harmony.py" -v
 python -m unittest discover -s tests -v
 ```
 
-A suíte geral ainda deve ser executada no Windows antes de consolidar a branch. A próxima frente proposta é a revisão dos filtros de linhas horizontais, incluindo diagnóstico e usabilidade; nenhum merge ou alteração desses filtros foi realizado nesta etapa.
+Regressão geral confirmada pelo usuário no Windows: `Ran 568 tests in 32.083s — OK (skipped=3)`. Foram 565 testes aprovados e três ignorados, sem falhas ou erros; o resumo não identifica os motivos dos skips. Homologação funcional encerrada, sem merge. A próxima frente proposta é a revisão dos filtros de linhas horizontais, incluindo diagnóstico e usabilidade; nenhum merge ou alteração desses filtros foi realizado nesta etapa.
