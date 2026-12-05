@@ -46,8 +46,19 @@ def harmonize_local(source, neural, mask, *, strength=80, radius=8,
     stats = dict(harmonized_regions=0,harmonization_skipped=0)
     if not strength or not (luminosity or chroma) or not allowed.any():
         return result,stats
+    # Count first without per-component statistics. A highly fragmented
+    # 8 MP mask can otherwise allocate large per-label/per-thread stats
+    # before the processing limit is reached. Preserve the raw reconstruction
+    # rather than partially correcting an arbitrarily ordered subset.
+    binary_mask = allowed.astype(np.uint8)
+    count, labels = cv2.connectedComponents(binary_mask, connectivity=8)
+    del labels
+    if count - 1 > MAX_COMPONENTS:
+        stats["harmonization_skipped"] = count - 1
+        return result,stats
     count,labels,boxes,_ = cv2.connectedComponentsWithStats(
-        allowed.astype(np.uint8), connectivity=8)
+        binary_mask, connectivity=8)
+    del binary_mask
     valid = ~mask
     if reference_excluded is not None:
         valid &= ~reference_excluded
@@ -58,7 +69,7 @@ def harmonize_local(source, neural, mask, *, strength=80, radius=8,
     inner_kernel = np.ones((3,3),dtype=np.uint8)
     work = 0
     # Skip excessive fragmentation rather than monopolizing the editor.
-    for identifier in range(1,min(count,MAX_COMPONENTS+1)):
+    for identifier in range(1,count):
         x,y,bw,bh,area = map(int,boxes[identifier])
         if area > MAX_COMPONENT_PIXELS:
             stats["harmonization_skipped"] += 1
@@ -100,5 +111,4 @@ def harmonize_local(source, neural, mask, *, strength=80, radius=8,
         rgb = cv2.cvtColor(adjusted.reshape(-1,1,3),cv2.COLOR_Lab2RGB).reshape(-1,3)
         result[sl][:,:,:3][region] = np.clip(np.rint(rgb*255),0,255).astype(np.uint8)
         stats["harmonized_regions"] += 1
-    stats["harmonization_skipped"] += max(0,count-1-MAX_COMPONENTS)
     return result,stats
