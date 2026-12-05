@@ -42,6 +42,21 @@ class BandResidualTests(unittest.TestCase):
         self.assertAlmostEqual(report["after_rms"],5/np.sqrt(2),delta=.3)
         self.assertEqual(report["orders"],[1])
 
+    def test_weak_residual_and_sparse_outliers(self):
+        before = self.image(20)
+        for amplitude in (2,3,5):
+            with self.subTest(amplitude=amplitude):
+                preview = self.image(amplitude)
+                report = self.measure(before,preview)
+                self.assertAlmostEqual(report['reduction_percent'],
+                                       100*(1-amplitude/20),delta=2.)
+                self.assertAlmostEqual(report['after_rms'],amplitude/np.sqrt(2),delta=.3)
+        preview = self.image(5)
+        preview[::7,::24] = 255
+        preview[3::7,1::24] = 0
+        report = self.measure(before,preview)
+        self.assertAlmostEqual(report['reduction_percent'],75.,delta=2.)
+
     def test_nearly_removed_pattern_still_measurable(self):
         clean = self.image()
         self.assertFalse(diagnose_horizontal_bands(clean)["candidates"])
