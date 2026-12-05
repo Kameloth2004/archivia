@@ -1,0 +1,20 @@
+# src/archivia/restoration_band_hybrid.py
+
+## Símbolos
+
+- src/archivia/restoration_band_hybrid.py [src/archivia/restoration_band_hybrid.py:L1-L91]
+- src/archivia/restoration_band_hybrid.py#preview_band_hybrid [src/archivia/restoration_band_hybrid.py:L9-L90]
+
+## Relações de saída
+
+- src/archivia/restoration_band_hybrid.py [src/archivia/restoration_band_hybrid.py:L1-L91] --contains (extracted)--> src/archivia/restoration_band_hybrid.py#preview_band_hybrid [src/archivia/restoration_band_hybrid.py:L9-L90]
+- src/archivia/restoration_band_hybrid.py [src/archivia/restoration_band_hybrid.py:L1-L91] --imports (extracted)--> .restoration_band_context [referência não resolvida]
+- src/archivia/restoration_band_hybrid.py [src/archivia/restoration_band_hybrid.py:L1-L91] --imports (extracted)--> .restoration_band_correction [referência não resolvida]
+- src/archivia/restoration_band_hybrid.py [src/archivia/restoration_band_hybrid.py:L1-L91] --imports (extracted)--> .restoration_band_residual [referência não resolvida]
+- src/archivia/restoration_band_hybrid.py#preview_band_hybrid [src/archivia/restoration_band_hybrid.py:L9-L90] --calls (inferred)--> src/archivia/restoration_band_context.py#reconstruct_band_context [src/archivia/restoration_band_context.py:L51-L163]
+- src/archivia/restoration_band_hybrid.py#preview_band_hybrid [src/archivia/restoration_band_hybrid.py:L9-L90] --calls (inferred)--> src/archivia/restoration_band_correction.py#correct_horizontal_bands [src/archivia/restoration_band_correction.py:L26-L130]
+- src/archivia/restoration_band_hybrid.py#preview_band_hybrid [src/archivia/restoration_band_hybrid.py:L9-L90] --calls (inferred)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L64]
+
+## Relações de entrada
+
+- src/archivia/restoration_band_hybrid.py [src/archivia/restoration_band_hybrid.py:L1-L91] --contains (extracted)--> src/archivia/restoration_band_hybrid.py#preview_band_hybrid [src/archivia/restoration_band_hybrid.py:L9-L90]
