@@ -1,0 +1,16 @@
+# tests/test_gui_restoration_regional.py
+
+- RegionalGuiTests · class · L17-L199 — class RegionalGuiTests(unittest.TestCase)
+- setUpClass · method · L19-L20 — def setUpClass(cls)
+- setUp · method · L22-L36 — def setUp(self)
+- dispose_dialog · method · L38-L43 — def dispose_dialog(self)
+- dispatch · method · L45-L52 — def dispatch(self, action)
+- analyze · method · L54-L62 — def analyze(self)
+- test_controls_and_explicit_candidate_selection · method · L64-L77 — def test_controls_and_explicit_candidate_selection(self)
+- test_preview_protection_metrics_and_unchanged_input · method · L79-L98 — def test_preview_protection_metrics_and_unchanged_input(self)
+- test_intensity_invalidates_preview_without_reanalysis · method · L100-L118 — def test_intensity_invalidates_preview_without_reanalysis(self)
+- test_apply_undo_redo_clear_diagnosis · method · L120-L136 — def test_apply_undo_redo_clear_diagnosis(self)
+- test_protection_change_and_tool_switch_clear_diagnosis · method · L138-L153 — def test_protection_change_and_tool_switch_clear_diagnosis(self)
+- test_delayed_diagnosis_and_preview_are_rejected · method · L155-L173 — def test_delayed_diagnosis_and_preview_are_rejected(self)
+- test_no_candidate_does_not_enable_preview · method · L175-L183 — def test_no_candidate_does_not_enable_preview(self)
+- test_busy_worker_blocks_regional_actions · method · L185-L199 — def test_busy_worker_blocks_regional_actions(self)
