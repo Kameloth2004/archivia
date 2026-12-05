@@ -45,10 +45,10 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._open_ai_overview [src/archivia/gui_restoration.py:L683-L813] --calls (inferred)--> src/archivia/restoration_ai_kandinsky_provider.py#KandinskyProvider [src/archivia/restoration_ai_kandinsky_provider.py:L80-L179]
-- src/archivia/gui_restoration.py#RestorationDialog._open_ai_overview [src/archivia/gui_restoration.py:L683-L813] --calls (inferred)--> src/archivia/restoration_ai_kandinsky_provider.py#KandinskyProvider.check [src/archivia/restoration_ai_kandinsky_provider.py:L99-L108]
-- src/archivia/gui_restoration.py#RestorationDialog._run_kandinsky [src/archivia/gui_restoration.py:L881-L940] --calls (inferred)--> src/archivia/restoration_ai_kandinsky_provider.py#KandinskyProvider [src/archivia/restoration_ai_kandinsky_provider.py:L80-L179]
-- src/archivia/gui_restoration.py#RestorationDialog._run_kandinsky [src/archivia/gui_restoration.py:L881-L940] --calls (inferred)--> src/archivia/restoration_ai_kandinsky_provider.py#KandinskyProvider.check [src/archivia/restoration_ai_kandinsky_provider.py:L99-L108]
+- src/archivia/gui_restoration.py#RestorationDialog._open_ai_overview [src/archivia/gui_restoration.py:L704-L834] --calls (inferred)--> src/archivia/restoration_ai_kandinsky_provider.py#KandinskyProvider [src/archivia/restoration_ai_kandinsky_provider.py:L80-L179]
+- src/archivia/gui_restoration.py#RestorationDialog._open_ai_overview [src/archivia/gui_restoration.py:L704-L834] --calls (inferred)--> src/archivia/restoration_ai_kandinsky_provider.py#KandinskyProvider.check [src/archivia/restoration_ai_kandinsky_provider.py:L99-L108]
+- src/archivia/gui_restoration.py#RestorationDialog._run_kandinsky [src/archivia/gui_restoration.py:L902-L961] --calls (inferred)--> src/archivia/restoration_ai_kandinsky_provider.py#KandinskyProvider [src/archivia/restoration_ai_kandinsky_provider.py:L80-L179]
+- src/archivia/gui_restoration.py#RestorationDialog._run_kandinsky [src/archivia/gui_restoration.py:L902-L961] --calls (inferred)--> src/archivia/restoration_ai_kandinsky_provider.py#KandinskyProvider.check [src/archivia/restoration_ai_kandinsky_provider.py:L99-L108]
 - src/archivia/restoration_ai_kandinsky_provider.py [src/archivia/restoration_ai_kandinsky_provider.py:L1-L180] --contains (extracted)--> src/archivia/restoration_ai_kandinsky_provider.py#KandinskyProvider [src/archivia/restoration_ai_kandinsky_provider.py:L80-L179]
 - src/archivia/restoration_ai_kandinsky_provider.py [src/archivia/restoration_ai_kandinsky_provider.py:L1-L180] --contains (extracted)--> src/archivia/restoration_ai_kandinsky_provider.py#read_execution_report [src/archivia/restoration_ai_kandinsky_provider.py:L15-L36]
 - src/archivia/restoration_ai_kandinsky_provider.py [src/archivia/restoration_ai_kandinsky_provider.py:L1-L180] --contains (extracted)--> src/archivia/restoration_ai_kandinsky_provider.py#read_runner_stages [src/archivia/restoration_ai_kandinsky_provider.py:L42-L58]

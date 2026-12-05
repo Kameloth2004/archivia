@@ -42,7 +42,7 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._open_upscale_result [src/archivia/gui_restoration.py:L965-L979] --calls (inferred)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122]
+- src/archivia/gui_restoration.py#RestorationDialog._open_upscale_result [src/archivia/gui_restoration.py:L986-L1000] --calls (inferred)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122]
 - src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122]
 - src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#_ExportWorker [src/archivia/gui_restoration_upscale.py:L13-L26]
 - src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog.__init__ [src/archivia/gui_restoration_upscale.py:L30-L64]

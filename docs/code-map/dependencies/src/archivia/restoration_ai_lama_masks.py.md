@@ -17,9 +17,9 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._compose_ai_preview [src/archivia/gui_restoration.py:L1064-L1086] --calls (inferred)--> src/archivia/restoration_ai_lama_masks.py#compose_inpainting [src/archivia/restoration_ai_lama_masks.py:L49-L84]
-- src/archivia/gui_restoration.py#RestorationDialog._run_lama [src/archivia/gui_restoration.py:L815-L879] --calls (inferred)--> src/archivia/restoration_ai_lama_masks.py#prepare_mask [src/archivia/restoration_ai_lama_masks.py:L5-L30]
-- src/archivia/gui_restoration.py#RestorationDialog._run_lama.operation [src/archivia/gui_restoration.py:L854-L876] --calls (inferred)--> src/archivia/restoration_ai_lama_masks.py#compose_inpainting [src/archivia/restoration_ai_lama_masks.py:L49-L84]
+- src/archivia/gui_restoration.py#RestorationDialog._compose_ai_preview [src/archivia/gui_restoration.py:L1085-L1107] --calls (inferred)--> src/archivia/restoration_ai_lama_masks.py#compose_inpainting [src/archivia/restoration_ai_lama_masks.py:L49-L84]
+- src/archivia/gui_restoration.py#RestorationDialog._run_lama [src/archivia/gui_restoration.py:L836-L900] --calls (inferred)--> src/archivia/restoration_ai_lama_masks.py#prepare_mask [src/archivia/restoration_ai_lama_masks.py:L5-L30]
+- src/archivia/gui_restoration.py#RestorationDialog._run_lama.operation [src/archivia/gui_restoration.py:L875-L897] --calls (inferred)--> src/archivia/restoration_ai_lama_masks.py#compose_inpainting [src/archivia/restoration_ai_lama_masks.py:L49-L84]
 - src/archivia/restoration_ai_lama_masks.py [src/archivia/restoration_ai_lama_masks.py:L1-L85] --contains (extracted)--> src/archivia/restoration_ai_lama_masks.py#compose_inpainting [src/archivia/restoration_ai_lama_masks.py:L49-L84]
 - src/archivia/restoration_ai_lama_masks.py [src/archivia/restoration_ai_lama_masks.py:L1-L85] --contains (extracted)--> src/archivia/restoration_ai_lama_masks.py#context_bounds [src/archivia/restoration_ai_lama_masks.py:L33-L46]
 - src/archivia/restoration_ai_lama_masks.py [src/archivia/restoration_ai_lama_masks.py:L1-L85] --contains (extracted)--> src/archivia/restoration_ai_lama_masks.py#prepare_mask [src/archivia/restoration_ai_lama_masks.py:L5-L30]
