@@ -11,5 +11,5 @@ graph, not in these files: `trail callers <symbol>` is the only way to read them
 
 ## Files
 
-160 per-file wiring cards mirror the source tree under `graft/` (156 carry extracted symbols). They are deliberately not enumerated here —
+161 per-file wiring cards mirror the source tree under `graft/` (157 carry extracted symbols). They are deliberately not enumerated here —
 `grep` a symbol or `find`/`ls` a filename under `graft/` to land on the card for that file.

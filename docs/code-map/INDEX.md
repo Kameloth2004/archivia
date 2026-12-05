@@ -1,7 +1,7 @@
 # Mapa estrutural do ArchivIA
 
 Gerado por Trail-Code 0.30.5.
-Commit analisado: dacf53fd421b1e3b6ca23d409f4c16201a6a2911.
+Commit analisado: ea637b0502b2454a6584b2debd5e1e3804a835e6.
 
 Consulte primeiro o índice de dependências do módulo relevante.
 O grafo é uma extração estática: confirme as relações no código.
@@ -81,6 +81,7 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [src/archivia/restoration_ai_preferences.py](dependencies/src/archivia/restoration_ai_preferences.py.md)
 - [src/archivia/restoration_ai_trace.py](dependencies/src/archivia/restoration_ai_trace.py.md)
 - [src/archivia/restoration_ai_upscale.py](dependencies/src/archivia/restoration_ai_upscale.py.md)
+- [src/archivia/restoration_band_correction.py](dependencies/src/archivia/restoration_band_correction.py.md)
 - [src/archivia/restoration_band_diagnostics.py](dependencies/src/archivia/restoration_band_diagnostics.py.md)
 - [src/archivia/restoration_clone.py](dependencies/src/archivia/restoration_clone.py.md)
 - [src/archivia/restoration_color_select.py](dependencies/src/archivia/restoration_color_select.py.md)
@@ -179,4 +180,4 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - wiring.json: grafo integral (arquivo de referência; não ler por padrão).
 - SOURCE_COMMIT.txt: commit de origem.
 
-Nós: 1664 | Relações: 4627 | Cards copiados: 160
+Nós: 1667 | Relações: 4634 | Cards copiados: 161
