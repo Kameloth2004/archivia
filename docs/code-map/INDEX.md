@@ -1,7 +1,7 @@
 # Mapa estrutural do ArchivIA
 
 Gerado por Trail-Code 0.30.5.
-Commit analisado: 8fa31921a65ec86656afde350d5d65be06c909ce.
+Commit analisado: 3fd63f34cd9008747f904e210bac8648d337ecf4.
 
 Consulte primeiro o índice de dependências do módulo relevante.
 O grafo é uma extração estática: confirme as relações no código.
@@ -128,6 +128,7 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [tests/test_gui_navigation.py](dependencies/tests/test_gui_navigation.py.md)
 - [tests/test_gui_presentation.py](dependencies/tests/test_gui_presentation.py.md)
 - [tests/test_gui_restoration.py](dependencies/tests/test_gui_restoration.py.md)
+- [tests/test_gui_restoration_band_context.py](dependencies/tests/test_gui_restoration_band_context.py.md)
 - [tests/test_gui_restoration_harmony.py](dependencies/tests/test_gui_restoration_harmony.py.md)
 - [tests/test_gui_restoration_layout.py](dependencies/tests/test_gui_restoration_layout.py.md)
 - [tests/test_gui_restoration_regional.py](dependencies/tests/test_gui_restoration_regional.py.md)
@@ -191,4 +192,4 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - wiring.json: grafo integral (arquivo de referência; não ler por padrão).
 - SOURCE_COMMIT.txt: commit de origem.
 
-Nós: 1783 | Relações: 4943 | Cards copiados: 172
+Nós: 1800 | Relações: 4993 | Cards copiados: 173
