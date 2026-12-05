@@ -1,0 +1,18 @@
+# src/archivia/restoration_band_residual.py
+
+## Símbolos
+
+- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L63]
+- src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62]
+
+## Relações de saída
+
+- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L63] --contains (extracted)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62]
+- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L63] --imports (extracted)--> .restoration_band_diagnostics [referência não resolvida]
+- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L63] --imports (extracted)--> math [referência não resolvida]
+- src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62] --calls (inferred)--> src/archivia/restoration_band_diagnostics.py#_regional_profiles [src/archivia/restoration_band_diagnostics.py:L9-L40]
+- src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62] --calls (inferred)--> src/archivia/restoration_band_diagnostics.py#diagnose_horizontal_bands [src/archivia/restoration_band_diagnostics.py:L89-L192]
+
+## Relações de entrada
+
+- src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L63] --contains (extracted)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62]
