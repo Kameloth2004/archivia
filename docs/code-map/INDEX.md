@@ -1,7 +1,7 @@
 # Mapa estrutural do ArchivIA
 
 Gerado por Trail-Code 0.30.5.
-Commit analisado: dcd5fba44c1bba23e29870f70edf25a4ff4a52ec.
+Commit analisado: 9a76c02dd661cd4cf0a5cb3109541465d1ed2e84.
 
 Consulte primeiro o índice de dependências do módulo relevante.
 O grafo é uma extração estática: confirme as relações no código.
@@ -11,6 +11,7 @@ Compare os arquivos de código com o commit analisado antes de editar.
 
 ## Índices por arquivo
 
+- [scripts/benchmark_code_map.py](dependencies/scripts/benchmark_code_map.py.md)
 - [scripts/export_code_map.py](dependencies/scripts/export_code_map.py.md)
 - [src/archivia/__init__.py](dependencies/src/archivia/__init__.py.md)
 - [src/archivia/__main__.py](dependencies/src/archivia/__main__.py.md)
@@ -174,4 +175,4 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - wiring.json: grafo integral (arquivo de referência; não ler por padrão).
 - SOURCE_COMMIT.txt: commit de origem.
 
-Nós: 1609 | Relações: 4493 | Cards copiados: 155
+Nós: 1614 | Relações: 4506 | Cards copiados: 156
