@@ -14,6 +14,8 @@ from .gui_viewer import verified_file, PREVIEW_MAX_BYTES
 from .gui_restoration_view import RestorationView
 from .restoration_diagnostics import measured_period, preview_difference
 from .restoration_band_diagnostics import diagnose_horizontal_bands
+from .restoration_band_masks import propose_band_mask
+from .restoration_band_hybrid import preview_band_hybrid
 from . import restoration, restoration_detail
 from .gui_restoration_charts import ChannelField, HistogramChart, CurveChart
 from .gui_restoration_layout import DARK_STYLE, ToolNavigator, heading, scroll_page, slider_field
@@ -506,8 +508,58 @@ class RestorationDialog(QDialog):
         self.regional_details.setWordWrap(True)
         for widget in (self.regional_detect,self.regional_info,self.regional_candidates,self.regional_details):
             regional_row.addWidget(widget)
+        self.regional_method = QComboBox()
+        self.regional_method.addItem("Atenuação regional", "spectral")
+        self.regional_method.addItem("Reconstrução contextual", "contextual")
+        self.regional_method.addItem("Híbrido", "hybrid")
+        regional_row.addWidget(QLabel("Método de tratamento"))
+        regional_row.addWidget(self.regional_method)
+        self.regional_context_panel = QWidget()
+        context_layout = QVBoxLayout(self.regional_context_panel)
+        context_layout.setContentsMargins(0,0,0,0)
+        self.regional_mask_button = QPushButton("Gerar máscara das linhas")
+        self.regional_mask_button.clicked.connect(self._generate_regional_mask)
+        self.regional_mask_info = QLabel("Gere e revise a máscara antes da prévia.")
+        self.regional_mask_info.setWordWrap(True)
+        context_layout.addWidget(self.regional_mask_button)
+        context_layout.addWidget(self.regional_mask_info)
+        self.regional_advanced = QPushButton("Parâmetros avançados")
+        self.regional_advanced.setCheckable(True)
+        context_layout.addWidget(self.regional_advanced)
+        self.regional_advanced_panel = QWidget()
+        advanced = QFormLayout(self.regional_advanced_panel)
+        advanced.setContentsMargins(0,0,0,0)
+        self.regional_width = QSpinBox()
+        self.regional_width.setRange(0,12)
+        self.regional_width.setSpecialValueText("Automática")
+        self.regional_width.setSuffix(" px")
+        self.regional_margin = QSpinBox()
+        self.regional_margin.setRange(0,3)
+        self.regional_margin.setSuffix(" px")
+        self.regional_mix = QSpinBox()
+        self.regional_mix.setRange(0,100)
+        self.regional_mix.setValue(70)
+        self.regional_mix.setSuffix(" %")
+        self.regional_direction = QComboBox()
+        self.regional_direction.addItem("Adaptativa","adaptive")
+        self.regional_direction.addItem("Vertical","vertical")
+        advanced.addRow("Largura da faixa",self.regional_width)
+        advanced.addRow("Margem por lado",self.regional_margin)
+        advanced.addRow("Reconstrução no híbrido",self.regional_mix)
+        advanced.addRow("Direção",self.regional_direction)
+        context_layout.addWidget(self.regional_advanced_panel)
+        self.regional_advanced_panel.hide()
+        self.regional_advanced.toggled.connect(self.regional_advanced_panel.setVisible)
+        self.regional_context_panel.hide()
+        regional_row.addWidget(self.regional_context_panel)
         params_layout.addWidget(self.regional_panel)
         self._regional_data = []
+        self._regional_mask_cache = None
+        self.regional_method.currentIndexChanged.connect(self._regional_method_changed)
+        self.regional_width.valueChanged.connect(self._regional_geometry_changed)
+        self.regional_margin.valueChanged.connect(self._regional_geometry_changed)
+        self.regional_mix.valueChanged.connect(self._parameter_changed)
+        self.regional_direction.currentIndexChanged.connect(self._parameter_changed)
         self.mask_panel = QWidget()
         mask_layout = QVBoxLayout(self.mask_panel)
         mask_layout.setContentsMargins(0, 0, 0, 0)
@@ -1211,7 +1263,71 @@ class RestorationDialog(QDialog):
         if value is not None and "period" in self._fields:
             self._fields["period"].setValue(value)
 
+    def _clear_regional_mask(self):
+        self._regional_mask_cache = None
+        self.regional_mask_info.setText("Gere e revise a máscara antes da prévia.")
+
+    def _regional_method_changed(self, *_args):
+        contextual = self.regional_method.currentData() != "spectral"
+        self.regional_context_panel.setVisible(contextual)
+        if self.filter.currentText() == REGIONAL_FILTER:
+            self._regional_geometry_changed()
+
+    def _regional_geometry_changed(self, *_args):
+        if self.filter.currentText() != REGIONAL_FILTER:
+            return
+        self._invalidate_pending(keep_regional=True,keep_regional_mask=False)
+
+    def _generate_regional_mask(self):
+        if (self._session is None or self._worker is not None
+                or self.filter.currentText() != REGIONAL_FILTER
+                or self.regional_method.currentData() == "spectral"
+                or self._stroke_target is not None):
+            return
+        period = self.regional_candidates.currentData()
+        if period is None:
+            return
+        self._invalidate_pending(keep_regional=True,keep_regional_mask=False)
+        self.protect_mode.setCurrentIndex(0)
+        source = self._session.current
+        protection = self._protection.copy() if self._protection is not None else None
+        width = self.regional_width.value() or None
+        margin = self.regional_margin.value()
+        revision = self._preview_requests.take()
+        def operation():
+            return propose_band_mask(source,period=period,width=width,
+                                     margin=margin,protected_mask=protection)
+        def accepted(payload):
+            if not self._preview_requests.accepts(revision) or self._session.current is not source:
+                return
+            geometry,writable,report = payload
+            if report["status"] != "review_required":
+                reasons = {
+                    "unsupported_or_ambiguous_period":"Período sem evidência suficiente.",
+                    "undetermined_narrow_profile":"Não foi possível delimitar uma faixa estreita.",
+                    "width_limit":"Largura ou margem acima do limite.",
+                    "coverage_limit":"Máscara acima de 35% da imagem.",
+                    "empty_geometry":"Nenhuma linha delimitada.",
+                    "no_writable_pixels":"Nenhum pixel disponível para reconstrução.",
+                }
+                self.regional_mask_info.setText(reasons.get(report["reason"],"Máscara indisponível."))
+                self.status.setText("Ajuste a seleção ou use a atenuação regional.")
+                self._update_history_buttons()
+                return
+            geometry.setflags(write=False)
+            writable.setflags(write=False)
+            self._regional_mask_cache = (source,period,geometry,writable,report)
+            self.regional_mask_info.setText(
+                f"{report['line_count']} faixas | largura {report['width_px']:.1f} px | "
+                f"área {report['coverage_percent']:.1f}% | tratável {report['writable_percent']:.1f}%. "
+                "Revise a sobreposição vermelha. Gerar prévia confirma a seleção para teste.")
+            self._render_mask()
+            self.status.setText("Máscara proposta — nenhuma alteração aplicada.")
+            self._update_history_buttons()
+        self._start(operation,accepted)
+
     def _clear_regional_diagnosis(self):
+        self._clear_regional_mask()
         self._regional_data = []
         blocked = self.regional_candidates.blockSignals(True)
         self.regional_candidates.clear()
@@ -1256,7 +1372,7 @@ class RestorationDialog(QDialog):
     def _regional_selection_changed(self, *_args):
         if self.filter.currentText() != REGIONAL_FILTER:
             return
-        self._invalidate_pending(keep_regional=True)
+        self._invalidate_pending(keep_regional=True,keep_regional_mask=False)
         index = self.regional_candidates.currentIndex()-1
         if not 0 <= index < len(self._regional_data):
             self.regional_details.clear()
@@ -1273,26 +1389,45 @@ class RestorationDialog(QDialog):
         self.regional_details.setText(text)
 
     def _preview_regional(self):
-        if self._session is None or self._worker is not None or self._stroke_target is not None:
+        if self._session is None or self._worker is not None or self._stroke_target is not None or self.filter.currentText() != REGIONAL_FILTER:
             return
         period = self.regional_candidates.currentData()
         if period is None:
             self.status.setText("Detecte e selecione um padrão antes de gerar a prévia.")
+            return
+        method = self.regional_method.currentData()
+        cache = self._regional_mask_cache
+        if method != "spectral" and (cache is None or cache[0] is not self._session.current or cache[1] != period):
+            self.status.setText("Gere e revise a máscara das linhas antes da prévia.")
             return
         self._invalidate_pending(keep_regional=True)
         self.protect_mode.setCurrentIndex(0)
         source = self._session.current
         protection = self._protection.copy() if self._protection is not None else None
         strength = self._fields["strength_percent"].value()
+        mix = 100 if method == "contextual" else self.regional_mix.value()
+        direction = self.regional_direction.currentData()
         revision = self._preview_requests.take()
         original = self._source
         def operation():
-            result, correction, residual = restoration.preview_horizontal_bands(
-                source,period=period,strength_percent=strength,protected_mask=protection)
-            params = dict(period=correction["period"], strength_percent=strength,
+            if method == "spectral":
+                result, correction, residual = restoration.preview_horizontal_bands(
+                    source,period=period,strength_percent=strength,protected_mask=protection)
+                params = dict(band_method="spectral",max_applied_shift=correction["max_applied_shift"])
+            else:
+                _,_,geometry,writable,proposal = cache
+                result, correction, residual = preview_band_hybrid(
+                    source,geometry,period=period,writable_mask=writable,protected_mask=protection,
+                    strength_percent=strength,context_percent=mix,direction=direction)
+                params = dict(band_method=method,context_percent=mix,direction=direction,
+                    band_width_px=proposal["width_px"],band_center_px=proposal["center_px"],
+                    band_mask_pixels=correction["geometry_pixels"],band_writable_pixels=correction["writable_pixels"],
+                    reconstructed_pixels=correction["reconstructed_pixels"],
+                    skipped_context_pixels=correction["skipped_context_pixels"],
+                    directional_pixels=correction["directional_pixels"])
+            params.update(period=correction["period"], strength_percent=strength,
                 band_before_rms=residual["before_rms"],band_after_rms=residual["after_rms"],
                 band_regions=residual["compared_strips"],band_total_regions=residual["total_strips"],
-                max_applied_shift=correction["max_applied_shift"],
                 changed_pixels=correction["changed_pixels"])
             if residual["reduction_percent"] is not None:
                 params["band_reduction_percent"] = residual["reduction_percent"]
@@ -1337,6 +1472,11 @@ class RestorationDialog(QDialog):
             return
         for key, _, _, _, default, _ in FILTERS.get(self.filter.currentText(), ('', ()))[1]:
             self._fields[key].setValue(default)
+        if self.filter.currentText() == REGIONAL_FILTER:
+            self.regional_width.setValue(0)
+            self.regional_margin.setValue(0)
+            self.regional_mix.setValue(70)
+            self.regional_direction.setCurrentIndex(0)
         if self.filter.currentText() == 'Pincel de clonagem':
             self.clone_width.setValue(20)
             self.clone_opacity.setValue(1.0)
@@ -1533,6 +1673,11 @@ class RestorationDialog(QDialog):
         pending = self._session is not None and self._session.pending is not None
         damage = None if pending else self._mask
         reference = None if pending else self._reference
+        if (not pending and self.filter.currentText() == REGIONAL_FILTER
+                and self.regional_method.currentData() != "spectral"
+                and self._regional_mask_cache is not None):
+            damage = self._regional_mask_cache[3]
+            reference = None
         protection = self._protection if self.protect_show.isChecked() else None
         if all(item is None for item in (damage, reference, protection)):
             self.after.show_mask()
@@ -1781,9 +1926,12 @@ class RestorationDialog(QDialog):
             return
         self._preview(automatic=True)
 
-    def _invalidate_pending(self, *_args, keep_regional=False):
+    def _invalidate_pending(self, *_args, keep_regional=False, keep_regional_mask=True):
+        had_regional_mask = self._regional_mask_cache is not None
         if not keep_regional:
             self._clear_regional_diagnosis()
+        elif not keep_regional_mask:
+            self._clear_regional_mask()
         self._clear_ai_cache()
         self.preview_origin.setText("Sem prévia ativa")
         self._preview_timer.stop()
@@ -1793,8 +1941,10 @@ class RestorationDialog(QDialog):
             self._session.discard()
             self.after.replace_image(array_to_image(self._session.current))
             self.metrics.setText("Prévia descartada — gere uma nova prévia.")
-            if self._mask is not None or self._reference is not None:
+            if self._mask is not None or self._reference is not None or had_regional_mask:
                 self._render_mask()
+        elif had_regional_mask:
+            self._render_mask()
         if hasattr(self, "apply_button"):
             self._update_history_buttons()
 
@@ -1805,7 +1955,12 @@ class RestorationDialog(QDialog):
         regional = self.filter.currentText() == REGIONAL_FILTER
         self.regional_panel.setEnabled(bool(ready))
         self.regional_candidates.setEnabled(bool(ready and self._regional_data))
-        self.preview.setEnabled(bool(ready and not cloning and (not regional or self.regional_candidates.currentData() is not None)))
+        candidate = self.regional_candidates.currentData() is not None
+        contextual = self.regional_method.currentData() != "spectral"
+        self.regional_mask_button.setEnabled(bool(ready and candidate and contextual and self._stroke_target is None))
+        self.regional_mix.setEnabled(self.regional_method.currentData() == "hybrid")
+        mask_ready = self._regional_mask_cache is not None
+        self.preview.setEnabled(bool(ready and not cloning and (not regional or (candidate and (not contextual or mask_ready) and self._stroke_target is None))))
         self.preview.setVisible(not cloning)
         neural_pending = self._session is not None and self._session.pending is not None and self._session.pending[2].get("source") == "ai_local"
         self.apply_button.setVisible(not cloning or neural_pending)
@@ -2020,6 +2175,9 @@ class RestorationDialog(QDialog):
                 text += f" | redução do padrão: {reduction:.1f}%" if reduction >= 0 else f" | aumento do padrão: {-reduction:.1f}% — revise"
             else:
                 text += " | redução indeterminada"
+            if params.get("band_method") in ("contextual","hybrid"):
+                method = "Contextual" if params["band_method"] == "contextual" else "Híbrido"
+                text += f"\n{method} | reconstrução {params['context_percent']}% | pixels reconstruídos {params['reconstructed_pixels']} | sem contexto {params['skipped_context_pixels']}"
             self.preview_origin.setText(text)
         elif params.get("source") == "ai_local":
             changed = params.get("effective_changed_percent")
