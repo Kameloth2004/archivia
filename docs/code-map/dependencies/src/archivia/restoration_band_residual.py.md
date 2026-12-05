@@ -11,7 +11,7 @@
 - src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L65] --imports (extracted)--> .restoration_band_diagnostics [referência não resolvida]
 - src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L65] --imports (extracted)--> math [referência não resolvida]
 - src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L64] --calls (inferred)--> src/archivia/restoration_band_diagnostics.py#_regional_profiles [src/archivia/restoration_band_diagnostics.py:L9-L49]
-- src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L64] --calls (inferred)--> src/archivia/restoration_band_diagnostics.py#diagnose_horizontal_bands [src/archivia/restoration_band_diagnostics.py:L98-L201]
+- src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L64] --calls (inferred)--> src/archivia/restoration_band_diagnostics.py#diagnose_horizontal_bands [src/archivia/restoration_band_diagnostics.py:L104-L207]
 
 ## Relações de entrada
 
