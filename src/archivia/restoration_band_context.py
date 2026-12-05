@@ -4,16 +4,62 @@ from __future__ import annotations
 from .restoration_band_diagnostics import MAX_PIXELS
 
 
+def _directional_estimate(image, geometry, protected, rgb, ys, xs, a, b, weight, vertical):
+    """Match short RGB patches across the band; keep vertical on weak evidence."""
+    import numpy as np
+
+    w = image.shape[1]
+    estimate = vertical.copy()
+
+    def patch_cost(left, right):
+        valid = (left >= 1) & (right >= 1) & (left < w-1) & (right < w-1)
+        cost = np.zeros(len(xs),dtype=np.float32)
+        for offset in (-1,0,1):
+            u = np.clip(left+offset,0,w-1)
+            v = np.clip(right+offset,0,w-1)
+            valid &= ~geometry[a,u] & ~geometry[b,v]
+            if protected is not None:
+                valid &= ~protected[a,u] & ~protected[b,v]
+            if image.ndim == 3 and image.shape[2] == 4:
+                valid &= (image[a,u,3]>0) & (image[b,v,3]>0)
+            difference = np.abs(rgb[a,u].astype(np.float32)-rgb[b,v].astype(np.float32))
+            cost += difference if image.ndim == 2 else difference.mean(axis=1)
+        return cost/3,valid
+
+    baseline, valid = patch_cost(xs,xs)
+    active = valid & (baseline >= 8.)
+    best = baseline.copy()
+    used = np.zeros(len(xs),dtype=bool)
+    if not active.any():
+        return estimate,used
+    for slope in (-.5,.5,-1.,1.,-2.,2.):
+        left = xs-np.rint(slope*(ys-a)).astype(np.int32)
+        right = xs+np.rint(slope*(b-ys)).astype(np.int32)
+        cost, valid = patch_cost(left,right)
+        cost += .5*abs(slope)
+        better = active & valid & (cost < best) & (baseline-cost >= np.maximum(4.,.25*baseline))
+        if not better.any():
+            continue
+        lo = rgb[a[better],left[better]].astype(np.float32)
+        hi = rgb[b[better],right[better]].astype(np.float32)
+        estimate[better] = lo+weight[better]*(hi-lo)
+        best[better] = cost[better]
+        used[better] = True
+    return estimate,used
+
+
 def reconstruct_band_context(image, geometry, *, writable_mask=None,
                              protected_mask=None, strength_percent=100,
-                             max_width=12):
-    """Return a new image and scalar report using vertical RGB interpolation.
+                             max_width=12, direction="vertical"):
+    """Return a new image and scalar report using vertical or adaptive interpolation.
 
     Geometry is the complete reviewed damage, including non-writable holes.
     Only original, unmasked, visible and unprotected endpoints are sampled.
     Runs without both valid endpoints or wider than max_width are skipped.
     The separate writable mask may restrict, but never enlarge, geometry.
-    No inpainting model, I/O or modification of the input is performed.
+    Adaptive mode compares six bounded slopes using three-pixel RGB patches.
+    It requires valid vertical endpoints and falls back to vertical when
+    directional evidence is weak. No model, I/O or input mutation.
     """
     import numpy as np
 
@@ -35,6 +81,8 @@ def reconstruct_band_context(image, geometry, *, writable_mask=None,
         raise ValueError("Expected intensity from 0 to 100 percent")
     if type(max_width) is not int or not 1 <= max_width <= 12:
         raise ValueError("Expected maximum width from 1 to 12 pixels")
+    if direction not in ("vertical", "adaptive"):
+        raise ValueError("Expected vertical or adaptive direction")
     count = int(geometry.sum())
     if count > .35*h*w:
         raise ValueError("Damage geometry exceeds 35 percent; review required")
@@ -48,7 +96,9 @@ def reconstruct_band_context(image, geometry, *, writable_mask=None,
         allowed &= image[:,:,3] > 0
     selected = int(allowed.sum())
     result = image.copy()
-    report = dict(method="vertical_context",strength_percent=strength_percent,
+    report = dict(method="adaptive_context" if direction == "adaptive" else "vertical_context",
+                  strength_percent=strength_percent,
+                  directional_pixels=0,
                   geometry_pixels=count,writable_pixels=selected,
                   excluded_pixels=count-selected,reconstructed_pixels=0,
                   skipped_pixels=0,changed_pixels=0)
@@ -97,6 +147,10 @@ def reconstruct_band_context(image, geometry, *, writable_mask=None,
             if image.ndim == 3:
                 weight = weight[:,None]
             estimate = lo + weight*(hi-lo)
+            if direction == "adaptive":
+                estimate, used = _directional_estimate(
+                    image, geometry, protected_mask, rgb, ys, xs, a, b, weight, estimate)
+                report["directional_pixels"] += int(used.sum())
             adjusted = np.clip(np.rint(original+(strength_percent/100)*
                                       (estimate-original)),0,255).astype(np.uint8)
             changed = adjusted != rgb[ys,xs]
