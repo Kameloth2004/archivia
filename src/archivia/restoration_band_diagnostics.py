@@ -6,7 +6,7 @@ import math
 MAX_PIXELS = 8_000_000
 
 
-def _regional_profiles(image, excluded, strips):
+def _regional_profiles(image, excluded, strips, *, bounded_mean=False):
     import numpy as np
 
     h, w = image.shape[:2]
@@ -31,7 +31,16 @@ def _regional_profiles(image, excluded, strips):
         delta = np.diff(luminance, axis=0)
         delta[~pair] = np.nan
         profile = np.empty(h-1, dtype=np.float64)
-        profile[rows] = np.nanmedian(delta[rows], axis=1)
+        samples = delta[rows]
+        center = np.nanmedian(samples, axis=1)
+        if bounded_mean:
+            # Preserve fractional row differences lost to quantization by
+            # averaging within two luminance levels of the robust center.
+            # NaNs remain excluded; large local outliers have bounded impact.
+            profile[rows] = np.nanmean(np.clip(samples, center[:, None]-2.,
+                                             center[:, None]+2.), axis=1)
+        else:
+            profile[rows] = center
         if not rows.all():
             profile[~rows] = np.interp(np.flatnonzero(~rows), np.flatnonzero(rows), profile[rows])
         profile -= profile.mean()
