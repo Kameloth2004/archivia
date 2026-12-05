@@ -1,0 +1,16 @@
+# tests/test_restoration_band_correction.py
+
+- BandCorrectionTests · class · L14-L114 — class BandCorrectionTests(unittest.TestCase)
+- setUp · method · L15-L18 — def setUp(self)
+- dirty · method · L20-L21 — def dirty(self, artifact)
+- wave · method · L23-L24 — def wave(self, period=23.7)
+- correction · method · L26-L31 — def correction(self, image, **options)
+- error · method · L33-L34 — def error(self, image)
+- test_variable_amplitude_and_immutable_input · method · L36-L44 — def test_variable_amplitude_and_immutable_input(self)
+- test_narrow_bands_both_polarities · method · L46-L54 — def test_narrow_bands_both_polarities(self)
+- test_unsupported_strips_unchanged · method · L56-L61 — def test_unsupported_strips_unchanged(self)
+- test_zero_strength_and_shift_limit · method · L63-L71 — def test_zero_strength_and_shift_limit(self)
+- test_rgb_shared_offset_and_channel_headroom · method · L73-L81 — def test_rgb_shared_offset_and_channel_headroom(self)
+- test_rgba_protection_and_transparency · method · L83-L96 — def test_rgba_protection_and_transparency(self)
+- test_reject_unsupported_period · method · L98-L103 — def test_reject_unsupported_period(self)
+- test_invalid_parameters · method · L105-L114 — def test_invalid_parameters(self)
