@@ -16,3 +16,5 @@
 ## Relações de entrada
 
 - src/archivia/restoration_band_residual.py [src/archivia/restoration_band_residual.py:L1-L63] --contains (extracted)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62]
+- tests/test_restoration_band_residual.py#BandResidualTests.measure [tests/test_restoration_band_residual.py:L25-L26] --calls (inferred)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62]
+- tests/test_restoration_band_residual.py#BandResidualTests.test_reject_incompatible_input_and_unsupported_period [tests/test_restoration_band_residual.py:L93-L104] --calls (inferred)--> src/archivia/restoration_band_residual.py#measure_band_residual [src/archivia/restoration_band_residual.py:L9-L62]
