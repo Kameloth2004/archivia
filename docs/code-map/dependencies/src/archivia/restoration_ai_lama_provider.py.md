@@ -44,9 +44,9 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._open_ai_overview [src/archivia/gui_restoration.py:L786-L916] --calls (inferred)--> src/archivia/restoration_ai_lama_provider.py#LamaProvider [src/archivia/restoration_ai_lama_provider.py:L42-L152]
-- src/archivia/gui_restoration.py#RestorationDialog._run_lama [src/archivia/gui_restoration.py:L918-L982] --calls (inferred)--> src/archivia/restoration_ai_lama_provider.py#LamaProvider [src/archivia/restoration_ai_lama_provider.py:L42-L152]
-- src/archivia/gui_restoration.py#RestorationDialog._run_lama [src/archivia/gui_restoration.py:L918-L982] --calls (inferred)--> src/archivia/restoration_ai_lama_provider.py#LamaProvider.check [src/archivia/restoration_ai_lama_provider.py:L55-L64]
+- src/archivia/gui_restoration.py#RestorationDialog._open_ai_overview [src/archivia/gui_restoration.py:L790-L920] --calls (inferred)--> src/archivia/restoration_ai_lama_provider.py#LamaProvider [src/archivia/restoration_ai_lama_provider.py:L42-L152]
+- src/archivia/gui_restoration.py#RestorationDialog._run_lama [src/archivia/gui_restoration.py:L922-L986] --calls (inferred)--> src/archivia/restoration_ai_lama_provider.py#LamaProvider [src/archivia/restoration_ai_lama_provider.py:L42-L152]
+- src/archivia/gui_restoration.py#RestorationDialog._run_lama [src/archivia/gui_restoration.py:L922-L986] --calls (inferred)--> src/archivia/restoration_ai_lama_provider.py#LamaProvider.check [src/archivia/restoration_ai_lama_provider.py:L55-L64]
 - src/archivia/restoration_ai_lama_provider.py [src/archivia/restoration_ai_lama_provider.py:L1-L153] --contains (extracted)--> src/archivia/restoration_ai_lama_provider.py#LamaProvider [src/archivia/restoration_ai_lama_provider.py:L42-L152]
 - src/archivia/restoration_ai_lama_provider.py [src/archivia/restoration_ai_lama_provider.py:L1-L153] --contains (extracted)--> src/archivia/restoration_ai_lama_provider.py#validate_report [src/archivia/restoration_ai_lama_provider.py:L15-L39]
 - src/archivia/restoration_ai_lama_provider.py#LamaProvider [src/archivia/restoration_ai_lama_provider.py:L42-L152] --contains (extracted)--> src/archivia/restoration_ai_lama_provider.py#LamaProvider.__init__ [src/archivia/restoration_ai_lama_provider.py:L43-L49]

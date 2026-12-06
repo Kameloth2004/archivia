@@ -67,7 +67,7 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog.__init__ [src/archivia/gui_restoration.py:L260-L775] --calls (inferred)--> src/archivia/gui_restoration_view.py#RestorationView [src/archivia/gui_restoration_view.py:L9-L285]
+- src/archivia/gui_restoration.py#RestorationDialog.__init__ [src/archivia/gui_restoration.py:L260-L779] --calls (inferred)--> src/archivia/gui_restoration_view.py#RestorationView [src/archivia/gui_restoration_view.py:L9-L285]
 - src/archivia/gui_restoration_upscale.py#UpscaleDialog.__init__ [src/archivia/gui_restoration_upscale.py:L30-L64] --calls (inferred)--> src/archivia/gui_restoration_view.py#RestorationView [src/archivia/gui_restoration_view.py:L9-L285]
 - src/archivia/gui_restoration_view.py [src/archivia/gui_restoration_view.py:L1-L286] --contains (extracted)--> src/archivia/gui_restoration_view.py#RestorationView [src/archivia/gui_restoration_view.py:L9-L285]
 - src/archivia/gui_restoration_view.py#RestorationView [src/archivia/gui_restoration_view.py:L9-L285] --contains (extracted)--> src/archivia/gui_restoration_view.py#RestorationView.__init__ [src/archivia/gui_restoration_view.py:L20-L41]

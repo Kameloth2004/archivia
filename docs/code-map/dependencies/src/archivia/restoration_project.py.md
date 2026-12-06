@@ -55,10 +55,10 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._open_project.operation [src/archivia/gui_restoration.py:L2516-L2517] --calls (inferred)--> src/archivia/restoration_project.py#load_project [src/archivia/restoration_project.py:L71-L139]
-- src/archivia/gui_restoration.py#RestorationDialog._project_signature [src/archivia/gui_restoration.py:L2474-L2476] --calls (inferred)--> src/archivia/restoration_project.py#project_digest [src/archivia/restoration_project.py:L35-L39]
-- src/archivia/gui_restoration.py#RestorationDialog._save_project.operation [src/archivia/gui_restoration.py:L2497-L2499] --calls (inferred)--> src/archivia/restoration_project.py#project_digest [src/archivia/restoration_project.py:L35-L39]
-- src/archivia/gui_restoration.py#RestorationDialog._save_project.operation [src/archivia/gui_restoration.py:L2497-L2499] --calls (inferred)--> src/archivia/restoration_project.py#save_project [src/archivia/restoration_project.py:L42-L68]
+- src/archivia/gui_restoration.py#RestorationDialog._open_project.operation [src/archivia/gui_restoration.py:L2538-L2539] --calls (inferred)--> src/archivia/restoration_project.py#load_project [src/archivia/restoration_project.py:L71-L139]
+- src/archivia/gui_restoration.py#RestorationDialog._project_signature [src/archivia/gui_restoration.py:L2496-L2498] --calls (inferred)--> src/archivia/restoration_project.py#project_digest [src/archivia/restoration_project.py:L35-L39]
+- src/archivia/gui_restoration.py#RestorationDialog._save_project.operation [src/archivia/gui_restoration.py:L2519-L2521] --calls (inferred)--> src/archivia/restoration_project.py#project_digest [src/archivia/restoration_project.py:L35-L39]
+- src/archivia/gui_restoration.py#RestorationDialog._save_project.operation [src/archivia/gui_restoration.py:L2519-L2521] --calls (inferred)--> src/archivia/restoration_project.py#save_project [src/archivia/restoration_project.py:L42-L68]
 - src/archivia/restoration_project.py [src/archivia/restoration_project.py:L1-L140] --contains (extracted)--> src/archivia/restoration_project.py#_manifest [src/archivia/restoration_project.py:L17-L32]
 - src/archivia/restoration_project.py [src/archivia/restoration_project.py:L1-L140] --contains (extracted)--> src/archivia/restoration_project.py#load_project [src/archivia/restoration_project.py:L71-L139]
 - src/archivia/restoration_project.py [src/archivia/restoration_project.py:L1-L140] --contains (extracted)--> src/archivia/restoration_project.py#project_digest [src/archivia/restoration_project.py:L35-L39]
