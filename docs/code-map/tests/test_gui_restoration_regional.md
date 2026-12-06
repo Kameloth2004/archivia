@@ -1,6 +1,6 @@
 # tests/test_gui_restoration_regional.py
 
-- RegionalGuiTests · class · L17-L230 — class RegionalGuiTests(unittest.TestCase)
+- RegionalGuiTests · class · L17-L267 — class RegionalGuiTests(unittest.TestCase)
 - setUpClass · method · L19-L20 — def setUpClass(cls)
 - setUp · method · L22-L36 — def setUp(self)
 - dispose_dialog · method · L38-L43 — def dispose_dialog(self)
@@ -13,5 +13,6 @@
 - test_protection_change_and_tool_switch_clear_diagnosis · method · L138-L153 — def test_protection_change_and_tool_switch_clear_diagnosis(self)
 - test_delayed_diagnosis_and_preview_are_rejected · method · L155-L173 — def test_delayed_diagnosis_and_preview_are_rejected(self)
 - test_residual_comparison_preview_lifecycle · method · L175-L204 — def test_residual_comparison_preview_lifecycle(self)
-- test_no_candidate_does_not_enable_preview · method · L206-L214 — def test_no_candidate_does_not_enable_preview(self)
-- test_busy_worker_blocks_regional_actions · method · L216-L230 — def test_busy_worker_blocks_regional_actions(self)
+- test_optional_second_pass_preserves_review_and_invalidates_preview · method · L206-L241 — def test_optional_second_pass_preserves_review_and_invalidates_preview(self)
+- test_no_candidate_does_not_enable_preview · method · L243-L251 — def test_no_candidate_does_not_enable_preview(self)
+- test_busy_worker_blocks_regional_actions · method · L253-L267 — def test_busy_worker_blocks_regional_actions(self)
