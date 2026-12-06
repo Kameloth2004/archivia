@@ -47,6 +47,40 @@ class LocalCorrectionTests(unittest.TestCase):
                         .5*np.abs(image[:384].astype(float)-self.clean[:384]).mean())
         self.assertLess(report["eligible_cells"],32)
 
+    def test_region_metrics_match_global_fixed_measurement(self):
+        image = self.fixture()
+        _, report = self.preview(image)
+        regions = report["regions"]
+        self.assertEqual(len(regions), report["eligible_cells"])
+        self.assertEqual(len({(r["row"], r["column"]) for r in regions}), len(regions))
+        metrics = [r["channels"]["luma"] for r in regions]
+        count = sum(m["components"] for m in metrics)
+        self.assertEqual(count, report["channels"]["luma"]["components"])
+        for key in ("before_rms", "after_rms"):
+            combined = np.sqrt(sum(m[key]**2*m["components"] for m in metrics)/count)
+            self.assertAlmostEqual(combined, report["channels"]["luma"][key])
+        for region in regions:
+            y0,y1,x0,x1 = region["bounds"]
+            self.assertTrue(0 <= y0 < y1 <= image.shape[0])
+            self.assertTrue(0 <= x0 < x1 <= image.shape[1])
+            m = region["channels"]["luma"]
+            self.assertAlmostEqual(m["reduction_percent"],
+                                   100*(1-m["after_rms"]/m["before_rms"]))
+        json.dumps(report, allow_nan=False)
+
+    def test_region_metrics_exclude_inactive_and_show_persistence(self):
+        image = self.fixture(np.where(self.y<384,12.,.25))
+        _, report = self.preview(image, strength_percent=0)
+        self.assertTrue(report["regions"])
+        for region in report["regions"]:
+            self.assertLessEqual(region["bounds"][1],384)
+            m = region["channels"]["luma"]
+            self.assertAlmostEqual(m["before_rms"],m["after_rms"])
+            self.assertEqual(m["status"],"persistent")
+        flat = np.full(self.clean.shape,120,dtype=np.uint8)
+        _, report = self.preview(flat)
+        self.assertEqual(report["regions"],[])
+
     def test_shared_boundaries_and_inactive_cells(self):
         values = np.array([[8+2j,4+1j],[2-1j,0j]])
         active = np.array([[True,True],[True,False]])
