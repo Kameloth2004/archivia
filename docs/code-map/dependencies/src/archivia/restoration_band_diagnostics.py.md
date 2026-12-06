@@ -18,7 +18,7 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._detect_regional [src/archivia/gui_restoration.py:L1339-L1351] --calls (inferred)--> src/archivia/restoration_band_diagnostics.py#diagnose_horizontal_bands [src/archivia/restoration_band_diagnostics.py:L104-L207]
+- src/archivia/gui_restoration.py#RestorationDialog._detect_regional [src/archivia/gui_restoration.py:L1488-L1500] --calls (inferred)--> src/archivia/restoration_band_diagnostics.py#diagnose_horizontal_bands [src/archivia/restoration_band_diagnostics.py:L104-L207]
 - src/archivia/restoration_band_correction.py#correct_horizontal_bands [src/archivia/restoration_band_correction.py:L26-L130] --calls (inferred)--> src/archivia/restoration_band_diagnostics.py#_regional_profiles [src/archivia/restoration_band_diagnostics.py:L9-L49]
 - src/archivia/restoration_band_correction.py#correct_horizontal_bands [src/archivia/restoration_band_correction.py:L26-L130] --calls (inferred)--> src/archivia/restoration_band_diagnostics.py#diagnose_horizontal_bands [src/archivia/restoration_band_diagnostics.py:L104-L207]
 - src/archivia/restoration_band_diagnostics.py [src/archivia/restoration_band_diagnostics.py:L1-L208] --contains (extracted)--> src/archivia/restoration_band_diagnostics.py#_estimate_band_width [src/archivia/restoration_band_diagnostics.py:L52-L101]

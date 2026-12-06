@@ -26,12 +26,12 @@
 - tests/test_gui_restoration.py#RestorationGuiTests [tests/test_gui_restoration.py:L14-L70] --contains (extracted)--> tests/test_gui_restoration.py#RestorationGuiTests.test_load_png_with_alpha [tests/test_gui_restoration.py:L43-L54]
 - tests/test_gui_restoration.py#RestorationGuiTests [tests/test_gui_restoration.py:L14-L70] --contains (extracted)--> tests/test_gui_restoration.py#RestorationGuiTests.test_rgb_pixel_order_and_copy [tests/test_gui_restoration.py:L15-L21]
 - tests/test_gui_restoration.py#RestorationGuiTests [tests/test_gui_restoration.py:L14-L70] --contains (extracted)--> tests/test_gui_restoration.py#RestorationGuiTests.test_rgba_pixel_order_and_copy [tests/test_gui_restoration.py:L35-L41]
-- tests/test_gui_restoration.py#RestorationGuiTests.test_filter_preserves_alpha_and_invisible_pixels [tests/test_gui_restoration.py:L56-L70] --calls (inferred)--> src/archivia/gui_restoration.py#apply_preview_filter [src/archivia/gui_restoration.py:L113-L123]
+- tests/test_gui_restoration.py#RestorationGuiTests.test_filter_preserves_alpha_and_invisible_pixels [tests/test_gui_restoration.py:L56-L70] --calls (inferred)--> src/archivia/gui_restoration.py#apply_preview_filter [src/archivia/gui_restoration.py:L116-L126]
 - tests/test_gui_restoration.py#RestorationGuiTests.test_filter_preserves_alpha_and_invisible_pixels [tests/test_gui_restoration.py:L56-L70] --contains (extracted)--> tests/test_gui_restoration.py#RestorationGuiTests.test_filter_preserves_alpha_and_invisible_pixels.mock_filter [tests/test_gui_restoration.py:L62-L64]
-- tests/test_gui_restoration.py#RestorationGuiTests.test_load_png_with_alpha [tests/test_gui_restoration.py:L43-L54] --calls (inferred)--> src/archivia/gui_restoration.py#array_to_image [src/archivia/gui_restoration.py:L103-L110]
-- tests/test_gui_restoration.py#RestorationGuiTests.test_load_png_with_alpha [tests/test_gui_restoration.py:L43-L54] --calls (inferred)--> src/archivia/gui_restoration.py#load_restoration_image [src/archivia/gui_restoration.py:L79-L100]
-- tests/test_gui_restoration.py#RestorationGuiTests.test_rgb_pixel_order_and_copy [tests/test_gui_restoration.py:L15-L21] --calls (inferred)--> src/archivia/gui_restoration.py#array_to_image [src/archivia/gui_restoration.py:L103-L110]
-- tests/test_gui_restoration.py#RestorationGuiTests.test_rgba_pixel_order_and_copy [tests/test_gui_restoration.py:L35-L41] --calls (inferred)--> src/archivia/gui_restoration.py#array_to_image [src/archivia/gui_restoration.py:L103-L110]
+- tests/test_gui_restoration.py#RestorationGuiTests.test_load_png_with_alpha [tests/test_gui_restoration.py:L43-L54] --calls (inferred)--> src/archivia/gui_restoration.py#array_to_image [src/archivia/gui_restoration.py:L106-L113]
+- tests/test_gui_restoration.py#RestorationGuiTests.test_load_png_with_alpha [tests/test_gui_restoration.py:L43-L54] --calls (inferred)--> src/archivia/gui_restoration.py#load_restoration_image [src/archivia/gui_restoration.py:L82-L103]
+- tests/test_gui_restoration.py#RestorationGuiTests.test_rgb_pixel_order_and_copy [tests/test_gui_restoration.py:L15-L21] --calls (inferred)--> src/archivia/gui_restoration.py#array_to_image [src/archivia/gui_restoration.py:L106-L113]
+- tests/test_gui_restoration.py#RestorationGuiTests.test_rgba_pixel_order_and_copy [tests/test_gui_restoration.py:L35-L41] --calls (inferred)--> src/archivia/gui_restoration.py#array_to_image [src/archivia/gui_restoration.py:L106-L113]
 
 ## Relações de entrada
 

@@ -36,6 +36,8 @@
 
 ## Relações de entrada
 
+- src/archivia/gui_restoration.py#RestorationDialog._residual_eligible_count [src/archivia/gui_restoration.py:L1368-L1375] --calls (inferred)--> src/archivia/gui_restoration_band_map.py#cell_value [src/archivia/gui_restoration_band_map.py:L7-L17]
+- src/archivia/gui_restoration.py#RestorationDialog._review_regional_residual [src/archivia/gui_restoration.py:L1414-L1434] --calls (inferred)--> src/archivia/gui_restoration_band_map.py#ResidualMapDialog [src/archivia/gui_restoration_band_map.py:L61-L104]
 - src/archivia/gui_restoration_band_map.py [src/archivia/gui_restoration_band_map.py:L1-L105] --contains (extracted)--> src/archivia/gui_restoration_band_map.py#ResidualMapDialog [src/archivia/gui_restoration_band_map.py:L61-L104]
 - src/archivia/gui_restoration_band_map.py [src/archivia/gui_restoration_band_map.py:L1-L105] --contains (extracted)--> src/archivia/gui_restoration_band_map.py#ResidualMapWidget [src/archivia/gui_restoration_band_map.py:L20-L58]
 - src/archivia/gui_restoration_band_map.py [src/archivia/gui_restoration_band_map.py:L1-L105] --contains (extracted)--> src/archivia/gui_restoration_band_map.py#cell_value [src/archivia/gui_restoration_band_map.py:L7-L17]

@@ -29,9 +29,9 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._begin_clone [src/archivia/gui_restoration.py:L1714-L1724] --calls (inferred)--> src/archivia/restoration_clone.py#CloneStroke [src/archivia/restoration_clone.py:L5-L80]
-- src/archivia/gui_restoration.py#RestorationDialog._edit_mask_segment [src/archivia/gui_restoration.py:L1835-L1872] --calls (inferred)--> src/archivia/restoration_clone.py#CloneStroke.add_point [src/archivia/restoration_clone.py:L64-L77]
-- src/archivia/gui_restoration.py#RestorationDialog._edit_mask_segment [src/archivia/gui_restoration.py:L1835-L1872] --calls (inferred)--> src/archivia/restoration_clone.py#CloneStroke.break_segment [src/archivia/restoration_clone.py:L79-L80]
+- src/archivia/gui_restoration.py#RestorationDialog._begin_clone [src/archivia/gui_restoration.py:L1867-L1877] --calls (inferred)--> src/archivia/restoration_clone.py#CloneStroke [src/archivia/restoration_clone.py:L5-L80]
+- src/archivia/gui_restoration.py#RestorationDialog._edit_mask_segment [src/archivia/gui_restoration.py:L1988-L2025] --calls (inferred)--> src/archivia/restoration_clone.py#CloneStroke.add_point [src/archivia/restoration_clone.py:L64-L77]
+- src/archivia/gui_restoration.py#RestorationDialog._edit_mask_segment [src/archivia/gui_restoration.py:L1988-L2025] --calls (inferred)--> src/archivia/restoration_clone.py#CloneStroke.break_segment [src/archivia/restoration_clone.py:L79-L80]
 - src/archivia/restoration_clone.py [src/archivia/restoration_clone.py:L1-L95] --contains (extracted)--> src/archivia/restoration_clone.py#CloneStroke [src/archivia/restoration_clone.py:L5-L80]
 - src/archivia/restoration_clone.py [src/archivia/restoration_clone.py:L1-L95] --contains (extracted)--> src/archivia/restoration_clone.py#clone_stroke [src/archivia/restoration_clone.py:L83-L94]
 - src/archivia/restoration_clone.py#CloneStroke [src/archivia/restoration_clone.py:L5-L80] --contains (extracted)--> src/archivia/restoration_clone.py#CloneStroke.__init__ [src/archivia/restoration_clone.py:L6-L41]

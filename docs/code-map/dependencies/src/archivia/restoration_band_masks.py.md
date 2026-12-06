@@ -17,7 +17,7 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._generate_regional_mask.operation [src/archivia/gui_restoration.py:L1297-L1299] --calls (inferred)--> src/archivia/restoration_band_masks.py#propose_band_mask [src/archivia/restoration_band_masks.py:L9-L84]
+- src/archivia/gui_restoration.py#RestorationDialog._generate_regional_mask.operation [src/archivia/gui_restoration.py:L1328-L1330] --calls (inferred)--> src/archivia/restoration_band_masks.py#propose_band_mask [src/archivia/restoration_band_masks.py:L9-L84]
 - src/archivia/restoration_band_masks.py [src/archivia/restoration_band_masks.py:L1-L85] --contains (extracted)--> src/archivia/restoration_band_masks.py#propose_band_mask [src/archivia/restoration_band_masks.py:L9-L84]
 - src/archivia/restoration_band_masks.py#propose_band_mask [src/archivia/restoration_band_masks.py:L9-L84] --calls (extracted)--> src/archivia/restoration_band_masks.py#propose_band_mask.unavailable [src/archivia/restoration_band_masks.py:L42-L45]
 - src/archivia/restoration_band_masks.py#propose_band_mask [src/archivia/restoration_band_masks.py:L9-L84] --contains (extracted)--> src/archivia/restoration_band_masks.py#propose_band_mask.unavailable [src/archivia/restoration_band_masks.py:L42-L45]
