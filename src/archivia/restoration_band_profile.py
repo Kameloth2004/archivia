@@ -67,7 +67,24 @@ def _measure(first, second, start, period, bins, modeled_orders):
     scatter = float(np.median([_rms(c-center)
                     for cycles,center in ((a,left),(b,right)) for c in cycles]))
     supported = bool(rms>=.75 and disagreement<=rms*.75 and scatter<=rms)
-    return dict(profile=full.tolist(),modeled_profile=harmonic.tolist(),
+    # The omitted waveform needs its own evidence: a strong fundamental
+    # must not authorize correction of unrelated high-frequency noise.
+    def omitted(values):
+        spectrum = np.fft.rfft(values,axis=-1)
+        spectrum[...,modeled_orders] = 0
+        return np.fft.irfft(spectrum,n=bins,axis=-1)
+    rem_left,rem_right = omitted(left),omitted(right)
+    rem_rms = _rms(remainder)
+    rem_disagreement = _rms(rem_left-rem_right)
+    rem_scatter = float(np.median([_rms(c-center)
+        for cycles,center in ((omitted(a),rem_left),(omitted(b),rem_right))
+        for c in cycles]))
+    remaining_supported = bool(rem_rms>=.75 and rem_disagreement<=rem_rms*.75
+                               and rem_scatter<=rem_rms)
+    return dict(remaining_supported=remaining_supported,
+                remaining_half_disagreement_rms=rem_disagreement,
+                remaining_cycle_scatter_rms=rem_scatter,
+                profile=full.tolist(),modeled_profile=harmonic.tolist(),
                 remaining_profile=remainder.tolist(),full_rms=rms,
                 modeled_rms=_rms(harmonic),remaining_rms=_rms(remainder),
                 half_disagreement_rms=disagreement,cycle_scatter_rms=scatter,
