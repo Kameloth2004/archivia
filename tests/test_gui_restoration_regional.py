@@ -240,6 +240,52 @@ class RegionalGuiTests(unittest.TestCase):
         np.testing.assert_array_equal(d._session.current,result)
         self.assertTrue(d._session.history[-1][1]["refine_persistent"])
 
+    def test_profile_full_review_preview_and_history(self):
+        d = self.dialog
+        self.analyze()
+        d.regional_method.setCurrentIndex(d.regional_method.findData("profile_full"))
+        self.assertFalse(d.regional_profile_panel.isHidden())
+        self.assertFalse(d.preview.isEnabled())
+        self.dispatch(d.regional_profile_analyze.click)
+        with patch("archivia.gui_restoration.ProfileReviewDialog.exec",
+                   return_value=QDialog.DialogCode.Rejected):
+            d.regional_profile_review.click()
+        self.assertFalse(d.preview.isEnabled())
+        with patch("archivia.gui_restoration.ProfileReviewDialog.exec",
+                   return_value=QDialog.DialogCode.Accepted):
+            d.regional_profile_review.click()
+        self.assertTrue(d.preview.isEnabled())
+        self.dispatch(d.preview.click)
+        result,_,params = d._session.pending
+        self.assertEqual(params["band_method"],"profile_full")
+        self.assertLess(params["profile_luma_after"],params["profile_luma_before"])
+        self.assertIs(d._session.current,self.source)
+        np.testing.assert_array_equal(result[:,:,3],self.source[:,:,3])
+        np.testing.assert_array_equal(result[self.source[:,:,3]==0],
+                                      self.source[self.source[:,:,3]==0])
+        self.assertTrue(all(type(v) in (int,float,str,bool) for v in params.values()))
+        d._apply()
+        self.assertIsNone(d._regional_profile_cache)
+        self.assertFalse(d.preview.isEnabled())
+        self.assertEqual(d._session.history[-1][1]["band_method"],"profile_full")
+
+    def test_profile_review_invalidates_on_channel_and_method_change(self):
+        d = self.dialog
+        self.analyze()
+        d.regional_method.setCurrentIndex(d.regional_method.findData("profile_full"))
+        self.dispatch(d.regional_profile_analyze.click)
+        with patch("archivia.gui_restoration.ProfileReviewDialog.exec",
+                   return_value=QDialog.DialogCode.Accepted):
+            d.regional_profile_review.click()
+        self.assertTrue(d.preview.isEnabled())
+        d.regional_profile_channel.setCurrentIndex(1)
+        self.assertFalse(d.preview.isEnabled())
+        self.assertFalse(d._regional_profile_reviewed)
+        self.assertIsNotNone(d._regional_profile_cache)
+        d.regional_method.setCurrentIndex(d.regional_method.findData("profile_remaining"))
+        self.assertIsNone(d._regional_profile_cache)
+        self.assertFalse(d.preview.isEnabled())
+
     def test_no_candidate_does_not_enable_preview(self):
         d = self.dialog
         d._loaded(np.full((360,192,3),120,dtype=np.uint8))
