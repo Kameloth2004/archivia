@@ -18,7 +18,7 @@ from .restoration_band_masks import propose_band_mask
 from .restoration_band_hybrid import preview_band_hybrid
 from .restoration_band_local import diagnose_local_band_residual
 from .restoration_band_correct_local import preview_local_band_correction
-from .gui_restoration_band_map import ResidualMapDialog, cell_value
+from .gui_restoration_band_map import ResidualMapDialog, ResidualComparisonDialog, cell_value
 from . import restoration, restoration_detail
 from .gui_restoration_charts import ChannelField, HistogramChart, CurveChart
 from .gui_restoration_layout import DARK_STYLE, ToolNavigator, heading, scroll_page, slider_field
@@ -563,6 +563,9 @@ class RestorationDialog(QDialog):
         self.regional_residual_analyze.clicked.connect(self._analyze_regional_residual)
         self.regional_residual_map = QPushButton("Revisar mapa residual")
         self.regional_residual_map.clicked.connect(self._review_regional_residual)
+        self.regional_residual_compare = QPushButton("Comparar resíduos da prévia")
+        self.regional_residual_compare.clicked.connect(self._compare_regional_residual)
+        self.regional_residual_compare.setEnabled(False)
         self.regional_residual_info = QLabel("Analise e revise o mapa antes da prévia.")
         self.regional_residual_info.setWordWrap(True)
         self.regional_residual_channel = QComboBox()
@@ -571,7 +574,7 @@ class RestorationDialog(QDialog):
         self.regional_residual_channel.addItem("Somente cor","chroma")
         self.regional_residual_channel.currentIndexChanged.connect(self._residual_channel_changed)
         for widget in (self.regional_residual_analyze,self.regional_residual_map,
-                       self.regional_residual_info,QLabel("Componentes a corrigir"),
+                       self.regional_residual_compare,self.regional_residual_info,QLabel("Componentes a corrigir"),
                        self.regional_residual_channel):
             residual_layout.addWidget(widget)
         self.regional_residual_panel.hide()
@@ -579,6 +582,7 @@ class RestorationDialog(QDialog):
         params_layout.addWidget(self.regional_panel)
         self._regional_residual_cache = None
         self._regional_residual_reviewed = False
+        self._regional_comparison = None
         self._regional_data = []
         self._regional_mask_cache = None
         self.regional_method.currentIndexChanged.connect(self._regional_method_changed)
@@ -1290,6 +1294,7 @@ class RestorationDialog(QDialog):
             self._fields["period"].setValue(value)
 
     def _clear_regional_mask(self):
+        self._regional_comparison = None
         self._regional_residual_cache = None
         self._regional_residual_reviewed = False
         self.regional_residual_info.setText("Analise e revise o mapa antes da prévia.")
@@ -1433,6 +1438,24 @@ class RestorationDialog(QDialog):
             self._update_residual_info()
             self._update_history_buttons()
 
+    def _comparison_ready(self):
+        return (self._regional_comparison is not None and self._session is not None
+                and self._session.pending is not None
+                and self._session.current is self._regional_comparison[0]
+                and self._session.pending[0] is self._regional_comparison[1])
+
+    def _compare_regional_residual(self):
+        if (self._worker is not None or self._stroke_target is not None
+                or self.filter.currentText() != REGIONAL_FILTER
+                or self.regional_method.currentData() != "residual" or not self._comparison_ready()):
+            return
+        before,after,report = self._regional_comparison
+        dialog = ResidualComparisonDialog(array_to_image(before),array_to_image(after),report,self)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
+
     def _preview_regional_residual(self, period):
         cache = self._regional_residual_cache
         if (not self._regional_residual_reviewed or cache is None
@@ -1464,7 +1487,7 @@ class RestorationDialog(QDialog):
                         params[f"residual_{name}_{key}"] = metric[key]
             if protection is not None:
                 params["pixels_protegidos"] = int(protection.sum())
-            return result,preview_difference(original,result),REGIONAL_FILTER,params
+            return (result,preview_difference(original,result),REGIONAL_FILTER,params),report
         def accepted(payload):
             if not self._preview_requests.accepts(revision) or self._session.current is not source:
                 return
@@ -1472,7 +1495,10 @@ class RestorationDialog(QDialog):
                 self.status.setText("Nenhuma alteração residual elegível nesta intensidade.")
                 self._update_history_buttons()
                 return
-            self._show_result(payload)
+            preview,report = payload
+            self._show_result(preview)
+            self._regional_comparison = (source,self._session.pending[0],report)
+            self._update_history_buttons()
         self._start(operation,accepted)
 
     def _clear_regional_diagnosis(self):
@@ -2080,6 +2106,7 @@ class RestorationDialog(QDialog):
         self._preview(automatic=True)
 
     def _invalidate_pending(self, *_args, keep_regional=False, keep_regional_mask=True):
+        self._regional_comparison = None
         had_regional_mask = self._regional_mask_cache is not None
         if not keep_regional:
             self._clear_regional_diagnosis()
@@ -2114,6 +2141,7 @@ class RestorationDialog(QDialog):
         residual = method == "residual"
         self.regional_residual_analyze.setEnabled(bool(ready and candidate and residual and self._stroke_target is None))
         self.regional_residual_map.setEnabled(bool(ready and residual and self._regional_residual_cache is not None and self._stroke_target is None))
+        self.regional_residual_compare.setEnabled(bool(regional and residual and fresh and self._stroke_target is None and self._comparison_ready()))
         self.regional_mask_button.setEnabled(bool(ready and candidate and contextual and self._stroke_target is None))
         self.regional_mix.setEnabled(self.regional_method.currentData() == "hybrid")
         mask_ready = self._regional_mask_cache is not None
