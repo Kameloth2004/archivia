@@ -18,3 +18,4 @@
 ## Relações de entrada
 
 - src/archivia/restoration_band_correct_profile.py [src/archivia/restoration_band_correct_profile.py:L1-L158] --contains (extracted)--> src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L8-L157]
+- tests/test_restoration_band_correct_profile.py#ProfileCorrectionTests.preview [tests/test_restoration_band_correct_profile.py:L23-L26] --calls (inferred)--> src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L8-L157]
