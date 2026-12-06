@@ -36,3 +36,4 @@
 - src/archivia/restoration_band_profile.py#_measure [src/archivia/restoration_band_profile.py:L47-L74] --calls (extracted)--> src/archivia/restoration_band_profile.py#_integrate [src/archivia/restoration_band_profile.py:L29-L39]
 - src/archivia/restoration_band_profile.py#_measure [src/archivia/restoration_band_profile.py:L47-L74] --calls (extracted)--> src/archivia/restoration_band_profile.py#_rms [src/archivia/restoration_band_profile.py:L42-L44]
 - src/archivia/restoration_band_profile.py#diagnose_periodic_profile [src/archivia/restoration_band_profile.py:L77-L136] --calls (extracted)--> src/archivia/restoration_band_profile.py#_measure [src/archivia/restoration_band_profile.py:L47-L74]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25] --calls (inferred)--> src/archivia/restoration_band_profile.py#diagnose_periodic_profile [src/archivia/restoration_band_profile.py:L77-L136]
