@@ -15,8 +15,8 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._edit_color_sample [src/archivia/gui_restoration.py:L1933-L1975] --calls (inferred)--> src/archivia/restoration_color_select.py#merge_selection [src/archivia/restoration_color_select.py:L50-L64]
-- src/archivia/gui_restoration.py#RestorationDialog._edit_color_sample [src/archivia/gui_restoration.py:L1933-L1975] --calls (inferred)--> src/archivia/restoration_color_select.py#select_color [src/archivia/restoration_color_select.py:L5-L47]
+- src/archivia/gui_restoration.py#RestorationDialog._edit_color_sample [src/archivia/gui_restoration.py:L2095-L2137] --calls (inferred)--> src/archivia/restoration_color_select.py#merge_selection [src/archivia/restoration_color_select.py:L50-L64]
+- src/archivia/gui_restoration.py#RestorationDialog._edit_color_sample [src/archivia/gui_restoration.py:L2095-L2137] --calls (inferred)--> src/archivia/restoration_color_select.py#select_color [src/archivia/restoration_color_select.py:L5-L47]
 - src/archivia/restoration_color_select.py [src/archivia/restoration_color_select.py:L1-L65] --contains (extracted)--> src/archivia/restoration_color_select.py#merge_selection [src/archivia/restoration_color_select.py:L50-L64]
 - src/archivia/restoration_color_select.py [src/archivia/restoration_color_select.py:L1-L65] --contains (extracted)--> src/archivia/restoration_color_select.py#select_color [src/archivia/restoration_color_select.py:L5-L47]
 - tests/test_restoration_color_select.py#ColorSelectionTests.test_disconnected [tests/test_restoration_color_select.py:L28-L30] --calls (inferred)--> src/archivia/restoration_color_select.py#select_color [src/archivia/restoration_color_select.py:L5-L47]

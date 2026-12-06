@@ -52,9 +52,9 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._compare_regional_residual [src/archivia/gui_restoration.py:L1451-L1461] --calls (inferred)--> src/archivia/gui_restoration_band_map.py#ResidualComparisonDialog [src/archivia/gui_restoration_band_map.py:L148-L199]
-- src/archivia/gui_restoration.py#RestorationDialog._residual_eligible_count [src/archivia/gui_restoration.py:L1377-L1384] --calls (inferred)--> src/archivia/gui_restoration_band_map.py#cell_value [src/archivia/gui_restoration_band_map.py:L7-L17]
-- src/archivia/gui_restoration.py#RestorationDialog._review_regional_residual [src/archivia/gui_restoration.py:L1423-L1443] --calls (inferred)--> src/archivia/gui_restoration_band_map.py#ResidualMapDialog [src/archivia/gui_restoration_band_map.py:L61-L104]
+- src/archivia/gui_restoration.py#RestorationDialog._compare_regional_residual [src/archivia/gui_restoration.py:L1480-L1490] --calls (inferred)--> src/archivia/gui_restoration_band_map.py#ResidualComparisonDialog [src/archivia/gui_restoration_band_map.py:L148-L199]
+- src/archivia/gui_restoration.py#RestorationDialog._residual_eligible_count [src/archivia/gui_restoration.py:L1406-L1413] --calls (inferred)--> src/archivia/gui_restoration_band_map.py#cell_value [src/archivia/gui_restoration_band_map.py:L7-L17]
+- src/archivia/gui_restoration.py#RestorationDialog._review_regional_residual [src/archivia/gui_restoration.py:L1452-L1472] --calls (inferred)--> src/archivia/gui_restoration_band_map.py#ResidualMapDialog [src/archivia/gui_restoration_band_map.py:L61-L104]
 - src/archivia/gui_restoration_band_map.py [src/archivia/gui_restoration_band_map.py:L1-L200] --contains (extracted)--> src/archivia/gui_restoration_band_map.py#ResidualComparisonDialog [src/archivia/gui_restoration_band_map.py:L148-L199]
 - src/archivia/gui_restoration_band_map.py [src/archivia/gui_restoration_band_map.py:L1-L200] --contains (extracted)--> src/archivia/gui_restoration_band_map.py#ResidualComparisonWidget [src/archivia/gui_restoration_band_map.py:L107-L145]
 - src/archivia/gui_restoration_band_map.py [src/archivia/gui_restoration_band_map.py:L1-L200] --contains (extracted)--> src/archivia/gui_restoration_band_map.py#ResidualMapDialog [src/archivia/gui_restoration_band_map.py:L61-L104]

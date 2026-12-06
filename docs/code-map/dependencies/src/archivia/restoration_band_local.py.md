@@ -23,7 +23,7 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._analyze_regional_residual [src/archivia/gui_restoration.py:L1399-L1421] --calls (inferred)--> src/archivia/restoration_band_local.py#diagnose_local_band_residual [src/archivia/restoration_band_local.py:L89-L158]
+- src/archivia/gui_restoration.py#RestorationDialog._analyze_regional_residual [src/archivia/gui_restoration.py:L1428-L1450] --calls (inferred)--> src/archivia/restoration_band_local.py#diagnose_local_band_residual [src/archivia/restoration_band_local.py:L89-L158]
 - src/archivia/restoration_band_correct_local.py#_fixed_measurement [src/archivia/restoration_band_correct_local.py:L38-L80] --calls (inferred)--> src/archivia/restoration_band_local.py#_local_channel [src/archivia/restoration_band_local.py:L45-L86]
 - src/archivia/restoration_band_correct_local.py#_fixed_measurement [src/archivia/restoration_band_correct_local.py:L38-L80] --calls (inferred)--> src/archivia/restoration_band_local.py#_profiles [src/archivia/restoration_band_local.py:L9-L42]
 - src/archivia/restoration_band_correct_local.py#_refine_persistent [src/archivia/restoration_band_correct_local.py:L240-L313] --calls (inferred)--> src/archivia/restoration_band_local.py#_local_channel [src/archivia/restoration_band_local.py:L45-L86]

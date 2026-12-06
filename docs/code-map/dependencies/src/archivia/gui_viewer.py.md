@@ -133,7 +133,7 @@
 ## Relações de entrada
 
 - src/archivia/gui_explorer.py#ExplorerPanel._open_preview_for_item [src/archivia/gui_explorer.py:L666-L690] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog [src/archivia/gui_viewer.py:L206-L555]
-- src/archivia/gui_restoration.py#load_restoration_image [src/archivia/gui_restoration.py:L82-L103] --calls (inferred)--> src/archivia/gui_viewer.py#verified_file [src/archivia/gui_viewer.py:L46-L66]
+- src/archivia/gui_restoration.py#load_restoration_image [src/archivia/gui_restoration.py:L85-L106] --calls (inferred)--> src/archivia/gui_viewer.py#verified_file [src/archivia/gui_viewer.py:L46-L66]
 - src/archivia/gui_restoration_upscale.py#UpscaleDialog.__init__ [src/archivia/gui_restoration_upscale.py:L30-L64] --calls (inferred)--> src/archivia/gui_viewer.py#ZoomImageView.set_image [src/archivia/gui_viewer.py:L152-L156]
 - src/archivia/gui_restoration_view.py#RestorationView [src/archivia/gui_restoration_view.py:L9-L285] --extends (inferred)--> src/archivia/gui_viewer.py#ZoomImageView [src/archivia/gui_viewer.py:L118-L203]
 - src/archivia/gui_viewer.py [src/archivia/gui_viewer.py:L1-L556] --contains (extracted)--> src/archivia/gui_viewer.py#FilePreviewDialog [src/archivia/gui_viewer.py:L206-L555]
