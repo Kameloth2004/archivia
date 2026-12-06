@@ -1,0 +1,90 @@
+"""Read-only review of phase-folded regional evidence."""
+from PySide6.QtCore import Qt, QPointF
+from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
+from PySide6.QtWidgets import (QDialog, QWidget, QVBoxLayout, QComboBox,
+                               QLabel, QPushButton, QHBoxLayout)
+
+
+def eligible_profiles(report, mode, channel):
+    names = {"both":("luma","red_green","blue_green"),
+             "luma":("luma",),"chroma":("red_green","blue_green")}[channel]
+    flag = "remaining_supported" if mode=="remaining" else "supported"
+    return [(cell,name,metric) for cell in report["cells"]
+            for name,metric in cell["channels"].items()
+            if name in names and metric[flag]]
+
+
+class ProfileChart(QWidget):
+    def __init__(self,parent=None):
+        super().__init__(parent)
+        self.metric = None
+        self.setMinimumHeight(220)
+
+    def paintEvent(self,event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(),QColor("#151e29"))
+        if self.metric is None:
+            return
+        keys = ("profile","modeled_profile","remaining_profile")
+        peak = max(1.,max(abs(v) for k in keys for v in self.metric[k]))
+        w,h = max(1,self.width()-40),max(1,self.height()-40)
+        painter.setPen(QPen(QColor("#637181"),1))
+        painter.drawLine(20,self.height()//2,20+w,self.height()//2)
+        for key,color in zip(keys,("#63b9dd","#55bc94","#e6b65c")):
+            values = self.metric[key]
+            points = [QPointF(20+w*i/len(values),20+h*(.5-v/(2*peak)))
+                      for i,v in enumerate(values+[values[0]])]
+            painter.setPen(QPen(QColor(color),2))
+            painter.drawPolyline(QPolygonF(points))
+
+
+class ProfileReviewDialog(QDialog):
+    def __init__(self,report,mode,channel,parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Revisão do perfil periódico")
+        self.resize(760,460)
+        self.entries = eligible_profiles(report,mode,channel)
+        layout = QVBoxLayout(self)
+        intro = QLabel(f"Período: {report['period']:.2f} px | "
+                       f"Ordens representadas: {report['modeled_orders']} | "
+                       f"Regiões/canais elegíveis: {len(self.entries)}")
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
+        self.selector = QComboBox()
+        labels = {"luma":"Luminosidade","red_green":"R−G","blue_green":"B−G"}
+        for cell,name,metric in self.entries:
+            self.selector.addItem(f"Linha {cell['row']+1}, coluna {cell['column']+1} — {labels[name]}")
+        layout.addWidget(self.selector)
+        self.chart = ProfileChart()
+        layout.addWidget(self.chart,1)
+        legend = QLabel("Azul: perfil completo | verde: ordens representadas | amarelo: complemento. "
+                        "Evidência periódica não comprova dano; revise antes de corrigir.")
+        legend.setWordWrap(True)
+        layout.addWidget(legend)
+        self.summary = QLabel()
+        self.summary.setWordWrap(True)
+        layout.addWidget(self.summary)
+        buttons = QHBoxLayout()
+        close = QPushButton("Fechar sem confirmar")
+        close.clicked.connect(self.reject)
+        confirm = QPushButton("Confirmar revisão")
+        confirm.setEnabled(bool(self.entries))
+        confirm.clicked.connect(self.accept)
+        buttons.addWidget(close)
+        buttons.addWidget(confirm)
+        layout.addLayout(buttons)
+        self.selector.currentIndexChanged.connect(self._refresh)
+        self._refresh()
+
+    def _refresh(self,*args):
+        index = self.selector.currentIndex()
+        if not 0<=index<len(self.entries):
+            self.summary.setText("Nenhum perfil elegível para o modo e os canais escolhidos.")
+            return
+        _,_,m = self.entries[index]
+        self.chart.metric = m
+        self.chart.update()
+        self.summary.setText(f"RMS completo: {m['full_rms']:.2f} | "
+            f"Representado: {m['modeled_rms']:.2f} | Complementar: {m['remaining_rms']:.2f} | "
+            f"Ciclos por metade: {m['cycles']} | Dispersão: {m['cycle_scatter_rms']:.2f} | "
+            f"Dispersão complementar: {m['remaining_cycle_scatter_rms']:.2f}")
