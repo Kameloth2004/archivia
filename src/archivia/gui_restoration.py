@@ -573,9 +573,13 @@ class RestorationDialog(QDialog):
         self.regional_residual_channel.addItem("Somente luminosidade","luma")
         self.regional_residual_channel.addItem("Somente cor","chroma")
         self.regional_residual_channel.currentIndexChanged.connect(self._residual_channel_changed)
+        self.regional_residual_refine = QCheckBox("Segunda passagem seletiva")
+        self.regional_residual_refine.setChecked(False)
+        self.regional_residual_refine.setToolTip("Testa uma correção adicional conservadora apenas nos resíduos persistentes. O motor pode rejeitá-la.")
+        self.regional_residual_refine.toggled.connect(self._parameter_changed)
         for widget in (self.regional_residual_analyze,self.regional_residual_map,
                        self.regional_residual_compare,self.regional_residual_info,QLabel("Componentes a corrigir"),
-                       self.regional_residual_channel):
+                       self.regional_residual_channel,self.regional_residual_refine):
             residual_layout.addWidget(widget)
         self.regional_residual_panel.hide()
         regional_row.addWidget(self.regional_residual_panel)
@@ -1470,17 +1474,23 @@ class RestorationDialog(QDialog):
         protection = self._protection.copy() if self._protection is not None else None
         strength = self._fields["strength_percent"].value()
         channel = self.regional_residual_channel.currentData()
+        refine = self.regional_residual_refine.isChecked()
         revision = self._preview_requests.take()
         def operation():
             result,report = preview_local_band_correction(source,period=period,
                 strength_percent=strength,correct_luma=channel!="chroma",
-                correct_chroma=channel!="luma",protected_mask=protection)
+                correct_chroma=channel!="luma",protected_mask=protection,
+                refine_persistent=refine)
             if report["status"] != "preview_ready" or not report["changed_pixels"]:
                 return None
             params = dict(band_method="residual",period=report["period"],
                           strength_percent=strength,residual_channel=channel,
                           band_regions=report["eligible_cells"],band_total_regions=report["analyzed_cells"],
                           max_applied_shift=report["max_applied_shift"],changed_pixels=report["changed_pixels"])
+            params["refine_persistent"] = refine
+            if refine:
+                for key,value in report["refinement"].items():
+                    params[f"refinement_{key}"] = value
             for name,metric in report["channels"].items():
                 for key in ("components","before_rms","after_rms","reduction_percent"):
                     if metric[key] is not None:
@@ -2141,6 +2151,7 @@ class RestorationDialog(QDialog):
         residual = method == "residual"
         self.regional_residual_analyze.setEnabled(bool(ready and candidate and residual and self._stroke_target is None))
         self.regional_residual_map.setEnabled(bool(ready and residual and self._regional_residual_cache is not None and self._stroke_target is None))
+        self.regional_residual_refine.setEnabled(bool(regional and residual and ready and self._stroke_target is None))
         self.regional_residual_compare.setEnabled(bool(regional and residual and fresh and self._stroke_target is None and self._comparison_ready()))
         self.regional_mask_button.setEnabled(bool(ready and candidate and contextual and self._stroke_target is None))
         self.regional_mix.setEnabled(self.regional_method.currentData() == "hybrid")
@@ -2365,6 +2376,17 @@ class RestorationDialog(QDialog):
                     reduction = params.get(key+"reduction_percent")
                     if reduction is not None:
                         text += f" | redução {reduction:.1f}%" if reduction>=0 else f" | aumento {-reduction:.1f}% — revise"
+            if params.get("refine_persistent"):
+                status = params.get("refinement_status")
+                labels = {"accepted":"aceita", "no_targets":"sem alvos elegíveis",
+                          "no_changes":"sem alteração adicional",
+                          "rejected_by_measurement":"rejeitada pela medição RMS",
+                          "rejected_by_shift_limit":"rejeitada pelo limite de deslocamento"}
+                text += f"\nSegunda passagem: {labels.get(status,'não concluída')}"
+                if status == "accepted":
+                    text += f" | pixels adicionais alterados: {params['refinement_additional_changed_pixels']}"
+                else:
+                    text += " — mantida a primeira passagem."
             self.preview_origin.setText(text)
         elif name == REGIONAL_FILTER and "band_before_rms" in params:
             reduction = params.get("band_reduction_percent")
