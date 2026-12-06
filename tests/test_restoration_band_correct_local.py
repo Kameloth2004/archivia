@@ -81,6 +81,45 @@ class LocalCorrectionTests(unittest.TestCase):
         _, report = self.preview(flat)
         self.assertEqual(report["regions"],[])
 
+    def test_refinement_improves_persistent_regions_within_total_budget(self):
+        image = self.fixture(10)
+        first,initial = self.preview(image,strength_percent=50)
+        result,report = self.preview(image,strength_percent=50,refine_persistent=True)
+        self.assertEqual(report["refinement"]["status"],"accepted")
+        self.assertGreater(report["refinement"]["additional_changed_pixels"],0)
+        self.assertLess(report["channels"]["luma"]["after_rms"],
+                        initial["channels"]["luma"]["after_rms"])
+        self.assertLessEqual(np.abs(result.astype(int)-image.astype(int)).max(),12)
+        self.assertLessEqual(np.abs(result.astype(int)-first.astype(int)).max(),4)
+        self.assertEqual(report["changed_pixels"],np.count_nonzero(result!=image))
+        json.dumps(report,allow_nan=False)
+
+    def test_refinement_preserves_protection_and_clean_regions(self):
+        gray = self.fixture(np.where(self.y<384,10.,.25))
+        alpha = np.full_like(gray,255)
+        alpha[40:48,40:48] = 0
+        image = np.dstack((gray,gray,gray,alpha))
+        source = image.copy()
+        protection = np.zeros(gray.shape,dtype=bool)
+        protection[80:88,80:88] = True
+        selection = np.zeros(gray.shape,dtype=bool)
+        selection[:384] = True
+        result,report = self.preview(image,strength_percent=50,refine_persistent=True,
+            protected_mask=protection,selection_mask=selection)
+        np.testing.assert_array_equal(result[~selection|protection|(alpha==0)],
+                                      source[~selection|protection|(alpha==0)])
+        np.testing.assert_array_equal(result[:,:,3],alpha)
+        np.testing.assert_array_equal(image,source)
+        self.assertLessEqual(report["max_applied_shift"],12)
+
+    def test_refinement_zero_strength_and_validation(self):
+        image = self.fixture()
+        result,report = self.preview(image,strength_percent=0,refine_persistent=True)
+        np.testing.assert_array_equal(result,image)
+        self.assertEqual(report["refinement"]["status"],"no_targets")
+        with self.assertRaises(ValueError):
+            self.preview(image,refine_persistent=1)
+
     def test_shared_boundaries_and_inactive_cells(self):
         values = np.array([[8+2j,4+1j],[2-1j,0j]])
         active = np.array([[True,True],[True,False]])
