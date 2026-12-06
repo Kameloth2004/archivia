@@ -27,7 +27,7 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._preview_regional_residual.operation [src/archivia/gui_restoration.py:L1451-L1467] --calls (inferred)--> src/archivia/restoration_band_correct_local.py#preview_local_band_correction [src/archivia/restoration_band_correct_local.py:L83-L217]
+- src/archivia/gui_restoration.py#RestorationDialog._preview_regional_residual.operation [src/archivia/gui_restoration.py:L1474-L1490] --calls (inferred)--> src/archivia/restoration_band_correct_local.py#preview_local_band_correction [src/archivia/restoration_band_correct_local.py:L83-L217]
 - src/archivia/restoration_band_correct_local.py [src/archivia/restoration_band_correct_local.py:L1-L218] --contains (extracted)--> src/archivia/restoration_band_correct_local.py#_axis_weights [src/archivia/restoration_band_correct_local.py:L22-L28]
 - src/archivia/restoration_band_correct_local.py [src/archivia/restoration_band_correct_local.py:L1-L218] --contains (extracted)--> src/archivia/restoration_band_correct_local.py#_coefficient_nodes [src/archivia/restoration_band_correct_local.py:L7-L19]
 - src/archivia/restoration_band_correct_local.py [src/archivia/restoration_band_correct_local.py:L1-L218] --contains (extracted)--> src/archivia/restoration_band_correct_local.py#_fixed_measurement [src/archivia/restoration_band_correct_local.py:L38-L80]

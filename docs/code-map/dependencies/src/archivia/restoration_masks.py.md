@@ -29,11 +29,11 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._edit_mask_segment [src/archivia/gui_restoration.py:L1988-L2025] --calls (inferred)--> src/archivia/restoration_masks.py#edit_stroke [src/archivia/restoration_masks.py:L81-L91]
-- src/archivia/gui_restoration.py#RestorationDialog._edit_mask_shape [src/archivia/gui_restoration.py:L1941-L1967] --calls (inferred)--> src/archivia/restoration_masks.py#edit_shape [src/archivia/restoration_masks.py:L107-L143]
-- src/archivia/gui_restoration.py#RestorationDialog._preview [src/archivia/gui_restoration.py:L2228-L2310] --calls (inferred)--> src/archivia/restoration_masks.py#prepare_reference_masks [src/archivia/restoration_masks.py:L57-L78]
-- src/archivia/gui_restoration.py#RestorationDialog._preview.operation [src/archivia/gui_restoration.py:L2303-L2306] --calls (inferred)--> src/archivia/restoration_masks.py#preserve_protected [src/archivia/restoration_masks.py:L94-L104]
-- src/archivia/gui_restoration.py#RestorationDialog._render_mask [src/archivia/gui_restoration.py:L1824-L1843] --calls (inferred)--> src/archivia/restoration_masks.py#reference_overlay [src/archivia/restoration_masks.py:L41-L54]
+- src/archivia/gui_restoration.py#RestorationDialog._edit_mask_segment [src/archivia/gui_restoration.py:L2014-L2051] --calls (inferred)--> src/archivia/restoration_masks.py#edit_stroke [src/archivia/restoration_masks.py:L81-L91]
+- src/archivia/gui_restoration.py#RestorationDialog._edit_mask_shape [src/archivia/gui_restoration.py:L1967-L1993] --calls (inferred)--> src/archivia/restoration_masks.py#edit_shape [src/archivia/restoration_masks.py:L107-L143]
+- src/archivia/gui_restoration.py#RestorationDialog._preview [src/archivia/gui_restoration.py:L2256-L2338] --calls (inferred)--> src/archivia/restoration_masks.py#prepare_reference_masks [src/archivia/restoration_masks.py:L57-L78]
+- src/archivia/gui_restoration.py#RestorationDialog._preview.operation [src/archivia/gui_restoration.py:L2331-L2334] --calls (inferred)--> src/archivia/restoration_masks.py#preserve_protected [src/archivia/restoration_masks.py:L94-L104]
+- src/archivia/gui_restoration.py#RestorationDialog._render_mask [src/archivia/gui_restoration.py:L1850-L1869] --calls (inferred)--> src/archivia/restoration_masks.py#reference_overlay [src/archivia/restoration_masks.py:L41-L54]
 - src/archivia/gui_restoration_view.py#RestorationView.drawForeground [src/archivia/gui_restoration_view.py:L99-L160] --calls (inferred)--> src/archivia/restoration_masks.py#brush_bounds [src/archivia/restoration_masks.py:L5-L7]
 - src/archivia/restoration_ai_blend.py#blend_ai_result [src/archivia/restoration_ai_blend.py:L5-L23] --calls (inferred)--> src/archivia/restoration_masks.py#preserve_protected [src/archivia/restoration_masks.py:L94-L104]
 - src/archivia/restoration_masks.py [src/archivia/restoration_masks.py:L1-L144] --contains (extracted)--> src/archivia/restoration_masks.py#brush_bounds [src/archivia/restoration_masks.py:L5-L7]
