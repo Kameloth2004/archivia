@@ -203,6 +203,43 @@ class RegionalGuiTests(unittest.TestCase):
         self.assertFalse(d.regional_residual_compare.isEnabled())
         self.assertIsNone(d._regional_comparison)
 
+    def test_optional_second_pass_preserves_review_and_invalidates_preview(self):
+        d = self.dialog
+        self.analyze()
+        d.regional_method.setCurrentIndex(d.regional_method.findData("residual"))
+        self.assertFalse(d.regional_residual_refine.isChecked())
+        self.dispatch(d.regional_residual_analyze.click)
+        with patch("archivia.gui_restoration.ResidualMapDialog.exec",
+                   return_value=QDialog.DialogCode.Accepted):
+            d.regional_residual_map.click()
+        d._fields["strength_percent"].setValue(50)
+        self.dispatch(d.preview.click)
+        self.assertFalse(d._session.pending[2]["refine_persistent"])
+        cache = d._regional_residual_cache
+        with patch.object(d,"_start") as worker:
+            d.regional_residual_refine.setChecked(True)
+            worker.assert_not_called()
+        self.assertIsNone(d._session.pending)
+        self.assertIsNone(d._regional_comparison)
+        self.assertIs(d._regional_residual_cache,cache)
+        self.assertTrue(d._regional_residual_reviewed)
+        self.assertTrue(d.preview.isEnabled())
+        self.assertFalse(d.apply_button.isEnabled())
+        self.dispatch(d.preview.click)
+        result,_,params = d._session.pending
+        self.assertTrue(params["refine_persistent"])
+        self.assertIn(params["refinement_status"],("accepted","no_targets",
+            "no_changes","rejected_by_measurement","rejected_by_shift_limit"))
+        self.assertIn("Segunda passagem:",d.preview_origin.text())
+        self.assertTrue(all(type(v) in (int,float,str,bool) for v in params.values()))
+        self.assertIs(d._session.current,self.source)
+        self.assertTrue(d.regional_residual_compare.isEnabled())
+        self.assertEqual(d._regional_comparison[2]["refinement"]["status"],
+                         params["refinement_status"])
+        d._apply()
+        np.testing.assert_array_equal(d._session.current,result)
+        self.assertTrue(d._session.history[-1][1]["refine_persistent"])
+
     def test_no_candidate_does_not_enable_preview(self):
         d = self.dialog
         d._loaded(np.full((360,192,3),120,dtype=np.uint8))
