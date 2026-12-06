@@ -40,6 +40,7 @@ def _fixed_measurement(image, diagnosis, active, excluded):
     import numpy as np
 
     totals = {name:[0.,0] for name in active}
+    regions = []
     for cell in diagnosis["cells"]:
         i,j = cell["row"],cell["column"]
         names = [name for name,grid in active.items() if grid[i,j].any()]
@@ -54,15 +55,29 @@ def _fixed_measurement(image, diagnosis, active, excluded):
         # Protection/alpha and sampling are unchanged by correction.
         if any(p is None for p in halves):
             raise ValueError("Local residual sampling changed")
+        region = dict(row=i,column=j,bounds=cell["bounds"],channels={})
         for name in names:
+            old_power = new_power = 0.
+            count = 0
             metric = _local_channel(halves[0][name],halves[1][name],start=y0,
                 period=diagnosis["period"],orders=diagnosis["orders"])
             for k,component in enumerate(metric["components"]):
                 if active[name][i,j,k]:
                     totals[name][0] += component["amplitude"]**2/2
                     totals[name][1] += 1
-    return {name:(float(np.sqrt(power/count)) if count else None,count)
-            for name,(power,count) in totals.items()}
+                    old_power += cell["channels"][name]["components"][k]["amplitude"]**2/2
+                    new_power += component["amplitude"]**2/2
+                    count += 1
+            old = float(np.sqrt(old_power/count))
+            new = float(np.sqrt(new_power/count))
+            reduction = 100*(1-new/old)
+            status = ("increased" if new-old >= .5 else
+                      "below_threshold" if new <= 1. else "persistent")
+            region["channels"][name] = dict(components=count,before_rms=old,
+                after_rms=new,reduction_percent=reduction,status=status)
+        regions.append(region)
+    return ({name:(float(np.sqrt(power/count)) if count else None,count)
+            for name,(power,count) in totals.items()},regions)
 
 
 def preview_local_band_correction(image, *, period, strength_percent=75,
@@ -100,7 +115,7 @@ def preview_local_band_correction(image, *, period, strength_percent=75,
         strength_percent=strength_percent,correct_luma=correct_luma,
         correct_chroma=correct_chroma,max_shift=max_shift,
         analyzed_cells=len(diagnosis["cells"]),evidence_cells=diagnosis["supported_cells"],
-        eligible_cells=0,changed_pixels=0,max_applied_shift=0,channels={})
+        eligible_cells=0,changed_pixels=0,max_applied_shift=0,channels={},regions=[])
     if diagnosis["status"] != "review_required":
         return result,report
     rows = diagnosis["rows"]
@@ -191,7 +206,8 @@ def preview_local_band_correction(image, *, period, strength_percent=75,
                 dst[:] = (source.astype(np.int16)-delta).astype(np.uint8)
                 report["changed_pixels"] += int(np.count_nonzero(np.any(delta!=0,axis=2)))
                 report["max_applied_shift"] = max(report["max_applied_shift"],int(np.abs(delta).max()))
-    measured = _fixed_measurement(result,diagnosis,active,protected_mask)
+    measured,regions = _fixed_measurement(result,diagnosis,active,protected_mask)
+    report["regions"] = regions
     for name,(power,count) in before.items():
         old = float(np.sqrt(power/count)) if count else None
         new,compared = measured[name]
