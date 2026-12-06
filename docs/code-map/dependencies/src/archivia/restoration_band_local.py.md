@@ -23,6 +23,9 @@
 
 ## Relações de entrada
 
+- src/archivia/restoration_band_correct_local.py#_fixed_measurement [src/archivia/restoration_band_correct_local.py:L38-L65] --calls (inferred)--> src/archivia/restoration_band_local.py#_local_channel [src/archivia/restoration_band_local.py:L45-L86]
+- src/archivia/restoration_band_correct_local.py#_fixed_measurement [src/archivia/restoration_band_correct_local.py:L38-L65] --calls (inferred)--> src/archivia/restoration_band_local.py#_profiles [src/archivia/restoration_band_local.py:L9-L42]
+- src/archivia/restoration_band_correct_local.py#preview_local_band_correction [src/archivia/restoration_band_correct_local.py:L68-L201] --calls (inferred)--> src/archivia/restoration_band_local.py#diagnose_local_band_residual [src/archivia/restoration_band_local.py:L89-L158]
 - src/archivia/restoration_band_local.py [src/archivia/restoration_band_local.py:L1-L159] --contains (extracted)--> src/archivia/restoration_band_local.py#_local_channel [src/archivia/restoration_band_local.py:L45-L86]
 - src/archivia/restoration_band_local.py [src/archivia/restoration_band_local.py:L1-L159] --contains (extracted)--> src/archivia/restoration_band_local.py#_profiles [src/archivia/restoration_band_local.py:L9-L42]
 - src/archivia/restoration_band_local.py [src/archivia/restoration_band_local.py:L1-L159] --contains (extracted)--> src/archivia/restoration_band_local.py#diagnose_local_band_residual [src/archivia/restoration_band_local.py:L89-L158]
