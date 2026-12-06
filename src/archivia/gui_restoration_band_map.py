@@ -1,7 +1,7 @@
 """Read-only residual map dialog; fixed RMS scale, no image modifications."""
 from PySide6.QtCore import Qt, QRectF
 from PySide6.QtGui import QColor, QPainter, QPen
-from PySide6.QtWidgets import QDialog, QWidget, QVBoxLayout, QComboBox, QLabel, QPushButton
+from PySide6.QtWidgets import QDialog, QWidget, QVBoxLayout, QComboBox, QLabel, QPushButton, QHBoxLayout
 
 
 def cell_value(cell, channel):
@@ -78,9 +78,14 @@ class ResidualMapDialog(QDialog):
         legend = QLabel("Verde: sem componente elegível | amarelo a vermelho: RMS crescente (0–8+) | cinza / —: sem contexto ou suporte. Valores em níveis de intensidade; não são probabilidade de dano.")
         legend.setWordWrap(True)
         layout.addWidget(legend)
-        close = QPushButton("Fechar")
-        close.clicked.connect(self.accept)
-        layout.addWidget(close)
+        buttons = QHBoxLayout()
+        close = QPushButton("Fechar sem confirmar")
+        close.clicked.connect(self.reject)
+        confirm = QPushButton("Confirmar revisão")
+        confirm.clicked.connect(self.accept)
+        buttons.addWidget(close)
+        buttons.addWidget(confirm)
+        layout.addLayout(buttons)
         self.selector.currentIndexChanged.connect(self._refresh)
         self._refresh()
 
