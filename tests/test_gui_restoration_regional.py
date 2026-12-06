@@ -172,6 +172,37 @@ class RegionalGuiTests(unittest.TestCase):
         self.assertIsNone(d._session.pending)
         self.assertFalse(d.apply_button.isEnabled())
 
+    def test_residual_comparison_preview_lifecycle(self):
+        d = self.dialog
+        self.analyze()
+        d.regional_method.setCurrentIndex(d.regional_method.findData("residual"))
+        self.assertFalse(d.regional_residual_compare.isEnabled())
+        self.dispatch(d.regional_residual_analyze.click)
+        with patch("archivia.gui_restoration.ResidualMapDialog.exec",
+                   return_value=QDialog.DialogCode.Accepted):
+            d.regional_residual_map.click()
+        self.assertTrue(d.preview.isEnabled())
+        self.dispatch(d.preview.click)
+        self.assertTrue(d.regional_residual_compare.isEnabled())
+        self.assertIs(d._session.current,self.source)
+        before,after,report = d._regional_comparison
+        self.assertIs(before,self.source)
+        self.assertIs(after,d._session.pending[0])
+        self.assertTrue(report["regions"])
+        with patch("archivia.gui_restoration.ResidualComparisonDialog.exec",
+                   return_value=QDialog.DialogCode.Accepted) as execute:
+            d.regional_residual_compare.click()
+            execute.assert_called_once()
+        self.assertIs(d._session.current,self.source)
+        d._fields["strength_percent"].setValue(50)
+        self.assertIsNone(d._regional_comparison)
+        self.assertFalse(d.regional_residual_compare.isEnabled())
+        self.dispatch(d.preview.click)
+        self.assertTrue(d.regional_residual_compare.isEnabled())
+        d._apply()
+        self.assertFalse(d.regional_residual_compare.isEnabled())
+        self.assertIsNone(d._regional_comparison)
+
     def test_no_candidate_does_not_enable_preview(self):
         d = self.dialog
         d._loaded(np.full((360,192,3),120,dtype=np.uint8))
