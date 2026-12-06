@@ -18,6 +18,9 @@ from .restoration_band_masks import propose_band_mask
 from .restoration_band_hybrid import preview_band_hybrid
 from .restoration_band_local import diagnose_local_band_residual
 from .restoration_band_correct_local import preview_local_band_correction
+from .restoration_band_profile import diagnose_periodic_profile
+from .restoration_band_correct_profile import preview_periodic_profile_correction
+from .gui_restoration_band_profile import ProfileReviewDialog, eligible_profiles
 from .gui_restoration_band_map import ResidualMapDialog, ResidualComparisonDialog, cell_value
 from . import restoration, restoration_detail
 from .gui_restoration_charts import ChannelField, HistogramChart, CurveChart
@@ -516,6 +519,8 @@ class RestorationDialog(QDialog):
         self.regional_method.addItem("Reconstrução contextual", "contextual")
         self.regional_method.addItem("Híbrido", "hybrid")
         self.regional_method.addItem("Refinamento residual", "residual")
+        self.regional_method.addItem("Perfil periódico complementar", "profile_remaining")
+        self.regional_method.addItem("Perfil periódico completo", "profile_full")
         regional_row.addWidget(QLabel("Método de tratamento"))
         regional_row.addWidget(self.regional_method)
         self.regional_context_panel = QWidget()
@@ -583,6 +588,26 @@ class RestorationDialog(QDialog):
             residual_layout.addWidget(widget)
         self.regional_residual_panel.hide()
         regional_row.addWidget(self.regional_residual_panel)
+        self.regional_profile_panel = QWidget()
+        profile_layout = QVBoxLayout(self.regional_profile_panel)
+        profile_layout.setContentsMargins(0,0,0,0)
+        self.regional_profile_analyze = QPushButton("Analisar perfil periódico")
+        self.regional_profile_analyze.clicked.connect(self._analyze_regional_profile)
+        self.regional_profile_review = QPushButton("Revisar perfil periódico")
+        self.regional_profile_review.clicked.connect(self._review_regional_profile)
+        self.regional_profile_channel = QComboBox()
+        for label,key in (("Luminosidade e cor","both"),("Somente luminosidade","luma"),("Somente cor","chroma")):
+            self.regional_profile_channel.addItem(label,key)
+        self.regional_profile_channel.currentIndexChanged.connect(self._profile_channel_changed)
+        self.regional_profile_info = QLabel("Analise e revise o perfil antes da prévia.")
+        self.regional_profile_info.setWordWrap(True)
+        for widget in (self.regional_profile_analyze,self.regional_profile_review,
+                       self.regional_profile_info,QLabel("Componentes a corrigir"),self.regional_profile_channel):
+            profile_layout.addWidget(widget)
+        self.regional_profile_panel.hide()
+        regional_row.addWidget(self.regional_profile_panel)
+        self._regional_profile_cache = None
+        self._regional_profile_reviewed = False
         params_layout.addWidget(self.regional_panel)
         self._regional_residual_cache = None
         self._regional_residual_reviewed = False
@@ -1298,6 +1323,9 @@ class RestorationDialog(QDialog):
             self._fields["period"].setValue(value)
 
     def _clear_regional_mask(self):
+        self._regional_profile_cache = None
+        self._regional_profile_reviewed = False
+        self.regional_profile_info.setText("Analise e revise o perfil antes da prévia.")
         self._regional_comparison = None
         self._regional_residual_cache = None
         self._regional_residual_reviewed = False
@@ -1310,6 +1338,7 @@ class RestorationDialog(QDialog):
         contextual = method in ("contextual","hybrid")
         self.regional_context_panel.setVisible(contextual)
         self.regional_residual_panel.setVisible(method == "residual")
+        self.regional_profile_panel.setVisible(method in ("profile_remaining","profile_full"))
         if self.filter.currentText() == REGIONAL_FILTER:
             self._regional_geometry_changed()
 
@@ -1511,6 +1540,135 @@ class RestorationDialog(QDialog):
             self._update_history_buttons()
         self._start(operation,accepted)
 
+    def _profile_mode(self):
+        return "remaining" if self.regional_method.currentData()=="profile_remaining" else "full"
+
+    def _profile_entries(self):
+        if self._regional_profile_cache is None:
+            return []
+        return eligible_profiles(self._regional_profile_cache[2],self._profile_mode(),
+                                 self.regional_profile_channel.currentData())
+
+    def _profile_ready(self):
+        cache = self._regional_profile_cache
+        return bool(self._regional_profile_reviewed and cache is not None
+                    and self._session is not None and cache[0] is self._session.current
+                    and cache[1]==self.regional_candidates.currentData() and self._profile_entries())
+
+    def _update_profile_info(self):
+        if self._regional_profile_cache is None:
+            self.regional_profile_info.setText("Analise e revise o perfil antes da prévia.")
+            return
+        count = len(self._profile_entries())
+        detail = ("Perfil revisado. Gere a prévia." if self._profile_ready() else
+                  "Revise e confirme o perfil." if count else "Nenhum perfil elegível.")
+        self.regional_profile_info.setText(f"{count} regiões/canais elegíveis. {detail}")
+
+    def _profile_channel_changed(self,*args):
+        if self.filter.currentText()!=REGIONAL_FILTER or self.regional_method.currentData() not in ("profile_remaining","profile_full"):
+            return
+        self._regional_profile_reviewed = False
+        self._invalidate_pending(keep_regional=True)
+        self._update_profile_info()
+
+    def _analyze_regional_profile(self):
+        if (self._session is None or self._worker is not None or self._stroke_target is not None
+                or self.filter.currentText()!=REGIONAL_FILTER
+                or self.regional_method.currentData() not in ("profile_remaining","profile_full")):
+            return
+        period = self.regional_candidates.currentData()
+        index = self.regional_candidates.currentIndex()-1
+        if period is None or not 0<=index<len(self._regional_data):
+            return
+        item = self._regional_data[index]
+        orders = sorted({1}|{v["order"] for v in item["harmonics"] if v["order"]/period<.5})
+        self._invalidate_pending(keep_regional=True,keep_regional_mask=False)
+        self.protect_mode.setCurrentIndex(0)
+        source = self._session.current
+        protection = self._protection.copy() if self._protection is not None else None
+        revision = self._preview_requests.take()
+        def accepted(report):
+            if not self._preview_requests.accepts(revision) or self._session.current is not source:
+                return
+            self._regional_profile_cache = (source,period,report)
+            self._regional_profile_reviewed = False
+            self._update_profile_info()
+            self.status.setText("Perfil analisado — nenhum pixel alterado.")
+            self._update_history_buttons()
+        self._start(lambda: diagnose_periodic_profile(source,period=period,
+                    modeled_orders=orders,excluded_mask=protection),accepted)
+
+    def _review_regional_profile(self):
+        cache = self._regional_profile_cache
+        if (self._session is None or self._worker is not None or cache is None
+                or self._stroke_target is not None or self.filter.currentText()!=REGIONAL_FILTER
+                or self.regional_method.currentData() not in ("profile_remaining","profile_full")
+                or cache[0] is not self._session.current or cache[1]!=self.regional_candidates.currentData()):
+            return
+        self._invalidate_pending(keep_regional=True)
+        self._regional_profile_reviewed = False
+        dialog = ProfileReviewDialog(cache[2],self._profile_mode(),
+                                     self.regional_profile_channel.currentData(),self)
+        try:
+            confirmed = dialog.exec()==QDialog.DialogCode.Accepted
+        finally:
+            dialog.deleteLater()
+        if self._regional_profile_cache is cache and self._session.current is cache[0]:
+            self._regional_profile_reviewed = bool(confirmed and self._profile_entries())
+            self._update_profile_info()
+            self._update_history_buttons()
+
+    def _preview_regional_profile(self,period):
+        if not self._profile_ready():
+            self.status.setText("Analise e confirme o perfil antes da prévia.")
+            return
+        cache = self._regional_profile_cache
+        self._invalidate_pending(keep_regional=True)
+        self.protect_mode.setCurrentIndex(0)
+        source,original = self._session.current,self._source
+        protection = self._protection.copy() if self._protection is not None else None
+        strength = self._fields["strength_percent"].value()
+        channel = self.regional_profile_channel.currentData()
+        mode,method = self._profile_mode(),self.regional_method.currentData()
+        orders = cache[2]["modeled_orders"]
+        revision = self._preview_requests.take()
+        def operation():
+            import math
+            result,report = preview_periodic_profile_correction(source,period=period,
+                modeled_orders=orders,mode=mode,strength_percent=strength,
+                correct_luma=channel!="chroma",correct_chroma=channel!="luma",
+                protected_mask=protection)
+            if report["status"]!="preview_ready" or not report["changed_pixels"]:
+                return None,report["status"]
+            params = dict(band_method=method,period=period,strength_percent=strength,
+                profile_channel=channel,profile_orders=",".join(map(str,orders)),
+                band_regions=report["eligible_cells"],changed_pixels=report["changed_pixels"],
+                max_applied_shift=report["max_applied_shift"])
+            for name in ("luma","red_green","blue_green"):
+                metrics = [r["channels"][name] for r in report["regions"] if name in r["channels"]]
+                if metrics:
+                    for key in ("before","after"):
+                        params[f"profile_{name}_{key}"] = math.sqrt(
+                            sum(m[key+"_rms"]**2 for m in metrics)/len(metrics))
+            if protection is not None:
+                params["pixels_protegidos"] = int(protection.sum())
+            return (result,preview_difference(original,result),REGIONAL_FILTER,params),report["status"]
+        def accepted(payload):
+            if not self._preview_requests.accepts(revision) or self._session.current is not source:
+                return
+            preview,status = payload
+            if preview is None:
+                labels = {"rejected_by_measurement":"Prévia rejeitada pela medição do perfil.",
+                          "no_eligible_components":"Nenhum componente elegível.",
+                          "no_changes":"Nenhuma alteração nesta intensidade.",
+                          "insufficient_context":"Contexto insuficiente."}
+                self.status.setText(labels.get(status,"Prévia indisponível."))
+                self._update_history_buttons()
+                return
+            self._show_result(preview)
+            self._update_history_buttons()
+        self._start(operation,accepted)
+
     def _clear_regional_diagnosis(self):
         self._clear_regional_mask()
         self._regional_data = []
@@ -1583,6 +1741,9 @@ class RestorationDialog(QDialog):
         method = self.regional_method.currentData()
         if method == "residual":
             self._preview_regional_residual(period)
+            return
+        if method in ("profile_remaining","profile_full"):
+            self._preview_regional_profile(period)
             return
         cache = self._regional_mask_cache
         if method != "spectral" and (cache is None or cache[0] is not self._session.current or cache[1] != period):
@@ -1666,6 +1827,7 @@ class RestorationDialog(QDialog):
             self.regional_mix.setValue(70)
             self.regional_direction.setCurrentIndex(0)
             self.regional_residual_channel.setCurrentIndex(0)
+            self.regional_profile_channel.setCurrentIndex(0)
         if self.filter.currentText() == 'Pincel de clonagem':
             self.clone_width.setValue(20)
             self.clone_opacity.setValue(1.0)
@@ -2149,6 +2311,9 @@ class RestorationDialog(QDialog):
         method = self.regional_method.currentData()
         contextual = method in ("contextual","hybrid")
         residual = method == "residual"
+        profile = method in ("profile_remaining","profile_full")
+        self.regional_profile_analyze.setEnabled(bool(ready and regional and candidate and profile and self._stroke_target is None))
+        self.regional_profile_review.setEnabled(bool(ready and regional and profile and self._regional_profile_cache is not None and self._stroke_target is None))
         self.regional_residual_analyze.setEnabled(bool(ready and candidate and residual and self._stroke_target is None))
         self.regional_residual_map.setEnabled(bool(ready and residual and self._regional_residual_cache is not None and self._stroke_target is None))
         self.regional_residual_refine.setEnabled(bool(regional and residual and ready and self._stroke_target is None))
@@ -2157,7 +2322,7 @@ class RestorationDialog(QDialog):
         self.regional_mix.setEnabled(self.regional_method.currentData() == "hybrid")
         mask_ready = self._regional_mask_cache is not None
         residual_ready = not residual or (self._regional_residual_reviewed and self._residual_eligible_count()>0)
-        self.preview.setEnabled(bool(ready and not cloning and (not regional or (candidate and (not contextual or mask_ready) and residual_ready and self._stroke_target is None))))
+        self.preview.setEnabled(bool(ready and not cloning and (not regional or (candidate and (not contextual or mask_ready) and residual_ready and (not profile or self._profile_ready()) and self._stroke_target is None))))
         self.preview.setVisible(not cloning)
         neural_pending = self._session is not None and self._session.pending is not None and self._session.pending[2].get("source") == "ai_local"
         self.apply_button.setVisible(not cloning or neural_pending)
@@ -2387,6 +2552,14 @@ class RestorationDialog(QDialog):
                     text += f" | pixels adicionais alterados: {params['refinement_additional_changed_pixels']}"
                 else:
                     text += " — mantida a primeira passagem."
+            self.preview_origin.setText(text)
+        elif name == REGIONAL_FILTER and params.get("band_method") in ("profile_remaining","profile_full"):
+            label = "Perfil complementar" if params["band_method"]=="profile_remaining" else "Perfil completo"
+            text = (f"PRÉVIA — {label} | período {params['period']:.2f} px | intensidade {params['strength_percent']}% | "
+                    f"regiões {params['band_regions']} | pixels alterados {params['changed_pixels']}")
+            for key,label in (("luma","Luminosidade"),("red_green","R−G"),("blue_green","B−G")):
+                if f"profile_{key}_before" in params:
+                    text += f"\n{label}: RMS {params[f'profile_{key}_before']:.2f} → {params[f'profile_{key}_after']:.2f}"
             self.preview_origin.setText(text)
         elif name == REGIONAL_FILTER and "band_before_rms" in params:
             reduction = params.get("band_reduction_percent")
