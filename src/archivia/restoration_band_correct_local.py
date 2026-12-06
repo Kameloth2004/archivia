@@ -83,7 +83,8 @@ def _fixed_measurement(image, diagnosis, active, excluded):
 def preview_local_band_correction(image, *, period, strength_percent=75,
                                   correct_luma=True, correct_chroma=True,
                                   protected_mask=None, selection_mask=None,
-                                  columns=8, max_rows=8, max_shift=12):
+                                  columns=8, max_rows=8, max_shift=12,
+                                  refine_persistent=False):
     """Return (preview, report) without applying changes to the source.
 
     Recompute the local map on the supplied source to prevent using stale
@@ -103,8 +104,22 @@ def preview_local_band_correction(image, *, period, strength_percent=75,
         raise ValueError("Expected boolean channel switches")
     if type(max_shift) is not int or not 1 <= max_shift <= 25:
         raise ValueError("Expected maximum shift from 1 to 25 levels")
+    if type(refine_persistent) is not bool:
+        raise ValueError("Expected boolean refinement switch")
     diagnosis = diagnose_local_band_residual(image,period=period,
         excluded_mask=protected_mask,columns=columns,max_rows=max_rows)
+    return _correct_local(image,diagnosis=diagnosis,strength_percent=strength_percent,
+        correct_luma=correct_luma,correct_chroma=correct_chroma,
+        protected_mask=protected_mask,selection_mask=selection_mask,max_shift=max_shift,
+        refine_persistent=refine_persistent)
+
+
+def _correct_local(image, *, diagnosis, strength_percent, correct_luma,
+                   correct_chroma, protected_mask, selection_mask, max_shift,
+                   refine_persistent=False, allowed_components=None):
+    import numpy as np
+
+    columns = diagnosis["columns"]
     h,w = image.shape[:2]
     if selection_mask is not None and (not isinstance(selection_mask,np.ndarray)
             or selection_mask.dtype != np.bool_ or selection_mask.shape != (h,w)):
@@ -132,6 +147,8 @@ def preview_local_band_correction(image, *, period, strength_percent=75,
         for name in names:
             for k,c in enumerate(cell["channels"][name]["components"]):
                 if not c["supported"] or c["amplitude"] <= 1.:
+                    continue
+                if allowed_components is not None and (i,j,name,k) not in allowed_components:
                     continue
                 gain = min(1.,(c["amplitude"]-1.)/1.5)
                 active[name][i,j,k] = True
@@ -214,4 +231,83 @@ def preview_local_band_correction(image, *, period, strength_percent=75,
         report["channels"][name] = dict(components=compared,before_rms=old,after_rms=new,
             reduction_percent=None if old is None or old<.5 else 100*(1-new/old))
     report["status"] = "preview_ready"
+    if refine_persistent:
+        result,report = _refine_persistent(image,result,report,diagnosis,active,
+            protected_mask,selection_mask)
     return result,report
+
+
+def _refine_persistent(source, first, report, diagnosis, active, protected, selection):
+    """One conservative extra pass, with fixed original comparison and rollback."""
+    import numpy as np
+
+    info = dict(status="no_targets",target_components=0,additional_changed_pixels=0,
+                max_additional_shift=0)
+    report["refinement"] = info
+    if not report["changed_pixels"]:
+        return first,report
+    # Re-estimate only the original eligible frequencies in persistent cells.
+    persistent = {(r["row"],r["column"],name)
+                  for r in report["regions"] for name,m in r["channels"].items()
+                  if m["status"]=="persistent"}
+    allowed = set()
+    cells = []
+    for cell in diagnosis["cells"]:
+        i,j = cell["row"],cell["column"]
+        names = [n for n in active if (i,j,n) in persistent]
+        if not names:
+            continue
+        y0,y1,x0,x1 = cell["bounds"]
+        mid = (x0+x1)//2
+        halves = []
+        for left,right in ((x0,mid),(mid,x1)):
+            sl = (slice(y0,y1),slice(left,right))
+            halves.append(_profiles(first[sl],None if protected is None else protected[sl]))
+        if any(p is None for p in halves):
+            continue
+        channels = {n:_local_channel(halves[0][n],halves[1][n],start=y0,
+                    period=diagnosis["period"],orders=diagnosis["orders"])
+                    for n in halves[0]}
+        for name in names:
+            for k,c in enumerate(channels[name]["components"]):
+                if active[name][i,j,k] and c["supported"] and c["amplitude"]>1.:
+                    allowed.add((i,j,name,k))
+        cells.append(dict(cell,channels=channels))
+    info["target_components"] = len(allowed)
+    if not allowed:
+        return first,report
+    local = dict(diagnosis,cells=cells,supported_cells=len({(i,j) for i,j,_,_ in allowed}))
+    candidate,extra = _correct_local(first,diagnosis=local,strength_percent=50,
+        correct_luma=report["correct_luma"],correct_chroma=report["correct_chroma"],
+        protected_mask=protected,selection_mask=selection,max_shift=min(4,report["max_shift"]),
+        allowed_components=allowed)
+    if not extra["changed_pixels"]:
+        info["status"] = "no_changes"
+        return first,report
+    measured,regions = _fixed_measurement(candidate,diagnosis,active,protected)
+    previous = {(r["row"],r["column"],n):m["after_rms"]
+                for r in report["regions"] for n,m in r["channels"].items()}
+    gains = [previous[(r["row"],r["column"],n)]-m["after_rms"]
+             for r in regions for n,m in r["channels"].items()]
+    # Never accept a measurable regression in any originally compared channel.
+    if any(g < -0.05 for g in gains) or not any(g >= .1 for g in gains):
+        info["status"] = "rejected_by_measurement"
+        return first,report
+    # Preserve the original total shift budget, not just the per-pass limit.
+    delta = candidate.astype(np.int16)-source.astype(np.int16)
+    maximum = int(np.abs(delta).max())
+    if maximum > report["max_shift"]:
+        info["status"] = "rejected_by_shift_limit"
+        return first,report
+    report["regions"] = regions
+    for name,(new,count) in measured.items():
+        metric = report["channels"][name]
+        old = metric["before_rms"]
+        metric.update(after_rms=new,components=count,
+                      reduction_percent=None if old is None or old<.5 else 100*(1-new/old))
+    report["changed_pixels"] = int(np.count_nonzero(
+        delta if delta.ndim==2 else np.any(delta!=0,axis=2)))
+    report["max_applied_shift"] = maximum
+    info.update(status="accepted",additional_changed_pixels=extra["changed_pixels"],
+                max_additional_shift=extra["max_applied_shift"])
+    return candidate,report
