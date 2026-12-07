@@ -83,6 +83,32 @@ class ProfileCorrectionTests(unittest.TestCase):
         self.assertEqual(report["status"],"no_eligible_components")
         np.testing.assert_array_equal(result,image)
 
+    def test_shift_cap_telemetry_and_monotonic_limits(self):
+        image = self.fixture()
+        source = image.copy()
+        tight,low = self.preview(image,mode="full",strength_percent=100,max_shift=2)
+        loose,high = self.preview(image,mode="full",strength_percent=100,max_shift=16)
+        self.assertEqual(low["status"],"preview_ready")
+        self.assertEqual(high["status"],"preview_ready")
+        self.assertEqual(low["max_applied_shift"],2)
+        self.assertGreater(high["max_applied_shift"],2)
+        self.assertGreater(low["shift_limited_pixels"],0)
+        self.assertEqual(high["shift_limited_pixels"],0)
+        self.assertLessEqual(np.abs(loose.astype(int)-image.astype(int)).max(),16)
+        self.assertFalse(np.array_equal(tight,loose))
+        np.testing.assert_array_equal(image,source)
+
+    def test_shift_cap_counter_respects_selection(self):
+        image = self.fixture()
+        selection = np.zeros(image.shape,dtype=bool)
+        selection[:384] = True
+        result,report = self.preview(image,mode="full",strength_percent=100,
+                                     max_shift=2,selection_mask=selection)
+        self.assertEqual(report["status"],"preview_ready")
+        self.assertGreater(report["shift_limited_pixels"],0)
+        self.assertLessEqual(report["shift_limited_pixels"],int(selection.sum()))
+        np.testing.assert_array_equal(result[~selection],image[~selection])
+
     def test_validation(self):
         image = self.fixture()
         for options in (dict(mode="bad"),dict(strength_percent=True),
