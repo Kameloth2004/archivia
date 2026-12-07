@@ -37,7 +37,8 @@ def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
     report = dict(status="no_eligible_components",period=diagnosis["period"],
         mode=mode,modeled_orders=diagnosis["modeled_orders"],rows=diagnosis["rows"],
         columns=columns,strength_percent=strength_percent,max_shift=max_shift,
-        eligible_cells=0,changed_pixels=0,max_applied_shift=0,regions=[])
+        eligible_cells=0,changed_pixels=0,max_applied_shift=0,
+        shift_limited_pixels=0,regions=[])
     if diagnosis["rows"]<1 or not diagnosis["cells"]:
         report["status"] = "insufficient_context"
         return result,report
@@ -115,6 +116,13 @@ def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
                 values = src.astype(float)
                 headroom = np.where(shift>=0,values,255-values)
                 absolute = np.abs(shift)
+                # Count writable pixels where the configured cap, rather than
+                # available RGB headroom alone, actually restricts the vector.
+                capped = np.minimum(1.,max_shift/np.maximum(absolute.max(axis=2),1e-12))
+                headroom_scale = np.minimum(1.,np.where(absolute>1e-12,
+                    headroom/np.maximum(absolute,1e-12),1.).min(axis=2))
+                report["shift_limited_pixels"] += int(np.count_nonzero(
+                    allowed & (capped < headroom_scale-1e-9)))
                 ratios = np.where(absolute>1e-12,
                     np.minimum(headroom,max_shift)/np.maximum(absolute,1e-12),1.)
                 delta = np.rint(shift*np.minimum(1.,ratios.min(axis=2))[:,:,None]).astype(np.int16)
@@ -152,7 +160,7 @@ def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
             report["regions"].append(region)
     if any(regressions) or not any(g>=.1 for g in gains):
         report.update(status="rejected_by_measurement",changed_pixels=0,
-                      max_applied_shift=0,regions=[])
+                      max_applied_shift=0,shift_limited_pixels=0,regions=[])
         return image.copy(),report
     report["status"] = "preview_ready"
     return result,report
