@@ -18,14 +18,14 @@ class ProfileChart(QLabel):
     """Render into an explicit pixmap, independent of widget paint styling."""
     def __init__(self,parent=None):
         super().__init__(parent)
-        self.metric = None
+        self._profile_metric = None
         self.setMinimumHeight(220)
         self.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Expanding)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setAccessibleName("Gráfico do perfil periódico")
 
     def set_metric(self,metric):
-        self.metric = metric
+        self._profile_metric = metric
         self._render()
 
     def resizeEvent(self,event):
@@ -39,12 +39,12 @@ class ProfileChart(QLabel):
         painter = QPainter(pixmap)
         try:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            if self.metric is None:
+            if self._profile_metric is None:
                 painter.setPen(QColor("#c4cfdd"))
                 painter.drawText(pixmap.rect(),Qt.AlignmentFlag.AlignCenter,"Nenhum perfil disponível")
             else:
                 keys = ("profile","modeled_profile","remaining_profile")
-                peak = max(1.,max(abs(v) for k in keys for v in self.metric[k]))
+                peak = max(1.,max(abs(v) for k in keys for v in self._profile_metric[k]))
                 left,top = 58,16
                 w,h = max(1,width-left-24),max(1,height-top-36)
                 for i in range(5):
@@ -57,7 +57,7 @@ class ProfileChart(QLabel):
                     painter.drawText(QPointF(4,y+4),f"{peak*(1-i/2):.1f}")
                     painter.drawText(QPointF(x-9,top+h+19),f"{i*90}°")
                 for key,color in zip(keys,("#63b9dd","#55bc94","#e6b65c")):
-                    values = self.metric[key]
+                    values = self._profile_metric[key]
                     points = [QPointF(left+w*i/len(values),top+h*(.5-v/(2*peak)))
                               for i,v in enumerate(values+[values[0]])]
                     painter.setPen(QPen(QColor(color),2))
