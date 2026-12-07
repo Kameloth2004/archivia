@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from .restoration_band_profile import diagnose_periodic_profile
-from .restoration_band_correct_local import _coefficient_nodes, _axis_weights, _wave
+from .restoration_band_correct_local import _coefficient_nodes, _axis_weights
+from .native_bridge import resolve_backend, wave as _backend_wave
 
 
 def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
         mode="remaining", strength_percent=75, correct_luma=True,
         correct_chroma=True, protected_mask=None, selection_mask=None,
-        columns=8, max_rows=8, max_shift=8):
+        columns=8, max_rows=8, max_shift=8, backend="auto"):
     """Return a candidate and fixed-grid report, without modifying the source.
 
     Remaining mode excludes the supplied modeled orders; full mode includes
@@ -26,6 +27,7 @@ def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
         raise ValueError("Invalid shift limit")
     if type(correct_luma) is not bool or type(correct_chroma) is not bool:
         raise ValueError("Invalid channel switches")
+    backend = resolve_backend(backend)
     options = dict(period=period,modeled_orders=modeled_orders,
                    excluded_mask=protected_mask,columns=columns,max_rows=max_rows)
     diagnosis = diagnose_periodic_profile(image,**options)
@@ -34,7 +36,7 @@ def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
             or selection_mask.dtype!=np.bool_ or selection_mask.shape!=(h,w)):
         raise ValueError("Expected boolean selection mask")
     result = image.copy()
-    report = dict(status="no_eligible_components",period=diagnosis["period"],
+    report = dict(status="no_eligible_components",period=diagnosis["period"],backend=backend,
         mode=mode,modeled_orders=diagnosis["modeled_orders"],rows=diagnosis["rows"],
         columns=columns,strength_percent=strength_percent,max_shift=max_shift,
         eligible_cells=0,changed_pixels=0,max_applied_shift=0,
@@ -101,7 +103,7 @@ def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
                     if active[n][i,j]:
                         for k,phase in enumerate(phases):
                             patch = nodes[n][k][2*i:2*i+3,2*j:2*j+3]
-                            fields[n] += _wave(patch,iy,ix,wy,wx,phase)
+                            fields[n] += _backend_wave(patch,iy,ix,wy,wx,phase,backend=backend)
                 Y,U,V = (fields[n] for n in ("luma","red_green","blue_green"))
                 if image.ndim==2:
                     shift = Y[:,:,None]
