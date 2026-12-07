@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .restoration_band_local import diagnose_local_band_residual, _profiles, _local_channel
+from .native_bridge import resolve_backend, wave as _backend_wave
 
 
 def _coefficient_nodes(values, active):
@@ -84,7 +85,7 @@ def preview_local_band_correction(image, *, period, strength_percent=75,
                                   correct_luma=True, correct_chroma=True,
                                   protected_mask=None, selection_mask=None,
                                   columns=8, max_rows=8, max_shift=12,
-                                  refine_persistent=False):
+                                  refine_persistent=False, backend="auto"):
     """Return (preview, report) without applying changes to the source.
 
     Recompute the local map on the supplied source to prevent using stale
@@ -106,26 +107,28 @@ def preview_local_band_correction(image, *, period, strength_percent=75,
         raise ValueError("Expected maximum shift from 1 to 25 levels")
     if type(refine_persistent) is not bool:
         raise ValueError("Expected boolean refinement switch")
+    backend = resolve_backend(backend)
     diagnosis = diagnose_local_band_residual(image,period=period,
         excluded_mask=protected_mask,columns=columns,max_rows=max_rows)
     return _correct_local(image,diagnosis=diagnosis,strength_percent=strength_percent,
         correct_luma=correct_luma,correct_chroma=correct_chroma,
         protected_mask=protected_mask,selection_mask=selection_mask,max_shift=max_shift,
-        refine_persistent=refine_persistent)
+        refine_persistent=refine_persistent,backend=backend)
 
 
 def _correct_local(image, *, diagnosis, strength_percent, correct_luma,
                    correct_chroma, protected_mask, selection_mask, max_shift,
-                   refine_persistent=False, allowed_components=None):
+                   refine_persistent=False, allowed_components=None, backend="auto"):
     import numpy as np
 
+    backend = resolve_backend(backend)
     columns = diagnosis["columns"]
     h,w = image.shape[:2]
     if selection_mask is not None and (not isinstance(selection_mask,np.ndarray)
             or selection_mask.dtype != np.bool_ or selection_mask.shape != (h,w)):
         raise ValueError("Expected boolean selection mask")
     result = image.copy()
-    report = dict(status=diagnosis["status"],period=diagnosis["period"],
+    report = dict(status=diagnosis["status"],period=diagnosis["period"],backend=backend,
         rows=diagnosis["rows"],columns=columns,orders=diagnosis["orders"],
         strength_percent=strength_percent,correct_luma=correct_luma,
         correct_chroma=correct_chroma,max_shift=max_shift,
@@ -195,7 +198,7 @@ def _correct_local(image, *, diagnosis, strength_percent, correct_luma,
                     for k,phase in enumerate(phases):
                         if active[name][i,j,k]:
                             patch = nodes[name][k][2*i:2*i+3,2*j:2*j+3]
-                            fields[name] += _wave(patch,iy,ix,wy,wx,phase)
+                            fields[name] += _backend_wave(patch,iy,ix,wy,wx,phase,backend=backend)
                 Y,U,V = (fields[name] for name in ("luma","red_green","blue_green"))
                 if image.ndim == 2:
                     shift = Y[:,:,None]
@@ -280,7 +283,7 @@ def _refine_persistent(source, first, report, diagnosis, active, protected, sele
     candidate,extra = _correct_local(first,diagnosis=local,strength_percent=50,
         correct_luma=report["correct_luma"],correct_chroma=report["correct_chroma"],
         protected_mask=protected,selection_mask=selection,max_shift=min(4,report["max_shift"]),
-        allowed_components=allowed)
+        allowed_components=allowed,backend=report["backend"])
     if not extra["changed_pixels"]:
         info["status"] = "no_changes"
         return first,report
