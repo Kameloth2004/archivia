@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.18)
+project(archivia_native LANGUAGES CXX)
+set(PYBIND11_FINDPYTHON ON)
+find_package(Python COMPONENTS Interpreter Development.Module REQUIRED)
+find_package(pybind11 CONFIG REQUIRED)
+pybind11_add_module(_archivia_native bindings.cpp)
+target_compile_features(_archivia_native PRIVATE cxx_std_17)
+install(TARGETS _archivia_native LIBRARY DESTINATION archivia RUNTIME DESTINATION archivia)
