@@ -375,6 +375,10 @@ class RestorationDialog(QDialog):
         self.preview_origin = QLabel("Sem prévia ativa")
         self.preview_origin.setTextFormat(Qt.TextFormat.PlainText)
         self.preview_origin.setWordWrap(True)
+        self.preview_origin.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.preview_origin.setMinimumWidth(0)
+        from PySide6.QtWidgets import QSizePolicy
+        self.preview_origin.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Minimum)
         self.preview_origin.setStyleSheet("QLabel { color: #e5f2f7; background: #174654; border: 1px solid #41b6ca; padding: 6px; font-weight: bold; }")
         canvas_layout.addWidget(self.preview_origin)
         self.ai_intensity_panel = QWidget()
@@ -1642,7 +1646,8 @@ class RestorationDialog(QDialog):
                 return None,report["status"]
             params = dict(band_method=method,period=period,strength_percent=strength,
                 profile_channel=channel,profile_orders=",".join(map(str,orders)),
-                band_regions=report["eligible_cells"],changed_pixels=report["changed_pixels"],
+                band_regions=report["eligible_cells"],band_total_regions=report["rows"]*report["columns"],
+                changed_pixels=report["changed_pixels"],
                 max_applied_shift=report["max_applied_shift"])
             for name in ("luma","red_green","blue_green"):
                 metrics = [r["channels"][name] for r in report["regions"] if name in r["channels"]]
@@ -1650,6 +1655,9 @@ class RestorationDialog(QDialog):
                     for key in ("before","after"):
                         params[f"profile_{name}_{key}"] = math.sqrt(
                             sum(m[key+"_rms"]**2 for m in metrics)/len(metrics))
+                        for component in ("full","remaining"):
+                            params[f"profile_{name}_{component}_{key}"] = math.sqrt(
+                                sum(m[f"{component}_{key}_rms"]**2 for m in metrics)/len(metrics))
             if protection is not None:
                 params["pixels_protegidos"] = int(protection.sum())
             return (result,preview_difference(original,result),REGIONAL_FILTER,params),report["status"]
@@ -2555,12 +2563,23 @@ class RestorationDialog(QDialog):
             self.preview_origin.setText(text)
         elif name == REGIONAL_FILTER and params.get("band_method") in ("profile_remaining","profile_full"):
             label = "Perfil complementar" if params["band_method"]=="profile_remaining" else "Perfil completo"
-            text = (f"PRÉVIA — {label} | período {params['period']:.2f} px | intensidade {params['strength_percent']}% | "
-                    f"regiões {params['band_regions']} | pixels alterados {params['changed_pixels']}")
+            lines = [f"PRÉVIA — {label} | período {params['period']:.2f} px | intensidade {params['strength_percent']}% | "
+                     f"regiões {params['band_regions']}/{params.get('band_total_regions','—')} | pixels alterados {params['changed_pixels']}"]
             for key,label in (("luma","Luminosidade"),("red_green","R−G"),("blue_green","B−G")):
-                if f"profile_{key}_before" in params:
-                    text += f"\n{label}: RMS {params[f'profile_{key}_before']:.2f} → {params[f'profile_{key}_after']:.2f}"
-            self.preview_origin.setText(text)
+                prefix = f"profile_{key}_"
+                if prefix+"before" not in params:
+                    continue
+                parts = []
+                for component,title in (("full","Completo"),("remaining","Complementar")):
+                    a,b = params.get(prefix+component+"_before"),params.get(prefix+component+"_after")
+                    if a is not None and b is not None:
+                        parts.append(f"{title} {a:.2f} → {b:.2f}")
+                if not parts:  # previews from older saved projects
+                    parts.append(f"RMS {params[prefix+'before']:.2f} → {params[prefix+'after']:.2f}")
+                lines.append(f"{label}: RMS " + " | ".join(parts))
+            self.preview_origin.setText("\n".join(lines))
+            self.preview_origin.updateGeometry()
+            self.preview_origin.update()
         elif name == REGIONAL_FILTER and "band_before_rms" in params:
             reduction = params.get("band_reduction_percent")
             text = f"PRÉVIA — {name} | período {params['period']:.2f} px | intensidade {params['strength_percent']}%"
