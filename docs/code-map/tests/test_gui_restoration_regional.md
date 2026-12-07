@@ -1,6 +1,6 @@
 # tests/test_gui_restoration_regional.py
 
-- RegionalGuiTests · class · L17-L348 — class RegionalGuiTests(unittest.TestCase)
+- RegionalGuiTests · class · L17-L379 — class RegionalGuiTests(unittest.TestCase)
 - setUpClass · method · L19-L20 — def setUpClass(cls)
 - setUp · method · L22-L36 — def setUp(self)
 - dispose_dialog · method · L38-L43 — def dispose_dialog(self)
@@ -15,7 +15,8 @@
 - test_residual_comparison_preview_lifecycle · method · L175-L204 — def test_residual_comparison_preview_lifecycle(self)
 - test_optional_second_pass_preserves_review_and_invalidates_preview · method · L206-L241 — def test_optional_second_pass_preserves_review_and_invalidates_preview(self)
 - test_profile_full_review_preview_and_history · method · L243-L276 — def test_profile_full_review_preview_and_history(self)
-- test_profile_chart_renders_real_curve_pixels · method · L278-L305 — def test_profile_chart_renders_real_curve_pixels(self)
-- test_profile_review_invalidates_on_channel_and_method_change · method · L307-L322 — def test_profile_review_invalidates_on_channel_and_method_change(self)
-- test_no_candidate_does_not_enable_preview · method · L324-L332 — def test_no_candidate_does_not_enable_preview(self)
-- test_busy_worker_blocks_regional_actions · method · L334-L348 — def test_busy_worker_blocks_regional_actions(self)
+- test_profile_shift_control_invalidates_preview_and_preserves_review · method · L278-L307 — def test_profile_shift_control_invalidates_preview_and_preserves_review(self)
+- test_profile_chart_renders_real_curve_pixels · method · L309-L336 — def test_profile_chart_renders_real_curve_pixels(self)
+- test_profile_review_invalidates_on_channel_and_method_change · method · L338-L353 — def test_profile_review_invalidates_on_channel_and_method_change(self)
+- test_no_candidate_does_not_enable_preview · method · L355-L363 — def test_no_candidate_does_not_enable_preview(self)
+- test_busy_worker_blocks_regional_actions · method · L365-L379 — def test_busy_worker_blocks_regional_actions(self)
