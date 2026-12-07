@@ -608,6 +608,14 @@ class RestorationDialog(QDialog):
         for widget in (self.regional_profile_analyze,self.regional_profile_review,
                        self.regional_profile_info,QLabel("Componentes a corrigir"),self.regional_profile_channel):
             profile_layout.addWidget(widget)
+        self.regional_profile_max_shift = QSpinBox()
+        self.regional_profile_max_shift.setRange(2,16)
+        self.regional_profile_max_shift.setValue(8)
+        self.regional_profile_max_shift.setSuffix(" níveis")
+        self.regional_profile_max_shift.setToolTip("Limite de alteração por canal RGB. Aumentar o limite não força uma correção maior.")
+        self.regional_profile_max_shift.valueChanged.connect(self._parameter_changed)
+        shift_control,self.regional_profile_shift_slider = slider_field("Limite máximo de deslocamento",self.regional_profile_max_shift)
+        profile_layout.addWidget(shift_control)
         self.regional_profile_panel.hide()
         regional_row.addWidget(self.regional_profile_panel)
         self._regional_profile_cache = None
@@ -1634,6 +1642,7 @@ class RestorationDialog(QDialog):
         strength = self._fields["strength_percent"].value()
         channel = self.regional_profile_channel.currentData()
         mode,method = self._profile_mode(),self.regional_method.currentData()
+        max_shift = self.regional_profile_max_shift.value()
         orders = cache[2]["modeled_orders"]
         revision = self._preview_requests.take()
         def operation():
@@ -1641,14 +1650,16 @@ class RestorationDialog(QDialog):
             result,report = preview_periodic_profile_correction(source,period=period,
                 modeled_orders=orders,mode=mode,strength_percent=strength,
                 correct_luma=channel!="chroma",correct_chroma=channel!="luma",
-                protected_mask=protection)
+                protected_mask=protection,max_shift=max_shift)
             if report["status"]!="preview_ready" or not report["changed_pixels"]:
                 return None,report["status"]
             params = dict(band_method=method,period=period,strength_percent=strength,
                 profile_channel=channel,profile_orders=",".join(map(str,orders)),
                 band_regions=report["eligible_cells"],band_total_regions=report["rows"]*report["columns"],
                 changed_pixels=report["changed_pixels"],
-                max_applied_shift=report["max_applied_shift"])
+                max_applied_shift=report["max_applied_shift"],
+                profile_max_shift=report["max_shift"],
+                profile_shift_limited_pixels=report["shift_limited_pixels"])
             for name in ("luma","red_green","blue_green"):
                 metrics = [r["channels"][name] for r in report["regions"] if name in r["channels"]]
                 if metrics:
@@ -1836,6 +1847,7 @@ class RestorationDialog(QDialog):
             self.regional_direction.setCurrentIndex(0)
             self.regional_residual_channel.setCurrentIndex(0)
             self.regional_profile_channel.setCurrentIndex(0)
+            self.regional_profile_max_shift.setValue(8)
         if self.filter.currentText() == 'Pincel de clonagem':
             self.clone_width.setValue(20)
             self.clone_opacity.setValue(1.0)
@@ -2565,6 +2577,9 @@ class RestorationDialog(QDialog):
             label = "Perfil complementar" if params["band_method"]=="profile_remaining" else "Perfil completo"
             lines = [f"PRÉVIA — {label} | período {params['period']:.2f} px | intensidade {params['strength_percent']}% | "
                      f"regiões {params['band_regions']}/{params.get('band_total_regions','—')} | pixels alterados {params['changed_pixels']}"]
+            if "profile_max_shift" in params:
+                lines.append(f"Deslocamento máximo aplicado: {params['max_applied_shift']}/{params['profile_max_shift']} níveis RGB | "
+                             f"Pixels limitados pelo teto: {params['profile_shift_limited_pixels']}")
             for key,label in (("luma","Luminosidade"),("red_green","R−G"),("blue_green","B−G")):
                 prefix = f"profile_{key}_"
                 if prefix+"before" not in params:
