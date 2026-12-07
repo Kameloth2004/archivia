@@ -1,7 +1,7 @@
 # Mapa estrutural do ArchivIA
 
 Gerado por Trail-Code 0.30.5.
-Commit analisado: 42c343c0acb6bb1c4655b02f6cff8713bf959677.
+Commit analisado: 75d208a9f31228dec93e5831601dfbc10b024078.
 
 Consulte primeiro o índice de dependências do módulo relevante.
 O grafo é uma extração estática: confirme as relações no código.
