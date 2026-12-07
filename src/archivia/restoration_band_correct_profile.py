@@ -146,7 +146,8 @@ def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
             region["channels"][n] = dict(before_rms=a[key],after_rms=b[key],
                 reduction_percent=100*gain/a[key],
                 modeled_before_rms=a["modeled_rms"],modeled_after_rms=b["modeled_rms"],
-                full_before_rms=a["full_rms"],full_after_rms=b["full_rms"])
+                full_before_rms=a["full_rms"],full_after_rms=b["full_rms"],
+                remaining_before_rms=a["remaining_rms"],remaining_after_rms=b["remaining_rms"])
         if region["channels"]:
             report["regions"].append(region)
     if any(regressions) or not any(g>=.1 for g in gains):
