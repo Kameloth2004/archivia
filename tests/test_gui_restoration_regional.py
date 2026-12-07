@@ -259,6 +259,12 @@ class RegionalGuiTests(unittest.TestCase):
         result,_,params = d._session.pending
         self.assertEqual(params["band_method"],"profile_full")
         self.assertLess(params["profile_luma_after"],params["profile_luma_before"])
+        self.assertIn("Perfil completo",d.preview_origin.text())
+        self.assertIn("Completo",d.preview_origin.text())
+        self.assertIn("Complementar",d.preview_origin.text())
+        self.assertIn("pixels alterados",d.preview_origin.text())
+        self.assertIn("profile_luma_remaining_after",params)
+        self.assertIn("profile_luma_full_after",params)
         self.assertIs(d._session.current,self.source)
         np.testing.assert_array_equal(result[:,:,3],self.source[:,:,3])
         np.testing.assert_array_equal(result[self.source[:,:,3]==0],
@@ -268,6 +274,35 @@ class RegionalGuiTests(unittest.TestCase):
         self.assertIsNone(d._regional_profile_cache)
         self.assertFalse(d.preview.isEnabled())
         self.assertEqual(d._session.history[-1][1]["band_method"],"profile_full")
+
+    def test_profile_chart_renders_real_curve_pixels(self):
+        from PySide6.QtGui import QColor
+        from archivia.gui_restoration_band_profile import ProfileReviewDialog
+        d = self.dialog
+        self.analyze()
+        d.regional_method.setCurrentIndex(d.regional_method.findData("profile_full"))
+        self.dispatch(d.regional_profile_analyze.click)
+        dialog = ProfileReviewDialog(d._regional_profile_cache[2],"full","luma",d)
+        try:
+            dialog.show()
+            self.app.processEvents()
+            pixmap = dialog.chart.pixmap()
+            self.assertFalse(pixmap.isNull())
+            image = dialog.chart.grab().toImage()
+            colors = {QColor(c).rgb() for c in ("#63b9dd","#55bc94","#e6b65c")}
+            found = set()
+            for y in range(0,image.height(),2):
+                for x in range(0,image.width(),2):
+                    rgb = image.pixelColor(x,y).rgb()
+                    if rgb in colors:
+                        found.add(rgb)
+            self.assertGreaterEqual(len(found),2)
+            dialog.resize(900,560)
+            self.app.processEvents()
+            self.assertFalse(dialog.chart.pixmap().isNull())
+        finally:
+            dialog.close()
+            dialog.deleteLater()
 
     def test_profile_review_invalidates_on_channel_and_method_change(self):
         d = self.dialog
