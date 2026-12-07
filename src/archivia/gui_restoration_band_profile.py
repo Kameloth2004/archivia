@@ -1,8 +1,8 @@
 """Read-only review of phase-folded regional evidence."""
 from PySide6.QtCore import Qt, QPointF
-from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
+from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF, QPixmap
 from PySide6.QtWidgets import (QDialog, QWidget, QVBoxLayout, QComboBox,
-                               QLabel, QPushButton, QHBoxLayout)
+                               QLabel, QPushButton, QHBoxLayout, QSizePolicy)
 
 
 def eligible_profiles(report, mode, channel):
@@ -14,28 +14,57 @@ def eligible_profiles(report, mode, channel):
             if name in names and metric[flag]]
 
 
-class ProfileChart(QWidget):
+class ProfileChart(QLabel):
+    """Render into an explicit pixmap, independent of widget paint styling."""
     def __init__(self,parent=None):
         super().__init__(parent)
         self.metric = None
         self.setMinimumHeight(220)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Expanding)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setAccessibleName("Gráfico do perfil periódico")
 
-    def paintEvent(self,event):
-        painter = QPainter(self)
-        painter.fillRect(self.rect(),QColor("#151e29"))
-        if self.metric is None:
-            return
-        keys = ("profile","modeled_profile","remaining_profile")
-        peak = max(1.,max(abs(v) for k in keys for v in self.metric[k]))
-        w,h = max(1,self.width()-40),max(1,self.height()-40)
-        painter.setPen(QPen(QColor("#637181"),1))
-        painter.drawLine(20,self.height()//2,20+w,self.height()//2)
-        for key,color in zip(keys,("#63b9dd","#55bc94","#e6b65c")):
-            values = self.metric[key]
-            points = [QPointF(20+w*i/len(values),20+h*(.5-v/(2*peak)))
-                      for i,v in enumerate(values+[values[0]])]
-            painter.setPen(QPen(QColor(color),2))
-            painter.drawPolyline(QPolygonF(points))
+    def set_metric(self,metric):
+        self.metric = metric
+        self._render()
+
+    def resizeEvent(self,event):
+        super().resizeEvent(event)
+        self._render()
+
+    def _render(self):
+        width,height = max(1,self.width()),max(1,self.height())
+        pixmap = QPixmap(width,height)
+        pixmap.fill(QColor("#151e29"))
+        painter = QPainter(pixmap)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            if self.metric is None:
+                painter.setPen(QColor("#c4cfdd"))
+                painter.drawText(pixmap.rect(),Qt.AlignmentFlag.AlignCenter,"Nenhum perfil disponível")
+            else:
+                keys = ("profile","modeled_profile","remaining_profile")
+                peak = max(1.,max(abs(v) for k in keys for v in self.metric[k]))
+                left,top = 58,16
+                w,h = max(1,width-left-24),max(1,height-top-36)
+                for i in range(5):
+                    y = top+h*i/4
+                    x = left+w*i/4
+                    painter.setPen(QPen(QColor("#425063"),1))
+                    painter.drawLine(QPointF(left,y),QPointF(left+w,y))
+                    painter.drawLine(QPointF(x,top),QPointF(x,top+h))
+                    painter.setPen(QColor("#c4cfdd"))
+                    painter.drawText(QPointF(4,y+4),f"{peak*(1-i/2):.1f}")
+                    painter.drawText(QPointF(x-9,top+h+19),f"{i*90}°")
+                for key,color in zip(keys,("#63b9dd","#55bc94","#e6b65c")):
+                    values = self.metric[key]
+                    points = [QPointF(left+w*i/len(values),top+h*(.5-v/(2*peak)))
+                              for i,v in enumerate(values+[values[0]])]
+                    painter.setPen(QPen(QColor(color),2))
+                    painter.drawPolyline(QPolygonF(points))
+        finally:
+            painter.end()
+        self.setPixmap(pixmap)
 
 
 class ProfileReviewDialog(QDialog):
@@ -79,11 +108,11 @@ class ProfileReviewDialog(QDialog):
     def _refresh(self,*args):
         index = self.selector.currentIndex()
         if not 0<=index<len(self.entries):
+            self.chart.set_metric(None)
             self.summary.setText("Nenhum perfil elegível para o modo e os canais escolhidos.")
             return
         _,_,m = self.entries[index]
-        self.chart.metric = m
-        self.chart.update()
+        self.chart.set_metric(m)
         self.summary.setText(f"RMS completo: {m['full_rms']:.2f} | "
             f"Representado: {m['modeled_rms']:.2f} | Complementar: {m['remaining_rms']:.2f} | "
             f"Ciclos por metade: {m['cycles']} | Dispersão: {m['cycle_scatter_rms']:.2f} | "
