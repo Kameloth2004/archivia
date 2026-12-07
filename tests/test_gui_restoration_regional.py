@@ -275,6 +275,37 @@ class RegionalGuiTests(unittest.TestCase):
         self.assertFalse(d.preview.isEnabled())
         self.assertEqual(d._session.history[-1][1]["band_method"],"profile_full")
 
+    def test_profile_shift_control_invalidates_preview_and_preserves_review(self):
+        d = self.dialog
+        self.analyze()
+        d.regional_method.setCurrentIndex(d.regional_method.findData("profile_full"))
+        self.assertEqual(d.regional_profile_max_shift.value(),8)
+        self.assertEqual(d.regional_profile_max_shift.minimum(),2)
+        self.assertEqual(d.regional_profile_max_shift.maximum(),16)
+        self.dispatch(d.regional_profile_analyze.click)
+        with patch("archivia.gui_restoration.ProfileReviewDialog.exec",
+                   return_value=QDialog.DialogCode.Accepted):
+            d.regional_profile_review.click()
+        self.dispatch(d.preview.click)
+        self.assertEqual(d._session.pending[2]["profile_max_shift"],8)
+        cache = d._regional_profile_cache
+        d.regional_profile_shift_slider.setValue(12)
+        self.assertEqual(d.regional_profile_max_shift.value(),12)
+        self.assertIsNone(d._session.pending)
+        self.assertFalse(d.apply_button.isEnabled())
+        self.assertIs(d._regional_profile_cache,cache)
+        self.assertTrue(d._regional_profile_reviewed)
+        self.dispatch(d.preview.click)
+        params = d._session.pending[2]
+        self.assertEqual(params["profile_max_shift"],12)
+        self.assertLessEqual(params["max_applied_shift"],12)
+        self.assertGreaterEqual(params["profile_shift_limited_pixels"],0)
+        self.assertIn("Pixels limitados pelo teto",d.preview_origin.text())
+        self.assertIs(d._session.current,self.source)
+        d._reset_parameters()
+        self.assertEqual(d.regional_profile_max_shift.value(),8)
+        self.assertIsNone(d._session.pending)
+
     def test_profile_chart_renders_real_curve_pixels(self):
         from PySide6.QtGui import QColor
         from archivia.gui_restoration_band_profile import ProfileReviewDialog
