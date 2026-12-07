@@ -13,7 +13,7 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._refresh_harmony.operation [src/archivia/gui_restoration.py:L1182-L1188] --calls (inferred)--> src/archivia/restoration_ai_harmonize.py#harmonize_local [src/archivia/restoration_ai_harmonize.py:L10-L114]
+- src/archivia/gui_restoration.py#RestorationDialog._refresh_harmony.operation [src/archivia/gui_restoration.py:L1190-L1196] --calls (inferred)--> src/archivia/restoration_ai_harmonize.py#harmonize_local [src/archivia/restoration_ai_harmonize.py:L10-L114]
 - src/archivia/restoration_ai_harmonize.py [src/archivia/restoration_ai_harmonize.py:L1-L115] --contains (extracted)--> src/archivia/restoration_ai_harmonize.py#harmonize_local [src/archivia/restoration_ai_harmonize.py:L10-L114]
 - tests/test_gui_restoration_harmony.py#HarmonyGuiTests.expected [tests/test_gui_restoration_harmony.py:L82-L86] --calls (inferred)--> src/archivia/restoration_ai_harmonize.py#harmonize_local [src/archivia/restoration_ai_harmonize.py:L10-L114]
 - tests/test_restoration_ai_harmonize.py#HarmonizationTests.test_alpha_and_transparent_pixels [tests/test_restoration_ai_harmonize.py:L72-L80] --calls (inferred)--> src/archivia/restoration_ai_harmonize.py#harmonize_local [src/archivia/restoration_ai_harmonize.py:L10-L114]
