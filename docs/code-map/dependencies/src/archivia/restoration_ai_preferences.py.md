@@ -37,9 +37,9 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._open_ai_overview [src/archivia/gui_restoration.py:L815-L945] --calls (inferred)--> src/archivia/restoration_ai_preferences.py#load_preference [src/archivia/restoration_ai_preferences.py:L33-L42]
-- src/archivia/gui_restoration.py#RestorationDialog._run_kandinsky [src/archivia/gui_restoration.py:L1013-L1072] --calls (inferred)--> src/archivia/restoration_ai_preferences.py#load_preference [src/archivia/restoration_ai_preferences.py:L33-L42]
-- src/archivia/gui_restoration.py#RestorationDialog._run_lama [src/archivia/gui_restoration.py:L947-L1011] --calls (inferred)--> src/archivia/restoration_ai_preferences.py#load_preference [src/archivia/restoration_ai_preferences.py:L33-L42]
+- src/archivia/gui_restoration.py#RestorationDialog._open_ai_overview [src/archivia/gui_restoration.py:L819-L949] --calls (inferred)--> src/archivia/restoration_ai_preferences.py#load_preference [src/archivia/restoration_ai_preferences.py:L33-L42]
+- src/archivia/gui_restoration.py#RestorationDialog._run_kandinsky [src/archivia/gui_restoration.py:L1017-L1076] --calls (inferred)--> src/archivia/restoration_ai_preferences.py#load_preference [src/archivia/restoration_ai_preferences.py:L33-L42]
+- src/archivia/gui_restoration.py#RestorationDialog._run_lama [src/archivia/gui_restoration.py:L951-L1015] --calls (inferred)--> src/archivia/restoration_ai_preferences.py#load_preference [src/archivia/restoration_ai_preferences.py:L33-L42]
 - src/archivia/gui_restoration_ai_settings.py#RestorationAiOverview.refresh [src/archivia/gui_restoration_ai_settings.py:L131-L138] --calls (inferred)--> src/archivia/restoration_ai_preferences.py#inspect_preference [src/archivia/restoration_ai_preferences.py:L64-L87]
 - src/archivia/gui_restoration_ai_settings.py#RestorationAiOverview.refresh [src/archivia/gui_restoration_ai_settings.py:L131-L138] --calls (inferred)--> src/archivia/restoration_ai_preferences.py#load_preference [src/archivia/restoration_ai_preferences.py:L33-L42]
 - src/archivia/gui_restoration_ai_settings.py#RestorationAiSettings._draft [src/archivia/gui_restoration_ai_settings.py:L71-L73] --calls (inferred)--> src/archivia/restoration_ai_preferences.py#ModelPreference [src/archivia/restoration_ai_preferences.py:L12-L16]

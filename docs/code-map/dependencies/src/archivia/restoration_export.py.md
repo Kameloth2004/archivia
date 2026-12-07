@@ -15,7 +15,7 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._save_as.operation [src/archivia/gui_restoration.py:L2809-L2812] --calls (inferred)--> src/archivia/restoration_export.py#export_restored_image [src/archivia/restoration_export.py:L11-L49]
+- src/archivia/gui_restoration.py#RestorationDialog._save_as.operation [src/archivia/gui_restoration.py:L2828-L2831] --calls (inferred)--> src/archivia/restoration_export.py#export_restored_image [src/archivia/restoration_export.py:L11-L49]
 - src/archivia/gui_restoration_upscale.py#_ExportWorker.run [src/archivia/gui_restoration_upscale.py:L22-L26] --calls (inferred)--> src/archivia/restoration_export.py#export_restored_image [src/archivia/restoration_export.py:L11-L49]
 - src/archivia/restoration_export.py [src/archivia/restoration_export.py:L1-L50] --contains (extracted)--> src/archivia/restoration_export.py#export_restored_image [src/archivia/restoration_export.py:L11-L49]
 - tests/test_restoration_ai_upscale.py#UpscaleTests.test_full_resolution_png_export [tests/test_restoration_ai_upscale.py:L103-L118] --calls (inferred)--> src/archivia/restoration_export.py#export_restored_image [src/archivia/restoration_export.py:L11-L49]

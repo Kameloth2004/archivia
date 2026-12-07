@@ -30,7 +30,7 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._analyze_regional_profile [src/archivia/gui_restoration.py:L1574-L1599] --calls (inferred)--> src/archivia/restoration_band_profile.py#diagnose_periodic_profile [src/archivia/restoration_band_profile.py:L94-L153]
+- src/archivia/gui_restoration.py#RestorationDialog._analyze_regional_profile [src/archivia/gui_restoration.py:L1578-L1603] --calls (inferred)--> src/archivia/restoration_band_profile.py#diagnose_periodic_profile [src/archivia/restoration_band_profile.py:L94-L153]
 - src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L8-L158] --calls (inferred)--> src/archivia/restoration_band_profile.py#diagnose_periodic_profile [src/archivia/restoration_band_profile.py:L94-L153]
 - src/archivia/restoration_band_profile.py [src/archivia/restoration_band_profile.py:L1-L154] --contains (extracted)--> src/archivia/restoration_band_profile.py#_fold [src/archivia/restoration_band_profile.py:L9-L26]
 - src/archivia/restoration_band_profile.py [src/archivia/restoration_band_profile.py:L1-L154] --contains (extracted)--> src/archivia/restoration_band_profile.py#_integrate [src/archivia/restoration_band_profile.py:L29-L39]

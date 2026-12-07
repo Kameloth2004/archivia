@@ -17,6 +17,6 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._preview_regional_profile.operation [src/archivia/gui_restoration.py:L1635-L1655] --calls (inferred)--> src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L8-L158]
+- src/archivia/gui_restoration.py#RestorationDialog._preview_regional_profile.operation [src/archivia/gui_restoration.py:L1639-L1663] --calls (inferred)--> src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L8-L158]
 - src/archivia/restoration_band_correct_profile.py [src/archivia/restoration_band_correct_profile.py:L1-L159] --contains (extracted)--> src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L8-L158]
 - tests/test_restoration_band_correct_profile.py#ProfileCorrectionTests.preview [tests/test_restoration_band_correct_profile.py:L23-L26] --calls (inferred)--> src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L8-L158]

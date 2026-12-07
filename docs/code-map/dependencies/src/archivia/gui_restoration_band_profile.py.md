@@ -38,8 +38,8 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog._profile_entries [src/archivia/gui_restoration.py:L1546-L1550] --calls (inferred)--> src/archivia/gui_restoration_band_profile.py#eligible_profiles [src/archivia/gui_restoration_band_profile.py:L8-L14]
-- src/archivia/gui_restoration.py#RestorationDialog._review_regional_profile [src/archivia/gui_restoration.py:L1601-L1619] --calls (inferred)--> src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog [src/archivia/gui_restoration_band_profile.py:L70-L119]
+- src/archivia/gui_restoration.py#RestorationDialog._profile_entries [src/archivia/gui_restoration.py:L1550-L1554] --calls (inferred)--> src/archivia/gui_restoration_band_profile.py#eligible_profiles [src/archivia/gui_restoration_band_profile.py:L8-L14]
+- src/archivia/gui_restoration.py#RestorationDialog._review_regional_profile [src/archivia/gui_restoration.py:L1605-L1623] --calls (inferred)--> src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog [src/archivia/gui_restoration_band_profile.py:L70-L119]
 - src/archivia/gui_restoration_band_profile.py [src/archivia/gui_restoration_band_profile.py:L1-L120] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67]
 - src/archivia/gui_restoration_band_profile.py [src/archivia/gui_restoration_band_profile.py:L1-L120] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog [src/archivia/gui_restoration_band_profile.py:L70-L119]
 - src/archivia/gui_restoration_band_profile.py [src/archivia/gui_restoration_band_profile.py:L1-L120] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#eligible_profiles [src/archivia/gui_restoration_band_profile.py:L8-L14]

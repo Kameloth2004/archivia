@@ -43,11 +43,11 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_restoration.py#RestorationDialog.__init__ [src/archivia/gui_restoration.py:L263-L804] --calls (inferred)--> src/archivia/gui_restoration_charts.py#CurveChart [src/archivia/gui_restoration_charts.py:L63-L92]
-- src/archivia/gui_restoration.py#RestorationDialog._build_fields [src/archivia/gui_restoration.py:L1836-L1885] --calls (inferred)--> src/archivia/gui_restoration_charts.py#ChannelField [src/archivia/gui_restoration_charts.py:L7-L24]
-- src/archivia/gui_restoration.py#RestorationDialog._show_histograms [src/archivia/gui_restoration.py:L1798-L1813] --calls (inferred)--> src/archivia/gui_restoration_charts.py#HistogramChart [src/archivia/gui_restoration_charts.py:L27-L60]
-- src/archivia/gui_restoration.py#RestorationDialog._show_histograms [src/archivia/gui_restoration.py:L1798-L1813] --calls (inferred)--> src/archivia/gui_restoration_charts.py#HistogramChart.set_channel [src/archivia/gui_restoration_charts.py:L35-L37]
-- src/archivia/gui_restoration.py#RestorationDialog._update_curve_chart [src/archivia/gui_restoration.py:L1815-L1817] --calls (inferred)--> src/archivia/gui_restoration_charts.py#CurveChart.set_values [src/archivia/gui_restoration_charts.py:L69-L71]
+- src/archivia/gui_restoration.py#RestorationDialog.__init__ [src/archivia/gui_restoration.py:L263-L808] --calls (inferred)--> src/archivia/gui_restoration_charts.py#CurveChart [src/archivia/gui_restoration_charts.py:L63-L92]
+- src/archivia/gui_restoration.py#RestorationDialog._build_fields [src/archivia/gui_restoration.py:L1844-L1893] --calls (inferred)--> src/archivia/gui_restoration_charts.py#ChannelField [src/archivia/gui_restoration_charts.py:L7-L24]
+- src/archivia/gui_restoration.py#RestorationDialog._show_histograms [src/archivia/gui_restoration.py:L1806-L1821] --calls (inferred)--> src/archivia/gui_restoration_charts.py#HistogramChart [src/archivia/gui_restoration_charts.py:L27-L60]
+- src/archivia/gui_restoration.py#RestorationDialog._show_histograms [src/archivia/gui_restoration.py:L1806-L1821] --calls (inferred)--> src/archivia/gui_restoration_charts.py#HistogramChart.set_channel [src/archivia/gui_restoration_charts.py:L35-L37]
+- src/archivia/gui_restoration.py#RestorationDialog._update_curve_chart [src/archivia/gui_restoration.py:L1823-L1825] --calls (inferred)--> src/archivia/gui_restoration_charts.py#CurveChart.set_values [src/archivia/gui_restoration_charts.py:L69-L71]
 - src/archivia/gui_restoration_charts.py [src/archivia/gui_restoration_charts.py:L1-L93] --contains (extracted)--> src/archivia/gui_restoration_charts.py#ChannelField [src/archivia/gui_restoration_charts.py:L7-L24]
 - src/archivia/gui_restoration_charts.py [src/archivia/gui_restoration_charts.py:L1-L93] --contains (extracted)--> src/archivia/gui_restoration_charts.py#CurveChart [src/archivia/gui_restoration_charts.py:L63-L92]
 - src/archivia/gui_restoration_charts.py [src/archivia/gui_restoration_charts.py:L1-L93] --contains (extracted)--> src/archivia/gui_restoration_charts.py#HistogramChart [src/archivia/gui_restoration_charts.py:L27-L60]
