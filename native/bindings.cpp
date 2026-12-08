@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <vector>
 #include <cstdint>
+#include <string>
 namespace py = pybind11;
 using C = std::complex<double>;
 template<class T> using Array = py::array_t<T, py::array::c_style>;
@@ -37,9 +38,34 @@ py::array_t<double> wave(Array<C> nodes, Array<int64_t> iy, Array<int64_t> ix,
     return result;
 }
 
-// Experimental profile extraction. Keep float32 channel arithmetic; use
-// float32 robust means and double interpolation, as in the NumPy reference.
-py::object extract_profiles(Array<uint8_t> block, Array<bool> excluded) {
+// Pairwise float32 reduction retaining original column positions (masked
+// samples contribute zero). Eight accumulators and 128-element blocks
+// approximate NumPy's contiguous float32 reduction order.
+static float pairwise_sum(const float* p, size_t n) {
+    if(n<8) {
+        float s=-0.f;
+        for(size_t i=0;i<n;++i) s+=p[i];
+        return s;
+    }
+    if(n<=128) {
+        float r[8]={p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7]};
+        size_t i=8;
+        for(;i+7<n;i+=8)
+            for(size_t j=0;j<8;++j) r[j]+=p[i+j];
+        float s=((r[0]+r[1])+(r[2]+r[3]))+((r[4]+r[5])+(r[6]+r[7]));
+        for(;i<n;++i) s+=p[i];
+        return s;
+    }
+    size_t split=n/2;
+    split-=split%8;
+    return pairwise_sum(p,split)+pairwise_sum(p+split,n-split);
+}
+
+// Experimental profile extraction: only the reduction strategy changes.
+py::object extract_profiles(Array<uint8_t> block, Array<bool> excluded,
+                            const std::string& accumulation) {
+    if(accumulation!="sequential" && accumulation!="pairwise" && accumulation!="float64")
+        throw std::invalid_argument("Invalid accumulation strategy");
     if(block.ndim()!=2 && block.ndim()!=3)
         throw std::invalid_argument("Expected grayscale, RGB or RGBA");
     const auto h=block.shape(0), w=block.shape(1);
@@ -58,6 +84,7 @@ py::object extract_profiles(Array<uint8_t> block, Array<bool> excluded) {
         std::vector<unsigned char> valid(static_cast<size_t>(h*w));
         std::vector<py::ssize_t> rows;
         std::vector<float> values(static_cast<size_t>(w));
+        std::vector<float> clipped(static_cast<size_t>(w));
         std::vector<float> sorted;
         sorted.reserve(static_cast<size_t>(w));
         std::vector<py::ssize_t> pairs;
@@ -96,11 +123,21 @@ py::object extract_profiles(Array<uint8_t> block, Array<bool> excluded) {
                 if(n%2==0)
                     center=(*std::max_element(sorted.begin(),sorted.begin()+mid)+center)*.5f;
                 const float low=center-2.f, high=center+2.f;
-                // Accumulate in original column order. Float32 reduction
-                // may differ slightly from NumPy's pairwise summation.
-                float sum=0.f;
-                for(auto x:pairs) sum+=std::clamp(values[x],low,high);
-                out(c,y)=static_cast<double>(sum/static_cast<float>(n));
+                float mean;
+                if(accumulation=="float64") {
+                    double sum=0.;
+                    for(auto x:pairs) sum+=static_cast<double>(std::clamp(values[x],low,high));
+                    mean=static_cast<float>(sum/static_cast<double>(n));
+                } else if(accumulation=="pairwise") {
+                    std::fill(clipped.begin(),clipped.end(),0.f);
+                    for(auto x:pairs) clipped[x]=std::clamp(values[x],low,high);
+                    mean=pairwise_sum(clipped.data(),clipped.size())/static_cast<float>(n);
+                } else {
+                    float sum=0.f;
+                    for(auto x:pairs) sum+=std::clamp(values[x],low,high);
+                    mean=sum/static_cast<float>(n);
+                }
+                out(c,y)=static_cast<double>(mean);
             }
         }
         supported=static_cast<double>(rows.size())/static_cast<double>(h-1)>=.95;
@@ -124,8 +161,9 @@ py::object extract_profiles(Array<uint8_t> block, Array<bool> excluded) {
 
 PYBIND11_MODULE(_archivia_native,m) {
     m.attr("api_version")=1;
-    m.attr("profiles_api_version")=1;
-    m.def("extract_profiles",&extract_profiles,py::arg("block").noconvert(),py::arg("excluded").noconvert());
+    m.attr("profiles_api_version")=2;
+    m.def("extract_profiles",&extract_profiles,py::arg("block").noconvert(),
+          py::arg("excluded").noconvert(),py::arg("accumulation")="sequential");
     m.def("wave",&wave,py::arg("nodes").noconvert(),py::arg("iy").noconvert(),
           py::arg("ix").noconvert(),py::arg("wy").noconvert(),py::arg("wx").noconvert(),
           py::arg("phase").noconvert());
