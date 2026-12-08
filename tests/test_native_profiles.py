@@ -61,3 +61,23 @@ class NativeProfilesTests(unittest.TestCase):
             self.assertIsNone(bridge.extract_profiles(image,np.ones(image.shape,dtype=bool),backend=backend))
             self.assertIsNone(bridge.extract_profiles(image[:,:3],backend=backend))
             np.testing.assert_array_equal(bridge.extract_profiles(image,backend=backend)["luma"],np.zeros(159))
+
+    def test_accumulation_strategies(self):
+        if not bridge.profiles_available() or getattr(bridge._native,"profiles_api_version",0)<2:
+            self.skipTest("Rebuild native profiles API v2")
+        rng = np.random.default_rng(42)
+        image = rng.integers(0,256,(170,760,4),dtype=np.uint8)
+        image[:,:,3] = 255
+        mask = rng.random(image.shape[:2])<.1
+        mask[80,:] = True
+        reference = bridge.extract_profiles(image,mask,backend="numpy")
+        original = image.copy()
+        for strategy in ("sequential","pairwise","float64"):
+            with self.subTest(strategy=strategy):
+                result = bridge.extract_profiles(image,mask,backend="native",accumulation=strategy)
+                self.assertEqual(result.keys(),reference.keys())
+                for name in reference:
+                    np.testing.assert_allclose(result[name],reference[name],rtol=0,atol=1e-4)
+                np.testing.assert_array_equal(image,original)
+        with self.assertRaises(ValueError):
+            bridge.extract_profiles(image,mask,backend="native",accumulation="invalid")
