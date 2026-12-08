@@ -91,6 +91,54 @@ def _measure(first, second, start, period, bins, modeled_orders):
                 cycles=int(len(a)),supported=supported)
 
 
+def _measure_vectorized(first, second, start, period, bins, modeled_orders):
+    import numpy as np
+
+    a,b = (_fold(p,start,period,bins) for p in (first,second))
+    if a is None or b is None:
+        return None
+    a,b = _integrate(a,period),_integrate(b,period)
+    left,right = np.median(a,axis=0),np.median(b,axis=0)
+    full = (left+right)/2
+    full -= full.mean()
+    spectrum = np.fft.rfft(full)
+    modeled = np.zeros_like(spectrum)
+    for k in modeled_orders:
+        if k < len(spectrum):
+            modeled[k] = spectrum[k]
+    harmonic = np.fft.irfft(modeled,n=bins)
+    remainder = full-harmonic
+    rms = _rms(full)
+    disagreement = _rms(left-right)
+    # Same row-wise reduction; avoid one Python call per cycle.
+    def cycle_scatter(a, left, b, right):
+        values = np.concatenate((a-left,b-right),axis=0)
+        return float(np.median(np.sqrt(np.mean(values**2,axis=1))))
+    scatter = cycle_scatter(a,left,b,right)
+    supported = bool(rms>=.75 and disagreement<=rms*.75 and scatter<=rms)
+    # The omitted waveform needs its own evidence: a strong fundamental
+    # must not authorize correction of unrelated high-frequency noise.
+    def omitted(values):
+        spectrum = np.fft.rfft(values,axis=-1)
+        spectrum[...,modeled_orders] = 0
+        return np.fft.irfft(spectrum,n=bins,axis=-1)
+    rem_left,rem_right = omitted(np.stack((left,right)))
+    rem_rms = _rms(remainder)
+    rem_disagreement = _rms(rem_left-rem_right)
+    rem_a,rem_b = np.split(omitted(np.concatenate((a,b),axis=0)),[len(a)],axis=0)
+    rem_scatter = cycle_scatter(rem_a,rem_left,rem_b,rem_right)
+    remaining_supported = bool(rem_rms>=.75 and rem_disagreement<=rem_rms*.75
+                               and rem_scatter<=rem_rms)
+    return dict(remaining_supported=remaining_supported,
+                remaining_half_disagreement_rms=rem_disagreement,
+                remaining_cycle_scatter_rms=rem_scatter,
+                profile=full.tolist(),modeled_profile=harmonic.tolist(),
+                remaining_profile=remainder.tolist(),full_rms=rms,
+                modeled_rms=_rms(harmonic),remaining_rms=_rms(remainder),
+                half_disagreement_rms=disagreement,cycle_scatter_rms=scatter,
+                cycles=int(len(a)),supported=supported)
+
+
 def diagnose_periodic_profile(image, *, period, modeled_orders=(1,),
                               excluded_mask=None, columns=8, max_rows=8, backend="auto"):
     """Measure a user-reviewed period without requiring fresh global detection.
