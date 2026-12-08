@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import math
-from .restoration_band_local import _profiles
+from .native_bridge import restoration_profiles
 from .restoration_band_diagnostics import MAX_PIXELS
 
 
@@ -92,7 +92,7 @@ def _measure(first, second, start, period, bins, modeled_orders):
 
 
 def diagnose_periodic_profile(image, *, period, modeled_orders=(1,),
-                              excluded_mask=None, columns=8, max_rows=8):
+                              excluded_mask=None, columns=8, max_rows=8, backend="auto"):
     """Measure a user-reviewed period without requiring fresh global detection.
 
     Phase zero is source row zero. Fractional periods use linear resampling,
@@ -136,7 +136,7 @@ def diagnose_periodic_profile(image, *, period, modeled_orders=(1,),
             halves = []
             for left,right in ((x0,mid),(mid,x1)):
                 sl = (slice(y0,y1),slice(left,right))
-                halves.append(_profiles(image[sl],None if excluded_mask is None else excluded_mask[sl]))
+                halves.append(restoration_profiles(image[sl],None if excluded_mask is None else excluded_mask[sl],backend=backend))
             if any(p is None for p in halves):
                 continue
             for name in halves[0]:
