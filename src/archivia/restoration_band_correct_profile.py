@@ -29,7 +29,7 @@ def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
         raise ValueError("Invalid channel switches")
     backend = resolve_backend(backend)
     options = dict(period=period,modeled_orders=modeled_orders,
-                   excluded_mask=protected_mask,columns=columns,max_rows=max_rows)
+                   excluded_mask=protected_mask,columns=columns,max_rows=max_rows,backend=backend)
     diagnosis = diagnose_periodic_profile(image,**options)
     h,w = image.shape[:2]
     if selection_mask is not None and (not isinstance(selection_mask,np.ndarray)
