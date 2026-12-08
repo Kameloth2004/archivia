@@ -64,3 +64,17 @@ def extract_profiles(block, excluded=None, *, backend="numpy", accumulation="seq
         return None
     names = ("luma",) if block.ndim==2 else ("luma","red_green","blue_green")
     return dict(zip(names,result))
+
+
+def pairwise_profiles_available():
+    """Only the validated reduction strategy is eligible for integration."""
+    return profiles_available() and getattr(_native,"profiles_api_version",None)==2
+
+
+def restoration_profiles(block, excluded=None, *, backend="auto"):
+    """Dispatch regional sampling, preserving compatibility with wave-only builds."""
+    resolved = resolve_backend(backend)
+    if resolved=="native" and pairwise_profiles_available():
+        return extract_profiles(block,excluded,backend="native",accumulation="pairwise")
+    from .restoration_band_local import _profiles
+    return _profiles(block,excluded)
