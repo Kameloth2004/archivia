@@ -1,8 +1,8 @@
 """Bounded, CPU-only selective correction of a reviewed periodic residual."""
 from __future__ import annotations
 
-from .restoration_band_local import diagnose_local_band_residual, _profiles, _local_channel
-from .native_bridge import resolve_backend, wave as _backend_wave
+from .restoration_band_local import diagnose_local_band_residual, _local_channel
+from .native_bridge import resolve_backend, restoration_profiles, wave as _backend_wave
 
 
 def _coefficient_nodes(values, active):
@@ -36,7 +36,7 @@ def _wave(nodes, iy, ix, wy, wx, phase):
     return (coefficients*phase[:,None]).real
 
 
-def _fixed_measurement(image, diagnosis, active, excluded):
+def _fixed_measurement(image, diagnosis, active, excluded, *, backend="auto"):
     """Measure only original eligible cell/channel/orders; no redetection."""
     import numpy as np
 
@@ -52,7 +52,7 @@ def _fixed_measurement(image, diagnosis, active, excluded):
         halves = []
         for left,right in ((x0,mid),(mid,x1)):
             sl = (slice(y0,y1),slice(left,right))
-            halves.append(_profiles(image[sl],None if excluded is None else excluded[sl]))
+            halves.append(restoration_profiles(image[sl],None if excluded is None else excluded[sl],backend=backend))
         # Protection/alpha and sampling are unchanged by correction.
         if any(p is None for p in halves):
             raise ValueError("Local residual sampling changed")
@@ -109,7 +109,7 @@ def preview_local_band_correction(image, *, period, strength_percent=75,
         raise ValueError("Expected boolean refinement switch")
     backend = resolve_backend(backend)
     diagnosis = diagnose_local_band_residual(image,period=period,
-        excluded_mask=protected_mask,columns=columns,max_rows=max_rows)
+        excluded_mask=protected_mask,columns=columns,max_rows=max_rows,backend=backend)
     return _correct_local(image,diagnosis=diagnosis,strength_percent=strength_percent,
         correct_luma=correct_luma,correct_chroma=correct_chroma,
         protected_mask=protected_mask,selection_mask=selection_mask,max_shift=max_shift,
@@ -226,7 +226,7 @@ def _correct_local(image, *, diagnosis, strength_percent, correct_luma,
                 dst[:] = (source.astype(np.int16)-delta).astype(np.uint8)
                 report["changed_pixels"] += int(np.count_nonzero(np.any(delta!=0,axis=2)))
                 report["max_applied_shift"] = max(report["max_applied_shift"],int(np.abs(delta).max()))
-    measured,regions = _fixed_measurement(result,diagnosis,active,protected_mask)
+    measured,regions = _fixed_measurement(result,diagnosis,active,protected_mask,backend=backend)
     report["regions"] = regions
     for name,(power,count) in before.items():
         old = float(np.sqrt(power/count)) if count else None
@@ -265,7 +265,7 @@ def _refine_persistent(source, first, report, diagnosis, active, protected, sele
         halves = []
         for left,right in ((x0,mid),(mid,x1)):
             sl = (slice(y0,y1),slice(left,right))
-            halves.append(_profiles(first[sl],None if protected is None else protected[sl]))
+            halves.append(restoration_profiles(first[sl],None if protected is None else protected[sl],backend=report["backend"]))
         if any(p is None for p in halves):
             continue
         channels = {n:_local_channel(halves[0][n],halves[1][n],start=y0,
@@ -287,7 +287,7 @@ def _refine_persistent(source, first, report, diagnosis, active, protected, sele
     if not extra["changed_pixels"]:
         info["status"] = "no_changes"
         return first,report
-    measured,regions = _fixed_measurement(candidate,diagnosis,active,protected)
+    measured,regions = _fixed_measurement(candidate,diagnosis,active,protected,backend=report["backend"])
     previous = {(r["row"],r["column"],n):m["after_rms"]
                 for r in report["regions"] for n,m in r["channels"].items()}
     gains = [previous[(r["row"],r["column"],n)]-m["after_rms"]
