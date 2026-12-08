@@ -188,7 +188,7 @@ def diagnose_periodic_profile(image, *, period, modeled_orders=(1,),
             if any(p is None for p in halves):
                 continue
             for name in halves[0]:
-                metric = _measure(halves[0][name],halves[1][name],y0,period,bins,orders)
+                metric = _measure_vectorized(halves[0][name],halves[1][name],y0,period,bins,orders)
                 if metric is not None:
                     cell["channels"][name] = metric
             if not cell["channels"]:
