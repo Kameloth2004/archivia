@@ -26,3 +26,34 @@ def wave(nodes,iy,ix,wy,wx,phase,*,backend="auto"):
         (nodes,iy,ix,wy,wx,phase),
         (np.complex128,np.int64,np.int64,np.float64,np.float64,np.complex128)))
     return _native.wave(*args)
+
+
+def profiles_available():
+    """Separate capability: old wave-only binaries remain compatible."""
+    return native_available() and getattr(_native,"profiles_api_version",None)==1
+
+def extract_profiles(block, excluded=None, *, backend="numpy"):
+    """Experimental extraction; NumPy remains the default until validated."""
+    import numpy as np
+    from .restoration_band_local import _profiles
+    if backend not in ("auto","numpy","native"):
+        raise ValueError("Invalid backend")
+    if not isinstance(block,np.ndarray) or block.dtype!=np.uint8 or (
+            block.ndim!=2 and (block.ndim!=3 or block.shape[2] not in (3,4))):
+        raise ValueError("Expected uint8 grayscale, RGB or RGBA")
+    h,w = block.shape[:2]
+    if h<2 or w<1:
+        raise ValueError("Invalid profile shape")
+    if excluded is not None and (not isinstance(excluded,np.ndarray)
+            or excluded.dtype!=np.bool_ or excluded.shape!=(h,w)):
+        raise ValueError("Expected boolean exclusion mask")
+    if backend=="numpy" or (backend=="auto" and not profiles_available()):
+        return _profiles(block,excluded)
+    if not profiles_available():
+        raise RuntimeError("Native profile extraction unavailable; rebuild extension")
+    mask = np.zeros((h,w),dtype=bool) if excluded is None else np.ascontiguousarray(excluded)
+    result = _native.extract_profiles(np.ascontiguousarray(block),mask)
+    if result is None:
+        return None
+    names = ("luma",) if block.ndim==2 else ("luma","red_green","blue_green")
+    return dict(zip(names,result))
