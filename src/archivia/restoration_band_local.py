@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 
 from .restoration_band_diagnostics import diagnose_horizontal_bands
+from .native_bridge import restoration_profiles
 
 
 def _profiles(block, excluded):
@@ -87,7 +88,7 @@ def _local_channel(first, second, *, start, period, orders):
 
 
 def diagnose_local_band_residual(image, *, period, excluded_mask=None,
-                                 columns=8, max_rows=8):
+                                 columns=8, max_rows=8, backend="auto"):
     """Return a scalar-only, JSON-compatible grid; never modify image or mask.
 
     Revalidate the selected global luminance period. Measure its observed
@@ -141,8 +142,8 @@ def diagnose_local_band_residual(image, *, period, excluded_mask=None,
             halves = []
             for left,right in ((x0,mid),(mid,x1)):
                 sl = (slice(y0,y1),slice(left,right))
-                halves.append(_profiles(image[sl],
-                    None if excluded_mask is None else excluded_mask[sl]))
+                halves.append(restoration_profiles(image[sl],
+                    None if excluded_mask is None else excluded_mask[sl],backend=backend))
             if any(p is None for p in halves):
                 continue
             cell["channels"] = {name:_local_channel(halves[0][name],halves[1][name],
