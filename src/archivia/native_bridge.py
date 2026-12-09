@@ -148,3 +148,26 @@ def wave_batch(nodes, iy, ix, wy, wx, phases, *, backend="numpy"):
     for patch,phase in zip(n,p):
         result += wave(patch,y,x,a,b,phase,backend=engine)
     return result
+
+
+def restoration_wave_field(nodes, iy, ix, wy, wx, phases, *, backend="auto"):
+    """Accumulate one channel, retaining the original order and old binaries.
+
+    Production tiles supply matching sequences of active patches and phases.
+    Oversized batches use the original single-wave path, without regrouping.
+    """
+    import numpy as np
+    resolved = resolve_backend(backend)
+    if len(nodes)!=len(phases):
+        raise ValueError("Mismatched harmonic sequences")
+    if resolved=="native" and wave_batch_available() and 0<len(nodes)<=256:
+        # The C++ boundary validates shapes, indices and weights. Avoid
+        # repeating the experimental benchmark wrapper's Python validation.
+        args = tuple(np.ascontiguousarray(v,dtype=d) for v,d in zip(
+            (nodes,iy,ix,wy,wx,phases),
+            (np.complex128,np.int64,np.int64,np.float64,np.float64,np.complex128)))
+        return _native.wave_batch(*args)
+    result = np.zeros((len(iy),len(ix)),dtype=np.float64)
+    for patch,phase in zip(nodes,phases):
+        result += wave(patch,iy,ix,wy,wx,phase,backend=resolved)
+    return result
