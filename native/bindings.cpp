@@ -187,15 +187,16 @@ py::array_t<C> coefficient_nodes(Array<C> values, Array<bool> active) {
                         allowed=allowed && a(i,j);
                 out(y,x)=C(0.,0.);
                 if(!allowed) continue;
-                double real=-0.,imag=-0.;
+                // Match the NumPy complex128 pairwise reduction order.
+                // Neighborhoods contain exactly 1, 2 or 4 cells.
+                C terms[4];
+                size_t n=0;
                 for(auto i=y0;i<y1;++i)
-                    for(auto j=x0;j<x1;++j) {
-                        real+=v(i,j).real();
-                        imag+=v(i,j).imag();
-                    }
-                // Neighbor counts are 1, 2 or 4: division is by a power of two.
-                const double count=static_cast<double>((y1-y0)*(x1-x0));
-                out(y,x)=C(real/count,imag/count);
+                    for(auto j=x0;j<x1;++j)
+                        terms[n++]=v(i,j);
+                if(n==1) out(y,x)=terms[0];
+                else if(n==2) out(y,x)=(terms[0]+terms[1])*0.5;
+                else out(y,x)=((terms[0]+terms[1])+(terms[2]+terms[3]))*0.25;
             }
         }
     }
