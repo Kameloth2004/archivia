@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from .restoration_band_local import diagnose_local_band_residual, _local_channel
-from .native_bridge import resolve_backend, restoration_profiles, wave as _backend_wave
+from .native_bridge import (resolve_backend, restoration_profiles,
+                            restoration_coefficient_nodes, wave as _backend_wave)
 
 
 def _coefficient_nodes(values, active):
@@ -162,7 +163,7 @@ def _correct_local(image, *, diagnosis, strength_percent, correct_luma,
     nodes = {}
     for name in names:
         eligible |= active[name].any(axis=2)
-        nodes[name] = [_coefficient_nodes(coeff[name][:,:,k],active[name][:,:,k])
+        nodes[name] = [restoration_coefficient_nodes(coeff[name][:,:,k],active[name][:,:,k],backend=backend)
                        for k in range(len(orders))]
     report["eligible_cells"] = int(eligible.sum())
     if not report["eligible_cells"]:
