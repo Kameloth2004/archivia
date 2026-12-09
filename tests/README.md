@@ -1,5 +1,10 @@
 # Política de testes — ArchivIA
 
+## Homologação do motor nativo
+
+Ver [Motor nativo](../docs/NATIVE_ENGINE.md) para compilação e benchmarks. Antes da suíte, verificar todas as capacidades nativas; testes podem ser ignorados quando a extensão não está disponível. Wave Batch exige igualdade exata contra o C++ anterior e pixels/relatórios idênticos nos filtros completos, preservando máscara, alfa e entrada. Executar `python -m unittest discover -s tests -p "test_native*.py" -v` e a suíte completa. Fotografias privadas devem permanecer fora do Git; benchmarks locais são evidência de desempenho e paridade, não prova de qualidade visual.
+
+
 **Regra de ouro:** testes, fixtures, mocks e dados gerados exclusivamente para testes devem ficar sob `tests/`. O código de produção fica em `src/archivia/` e **não pode importar helpers de `tests/`**.
 
 ## Estrutura e identificação
