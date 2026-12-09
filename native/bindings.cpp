@@ -159,7 +159,52 @@ py::object extract_profiles(Array<uint8_t> block, Array<bool> excluded,
     return result;
 }
 
+// At most four neighboring cells per node, in NumPy's logical row order.
+py::array_t<C> coefficient_nodes(Array<C> values, Array<bool> active) {
+    if(values.ndim()!=2 || active.ndim()!=2 ||
+       values.shape(0)!=active.shape(0) || values.shape(1)!=active.shape(1) ||
+       values.shape(0)<1 || values.shape(1)<1)
+        throw std::invalid_argument("Invalid coefficient grid");
+    const auto rows=values.shape(0), cols=values.shape(1);
+    // Restoration grids are small; bound the experimental API as well.
+    if(rows>1024 || cols>1024)
+        throw std::invalid_argument("Coefficient grid too large");
+    py::array_t<C> result({2*rows+1,2*cols+1});
+    auto v=values.unchecked<2>();
+    auto a=active.unchecked<2>();
+    auto out=result.mutable_unchecked<2>();
+    {
+        py::gil_scoped_release release;
+        for(py::ssize_t y=0;y<2*rows+1;++y) {
+            const auto y0=y==0 ? 0 : (y-1)/2;
+            const auto y1=std::min(rows,y/2+1);
+            for(py::ssize_t x=0;x<2*cols+1;++x) {
+                const auto x0=x==0 ? 0 : (x-1)/2;
+                const auto x1=std::min(cols,x/2+1);
+                bool allowed=true;
+                for(auto i=y0;i<y1;++i)
+                    for(auto j=x0;j<x1;++j)
+                        allowed=allowed && a(i,j);
+                out(y,x)=C(0.,0.);
+                if(!allowed) continue;
+                double real=-0.,imag=-0.;
+                for(auto i=y0;i<y1;++i)
+                    for(auto j=x0;j<x1;++j) {
+                        real+=v(i,j).real();
+                        imag+=v(i,j).imag();
+                    }
+                // Neighbor counts are 1, 2 or 4: division is by a power of two.
+                const double count=static_cast<double>((y1-y0)*(x1-x0));
+                out(y,x)=C(real/count,imag/count);
+            }
+        }
+    }
+    return result;
+}
+
 PYBIND11_MODULE(_archivia_native,m) {
+    m.attr("coefficient_nodes_api_version")=1;
+    m.def("coefficient_nodes",&coefficient_nodes,py::arg("values").noconvert(),py::arg("active").noconvert());
     m.attr("api_version")=1;
     m.attr("profiles_api_version")=2;
     m.def("extract_profiles",&extract_profiles,py::arg("block").noconvert(),
