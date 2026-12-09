@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 from .restoration_band_profile import diagnose_periodic_profile
-from .restoration_band_correct_local import _coefficient_nodes, _axis_weights
-from .native_bridge import resolve_backend, wave as _backend_wave
+from .restoration_band_correct_local import _axis_weights
+from .native_bridge import resolve_backend, restoration_coefficient_nodes, wave as _backend_wave
 
 
 def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
@@ -68,7 +68,7 @@ def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
     nodes = {}
     for n in names:
         eligible |= active[n]
-        nodes[n] = [_coefficient_nodes(coeff[n][:,:,k],active[n])
+        nodes[n] = [restoration_coefficient_nodes(coeff[n][:,:,k],active[n],backend=backend)
                     for k in range(len(orders))]
     report["eligible_cells"] = int(eligible.sum())
     if not eligible.any():
