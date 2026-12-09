@@ -96,3 +96,32 @@ class NativeRestorationTests(unittest.TestCase):
             actual = native_bridge.restoration_coefficient_nodes(values,active,backend="native")
             expected = native_bridge.restoration_coefficient_nodes(values,active,backend="numpy")
             np.testing.assert_array_equal(actual,expected)
+
+
+    def test_wave_batch_integrated_parity_and_legacy(self):
+        if not native_bridge.wave_batch_available():
+            self.skipTest("Native wave batch unavailable")
+        image,mask = self.fixture()
+        original = image.copy()
+        selection = np.ones(mask.shape,dtype=bool)
+        selection[:,240:] = False
+        for fn,opts in self.cases():
+            with self.subTest(fn=fn.__name__,opts=opts):
+                kw = dict(period=24,protected_mask=mask,selection_mask=selection,max_rows=4,**opts)
+                with patch.object(native_bridge,"wave_batch_available",return_value=False):
+                    legacy,reference = fn(image,backend="native",**kw)
+                with patch.object(native_bridge._native,"wave_batch",
+                                  wraps=native_bridge._native.wave_batch) as kernel:
+                    actual,report = fn(image,backend="native",**kw)
+                    self.assertGreater(kernel.call_count,0)
+                    expected,numpy_report = fn(image,backend="numpy",**kw)
+                    self.assertEqual(report["status"],"preview_ready")
+                np.testing.assert_array_equal(actual,legacy)
+                self.assertEqual(report,reference)
+                np.testing.assert_array_equal(actual,expected)
+                self.assertEqual({k:v for k,v in report.items() if k!="backend"},
+                                 {k:v for k,v in numpy_report.items() if k!="backend"})
+                np.testing.assert_array_equal(actual[mask|~selection|(image[:,:,3]==0)],
+                                              image[mask|~selection|(image[:,:,3]==0)])
+                np.testing.assert_array_equal(actual[:,:,3],image[:,:,3])
+                np.testing.assert_array_equal(image,original)
