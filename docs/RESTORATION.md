@@ -1,5 +1,10 @@
 # ArchivIA — Restauração fotográfica local
 
+## Estado corrente — restauração regional e motor nativo (09/12/2026)
+
+O editor V2 oferece diagnóstico regional, revisão do perfil periódico, correção residual com refinamento e perfil completo/complementar, luminosidade e cor, seleção/proteção, limite de deslocamento e prévia explícita. O caminho CPU usa Python/NumPy com extensão C++17 opcional (Wave, Pairwise, Coefficient Nodes, Wave Batch); a seleção automática mantém fallback. Ver [NATIVE_ENGINE.md](NATIVE_ENGINE.md) para contratos, benchmarks, testes e limites. Na fotografia de homologação, período 23,45 px e coerência 0,98; perfil completo reduziu RMS, mas faixas ainda visíveis no cabelo. Wave Batch não altera a qualidade matemática; próximo diagnóstico comparará hipóteses aditiva, multiplicativa e híbrida sem alterar pixels. Não confundir evidência periódica com prova de dano. As seções abaixo registram o desenvolvimento histórico.
+
+
 ## Decisão de produto (29/11/2026)
 
 Por solicitação explícita do usuário, acrescentar um módulo opcional e reutilizável de preservação fotográfica. Esta é uma extensão delimitada de SCOPE.md, não uma autorização para transformar o ArchivIA em editor genérico. O inventário, catálogo, organização e agente continuam independentes.
