@@ -1,0 +1,17 @@
+# tests/test_restoration_band_diagnostics.py
+
+- BandDiagnosticTests · class · L13-L134 — class BandDiagnosticTests(unittest.TestCase)
+- setUp · method · L14-L17 — def setUp(self)
+- image · method · L19-L20 — def image(self, artifact=0)
+- wave · method · L22-L23 — def wave(self, period=23.7)
+- test_fractional_period_and_variable_amplitude · method · L25-L34 — def test_fractional_period_and_variable_amplitude(self)
+- test_narrow_bands_group_harmonics · method · L36-L42 — def test_narrow_bands_group_harmonics(self)
+- test_width_and_polarity_of_narrow_bands · method · L44-L52 — def test_width_and_polarity_of_narrow_bands(self)
+- test_width_not_inferred_for_sinusoid_or_symmetric_bands · method · L54-L60 — def test_width_not_inferred_for_sinusoid_or_symmetric_bands(self)
+- test_two_independent_periods · method · L62-L67 — def test_two_independent_periods(self)
+- test_constant_gradient_single_edge_and_vertical_detail · method · L69-L75 — def test_constant_gradient_single_edge_and_vertical_detail(self)
+- test_local_pattern_and_inconsistent_phase · method · L77-L83 — def test_local_pattern_and_inconsistent_phase(self)
+- test_rgb_rgba_and_excluded_regions · method · L85-L106 — def test_rgb_rgba_and_excluded_regions(self)
+- test_sparse_exclusion · method · L108-L114 — def test_sparse_exclusion(self)
+- test_no_evidence_and_insufficient_context · method · L116-L122 — def test_no_evidence_and_insufficient_context(self)
+- test_validation · method · L124-L134 — def test_validation(self)

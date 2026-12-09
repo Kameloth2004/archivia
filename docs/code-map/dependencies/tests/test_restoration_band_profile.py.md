@@ -1,0 +1,57 @@
+# tests/test_restoration_band_profile.py
+
+## Símbolos
+
+- tests/test_restoration_band_profile.py [tests/test_restoration_band_profile.py:L1-L80]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.fixture [tests/test_restoration_band_profile.py:L15-L20]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_clean_and_inconsistent_halves [tests/test_restoration_band_profile.py:L51-L57]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_fractional_period [tests/test_restoration_band_profile.py:L44-L49]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_mask_alpha_and_small_image [tests/test_restoration_band_profile.py:L59-L71]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_omitted_harmonic_and_read_only [tests/test_restoration_band_profile.py:L27-L42]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_validation [tests/test_restoration_band_profile.py:L73-L79]
+
+## Relações de saída
+
+- tests/test_restoration_band_profile.py [tests/test_restoration_band_profile.py:L1-L80] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79]
+- tests/test_restoration_band_profile.py [tests/test_restoration_band_profile.py:L1-L80] --imports (extracted)--> archivia.restoration_band_profile [referência não resolvida]
+- tests/test_restoration_band_profile.py [tests/test_restoration_band_profile.py:L1-L80] --imports (extracted)--> json [referência não resolvida]
+- tests/test_restoration_band_profile.py [tests/test_restoration_band_profile.py:L1-L80] --imports (extracted)--> unittest [referência não resolvida]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.fixture [tests/test_restoration_band_profile.py:L15-L20]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.test_clean_and_inconsistent_halves [tests/test_restoration_band_profile.py:L51-L57]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.test_fractional_period [tests/test_restoration_band_profile.py:L44-L49]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.test_mask_alpha_and_small_image [tests/test_restoration_band_profile.py:L59-L71]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.test_omitted_harmonic_and_read_only [tests/test_restoration_band_profile.py:L27-L42]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.test_validation [tests/test_restoration_band_profile.py:L73-L79]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25] --calls (inferred)--> src/archivia/restoration_band_profile.py#diagnose_periodic_profile [src/archivia/restoration_band_profile.py:L142-L201]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_clean_and_inconsistent_halves [tests/test_restoration_band_profile.py:L51-L57] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_fractional_period [tests/test_restoration_band_profile.py:L44-L49] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_fractional_period [tests/test_restoration_band_profile.py:L44-L49] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.fixture [tests/test_restoration_band_profile.py:L15-L20]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_mask_alpha_and_small_image [tests/test_restoration_band_profile.py:L59-L71] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_mask_alpha_and_small_image [tests/test_restoration_band_profile.py:L59-L71] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.fixture [tests/test_restoration_band_profile.py:L15-L20]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_omitted_harmonic_and_read_only [tests/test_restoration_band_profile.py:L27-L42] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_omitted_harmonic_and_read_only [tests/test_restoration_band_profile.py:L27-L42] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.fixture [tests/test_restoration_band_profile.py:L15-L20]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_validation [tests/test_restoration_band_profile.py:L73-L79] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_validation [tests/test_restoration_band_profile.py:L73-L79] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.fixture [tests/test_restoration_band_profile.py:L15-L20]
+
+## Relações de entrada
+
+- tests/test_restoration_band_profile.py [tests/test_restoration_band_profile.py:L1-L80] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.fixture [tests/test_restoration_band_profile.py:L15-L20]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.test_clean_and_inconsistent_halves [tests/test_restoration_band_profile.py:L51-L57]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.test_fractional_period [tests/test_restoration_band_profile.py:L44-L49]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.test_mask_alpha_and_small_image [tests/test_restoration_band_profile.py:L59-L71]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.test_omitted_harmonic_and_read_only [tests/test_restoration_band_profile.py:L27-L42]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests [tests/test_restoration_band_profile.py:L14-L79] --contains (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.test_validation [tests/test_restoration_band_profile.py:L73-L79]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_clean_and_inconsistent_halves [tests/test_restoration_band_profile.py:L51-L57] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_fractional_period [tests/test_restoration_band_profile.py:L44-L49] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_fractional_period [tests/test_restoration_band_profile.py:L44-L49] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.fixture [tests/test_restoration_band_profile.py:L15-L20]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_mask_alpha_and_small_image [tests/test_restoration_band_profile.py:L59-L71] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_mask_alpha_and_small_image [tests/test_restoration_band_profile.py:L59-L71] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.fixture [tests/test_restoration_band_profile.py:L15-L20]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_omitted_harmonic_and_read_only [tests/test_restoration_band_profile.py:L27-L42] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_omitted_harmonic_and_read_only [tests/test_restoration_band_profile.py:L27-L42] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.fixture [tests/test_restoration_band_profile.py:L15-L20]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_validation [tests/test_restoration_band_profile.py:L73-L79] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.diagnose [tests/test_restoration_band_profile.py:L22-L25]
+- tests/test_restoration_band_profile.py#PeriodicProfileTests.test_validation [tests/test_restoration_band_profile.py:L73-L79] --calls (extracted)--> tests/test_restoration_band_profile.py#PeriodicProfileTests.fixture [tests/test_restoration_band_profile.py:L15-L20]

@@ -1,0 +1,5 @@
+# src/archivia/gui_worker.py
+
+- QueryWorker · class · L24-L210 — class QueryWorker(QThread)
+- __init__ · method · L31-L79 — def __init__(self, mode: str, database: Path, question: str = "", model: str = "", page: int = 1, category: str | None = None, preview: dict | None = None, scan_id: int | None = None, name_contains: str = "", extension: str = "", search_scope: str = "path", date_from: str = "", date_to: str = "", sort_by: str = "name", destination: str = "", hash_limit: int = 50, hash_file_mib: int = 16, hash_budget_mib: int = 64, hash_mode: str = "sample", source_folder: str = "", folder_session: FolderCatalogSession | None = None, manual_source: str = "", manual_folder: str = "", approved_source: str = "", approved_destination: str = "", move_plan: dict | None = None, move_relative: str = "", move_approval: str = "", move_files: list[str] | None = None, approved_target_name: str | None = None, include_subfolders: bool = True) -> None
+- run · method · L81-L210 — def run(self) -> None

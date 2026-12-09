@@ -1,0 +1,58 @@
+# tests/test_restoration_mask_history.py
+
+## Símbolos
+
+- tests/test_restoration_mask_history.py [tests/test_restoration_mask_history.py:L1-L81]
+- tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_bound_and_reset [tests/test_restoration_mask_history.py:L67-L80]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_clear_is_undoable_and_snapshot_immutable [tests/test_restoration_mask_history.py:L57-L65]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_entire_stroke_single_operation [tests/test_restoration_mask_history.py:L12-L23]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_independent_categories [tests/test_restoration_mask_history.py:L25-L34]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_new_edit_invalidates_redo [tests/test_restoration_mask_history.py:L46-L55]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_noop_preserves_redo [tests/test_restoration_mask_history.py:L36-L44]
+
+## Relações de saída
+
+- tests/test_restoration_mask_history.py [tests/test_restoration_mask_history.py:L1-L81] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80]
+- tests/test_restoration_mask_history.py [tests/test_restoration_mask_history.py:L1-L81] --imports (extracted)--> archivia.restoration_mask_history [referência não resolvida]
+- tests/test_restoration_mask_history.py [tests/test_restoration_mask_history.py:L1-L81] --imports (extracted)--> unittest [referência não resolvida]
+- tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests.test_bound_and_reset [tests/test_restoration_mask_history.py:L67-L80]
+- tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests.test_clear_is_undoable_and_snapshot_immutable [tests/test_restoration_mask_history.py:L57-L65]
+- tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests.test_entire_stroke_single_operation [tests/test_restoration_mask_history.py:L12-L23]
+- tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests.test_independent_categories [tests/test_restoration_mask_history.py:L25-L34]
+- tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests.test_new_edit_invalidates_redo [tests/test_restoration_mask_history.py:L46-L55]
+- tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests.test_noop_preserves_redo [tests/test_restoration_mask_history.py:L36-L44]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_bound_and_reset [tests/test_restoration_mask_history.py:L67-L80] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory [src/archivia/restoration_mask_history.py:L2-L68]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_bound_and_reset [tests/test_restoration_mask_history.py:L67-L80] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.begin [src/archivia/restoration_mask_history.py:L34-L37]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_bound_and_reset [tests/test_restoration_mask_history.py:L67-L80] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.finish [src/archivia/restoration_mask_history.py:L39-L48]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_bound_and_reset [tests/test_restoration_mask_history.py:L67-L80] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.reset [src/archivia/restoration_mask_history.py:L64-L68]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_bound_and_reset [tests/test_restoration_mask_history.py:L67-L80] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.undo [src/archivia/restoration_mask_history.py:L50-L55]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_clear_is_undoable_and_snapshot_immutable [tests/test_restoration_mask_history.py:L57-L65] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory [src/archivia/restoration_mask_history.py:L2-L68]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_clear_is_undoable_and_snapshot_immutable [tests/test_restoration_mask_history.py:L57-L65] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.begin [src/archivia/restoration_mask_history.py:L34-L37]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_clear_is_undoable_and_snapshot_immutable [tests/test_restoration_mask_history.py:L57-L65] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.finish [src/archivia/restoration_mask_history.py:L39-L48]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_clear_is_undoable_and_snapshot_immutable [tests/test_restoration_mask_history.py:L57-L65] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.redo [src/archivia/restoration_mask_history.py:L57-L62]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_clear_is_undoable_and_snapshot_immutable [tests/test_restoration_mask_history.py:L57-L65] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.undo [src/archivia/restoration_mask_history.py:L50-L55]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_entire_stroke_single_operation [tests/test_restoration_mask_history.py:L12-L23] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory [src/archivia/restoration_mask_history.py:L2-L68]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_entire_stroke_single_operation [tests/test_restoration_mask_history.py:L12-L23] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.begin [src/archivia/restoration_mask_history.py:L34-L37]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_entire_stroke_single_operation [tests/test_restoration_mask_history.py:L12-L23] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.finish [src/archivia/restoration_mask_history.py:L39-L48]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_entire_stroke_single_operation [tests/test_restoration_mask_history.py:L12-L23] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.redo [src/archivia/restoration_mask_history.py:L57-L62]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_entire_stroke_single_operation [tests/test_restoration_mask_history.py:L12-L23] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.undo [src/archivia/restoration_mask_history.py:L50-L55]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_independent_categories [tests/test_restoration_mask_history.py:L25-L34] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory [src/archivia/restoration_mask_history.py:L2-L68]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_new_edit_invalidates_redo [tests/test_restoration_mask_history.py:L46-L55] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory [src/archivia/restoration_mask_history.py:L2-L68]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_new_edit_invalidates_redo [tests/test_restoration_mask_history.py:L46-L55] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.begin [src/archivia/restoration_mask_history.py:L34-L37]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_new_edit_invalidates_redo [tests/test_restoration_mask_history.py:L46-L55] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.finish [src/archivia/restoration_mask_history.py:L39-L48]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_new_edit_invalidates_redo [tests/test_restoration_mask_history.py:L46-L55] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.undo [src/archivia/restoration_mask_history.py:L50-L55]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_noop_preserves_redo [tests/test_restoration_mask_history.py:L36-L44] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory [src/archivia/restoration_mask_history.py:L2-L68]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_noop_preserves_redo [tests/test_restoration_mask_history.py:L36-L44] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.begin [src/archivia/restoration_mask_history.py:L34-L37]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_noop_preserves_redo [tests/test_restoration_mask_history.py:L36-L44] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.finish [src/archivia/restoration_mask_history.py:L39-L48]
+- tests/test_restoration_mask_history.py#MaskHistoryTests.test_noop_preserves_redo [tests/test_restoration_mask_history.py:L36-L44] --calls (inferred)--> src/archivia/restoration_mask_history.py#MaskHistory.undo [src/archivia/restoration_mask_history.py:L50-L55]
+
+## Relações de entrada
+
+- tests/test_restoration_mask_history.py [tests/test_restoration_mask_history.py:L1-L81] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80]
+- tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests.test_bound_and_reset [tests/test_restoration_mask_history.py:L67-L80]
+- tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests.test_clear_is_undoable_and_snapshot_immutable [tests/test_restoration_mask_history.py:L57-L65]
+- tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests.test_entire_stroke_single_operation [tests/test_restoration_mask_history.py:L12-L23]
+- tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests.test_independent_categories [tests/test_restoration_mask_history.py:L25-L34]
+- tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests.test_new_edit_invalidates_redo [tests/test_restoration_mask_history.py:L46-L55]
+- tests/test_restoration_mask_history.py#MaskHistoryTests [tests/test_restoration_mask_history.py:L11-L80] --contains (extracted)--> tests/test_restoration_mask_history.py#MaskHistoryTests.test_noop_preserves_redo [tests/test_restoration_mask_history.py:L36-L44]

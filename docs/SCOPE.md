@@ -87,3 +87,8 @@ Uma proposta só deve entrar se responder claramente:
 - **Não implementado:** recuperação automática, rollback confiável, movimentação entre unidades, segurança completa contra condições de corrida, autorização de lote, interface de revisão e executor generalizado.
 - **Suíte esperada:** 100 testes, assumindo 95 anteriores (o teste 95 ainda não teve homologação reportada). Nenhuma mídia do usuário deve ser usada nesta fase.
 
+
+
+## Extensão autorizada — preservação fotográfica (29/11/2026)
+
+Módulo opcional exclusivo do desenvolvimento v2, independente do inventário e da organização. Ver [RESTORATION.md](RESTORATION.md). Filtros em memória, sem alteração de originais; integração com interface e exportação dependem de homologação. Não amplia permissões do executor ou agente.

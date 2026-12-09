@@ -1,0 +1,58 @@
+# src/archivia/gui_restoration_band_profile.py
+
+## Símbolos
+
+- src/archivia/gui_restoration_band_profile.py [src/archivia/gui_restoration_band_profile.py:L1-L120]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart.__init__ [src/archivia/gui_restoration_band_profile.py:L19-L25]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart._render [src/archivia/gui_restoration_band_profile.py:L35-L67]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart.resizeEvent [src/archivia/gui_restoration_band_profile.py:L31-L33]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart.set_metric [src/archivia/gui_restoration_band_profile.py:L27-L29]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog [src/archivia/gui_restoration_band_profile.py:L70-L119]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog.__init__ [src/archivia/gui_restoration_band_profile.py:L71-L106]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog._refresh [src/archivia/gui_restoration_band_profile.py:L108-L119]
+- src/archivia/gui_restoration_band_profile.py#eligible_profiles [src/archivia/gui_restoration_band_profile.py:L8-L14]
+
+## Relações de saída
+
+- src/archivia/gui_restoration_band_profile.py [src/archivia/gui_restoration_band_profile.py:L1-L120] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67]
+- src/archivia/gui_restoration_band_profile.py [src/archivia/gui_restoration_band_profile.py:L1-L120] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog [src/archivia/gui_restoration_band_profile.py:L70-L119]
+- src/archivia/gui_restoration_band_profile.py [src/archivia/gui_restoration_band_profile.py:L1-L120] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#eligible_profiles [src/archivia/gui_restoration_band_profile.py:L8-L14]
+- src/archivia/gui_restoration_band_profile.py [src/archivia/gui_restoration_band_profile.py:L1-L120] --imports (extracted)--> PySide6.QtCore [referência não resolvida]
+- src/archivia/gui_restoration_band_profile.py [src/archivia/gui_restoration_band_profile.py:L1-L120] --imports (extracted)--> PySide6.QtGui [referência não resolvida]
+- src/archivia/gui_restoration_band_profile.py [src/archivia/gui_restoration_band_profile.py:L1-L120] --imports (extracted)--> PySide6.QtWidgets [referência não resolvida]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart.__init__ [src/archivia/gui_restoration_band_profile.py:L19-L25]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart._render [src/archivia/gui_restoration_band_profile.py:L35-L67]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart.resizeEvent [src/archivia/gui_restoration_band_profile.py:L31-L33]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart.set_metric [src/archivia/gui_restoration_band_profile.py:L27-L29]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67] --extends (inferred)--> QLabel [referência não resolvida]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart.resizeEvent [src/archivia/gui_restoration_band_profile.py:L31-L33] --calls (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart._render [src/archivia/gui_restoration_band_profile.py:L35-L67]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart.set_metric [src/archivia/gui_restoration_band_profile.py:L27-L29] --calls (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart._render [src/archivia/gui_restoration_band_profile.py:L35-L67]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog [src/archivia/gui_restoration_band_profile.py:L70-L119] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog.__init__ [src/archivia/gui_restoration_band_profile.py:L71-L106]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog [src/archivia/gui_restoration_band_profile.py:L70-L119] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog._refresh [src/archivia/gui_restoration_band_profile.py:L108-L119]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog [src/archivia/gui_restoration_band_profile.py:L70-L119] --extends (inferred)--> QDialog [referência não resolvida]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog.__init__ [src/archivia/gui_restoration_band_profile.py:L71-L106] --calls (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog.__init__ [src/archivia/gui_restoration_band_profile.py:L71-L106] --calls (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog._refresh [src/archivia/gui_restoration_band_profile.py:L108-L119]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog.__init__ [src/archivia/gui_restoration_band_profile.py:L71-L106] --calls (extracted)--> src/archivia/gui_restoration_band_profile.py#eligible_profiles [src/archivia/gui_restoration_band_profile.py:L8-L14]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog._refresh [src/archivia/gui_restoration_band_profile.py:L108-L119] --calls (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart.set_metric [src/archivia/gui_restoration_band_profile.py:L27-L29]
+
+## Relações de entrada
+
+- src/archivia/gui_restoration.py#RestorationDialog._profile_entries [src/archivia/gui_restoration.py:L1558-L1562] --calls (inferred)--> src/archivia/gui_restoration_band_profile.py#eligible_profiles [src/archivia/gui_restoration_band_profile.py:L8-L14]
+- src/archivia/gui_restoration.py#RestorationDialog._review_regional_profile [src/archivia/gui_restoration.py:L1613-L1631] --calls (inferred)--> src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog [src/archivia/gui_restoration_band_profile.py:L70-L119]
+- src/archivia/gui_restoration_band_profile.py [src/archivia/gui_restoration_band_profile.py:L1-L120] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67]
+- src/archivia/gui_restoration_band_profile.py [src/archivia/gui_restoration_band_profile.py:L1-L120] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog [src/archivia/gui_restoration_band_profile.py:L70-L119]
+- src/archivia/gui_restoration_band_profile.py [src/archivia/gui_restoration_band_profile.py:L1-L120] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#eligible_profiles [src/archivia/gui_restoration_band_profile.py:L8-L14]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart.__init__ [src/archivia/gui_restoration_band_profile.py:L19-L25]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart._render [src/archivia/gui_restoration_band_profile.py:L35-L67]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart.resizeEvent [src/archivia/gui_restoration_band_profile.py:L31-L33]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart.set_metric [src/archivia/gui_restoration_band_profile.py:L27-L29]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart.resizeEvent [src/archivia/gui_restoration_band_profile.py:L31-L33] --calls (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart._render [src/archivia/gui_restoration_band_profile.py:L35-L67]
+- src/archivia/gui_restoration_band_profile.py#ProfileChart.set_metric [src/archivia/gui_restoration_band_profile.py:L27-L29] --calls (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart._render [src/archivia/gui_restoration_band_profile.py:L35-L67]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog [src/archivia/gui_restoration_band_profile.py:L70-L119] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog.__init__ [src/archivia/gui_restoration_band_profile.py:L71-L106]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog [src/archivia/gui_restoration_band_profile.py:L70-L119] --contains (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog._refresh [src/archivia/gui_restoration_band_profile.py:L108-L119]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog.__init__ [src/archivia/gui_restoration_band_profile.py:L71-L106] --calls (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart [src/archivia/gui_restoration_band_profile.py:L17-L67]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog.__init__ [src/archivia/gui_restoration_band_profile.py:L71-L106] --calls (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog._refresh [src/archivia/gui_restoration_band_profile.py:L108-L119]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog.__init__ [src/archivia/gui_restoration_band_profile.py:L71-L106] --calls (extracted)--> src/archivia/gui_restoration_band_profile.py#eligible_profiles [src/archivia/gui_restoration_band_profile.py:L8-L14]
+- src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog._refresh [src/archivia/gui_restoration_band_profile.py:L108-L119] --calls (extracted)--> src/archivia/gui_restoration_band_profile.py#ProfileChart.set_metric [src/archivia/gui_restoration_band_profile.py:L27-L29]
+- tests/test_gui_restoration_regional.py#RegionalGuiTests.test_profile_chart_renders_real_curve_pixels [tests/test_gui_restoration_regional.py:L309-L336] --calls (inferred)--> src/archivia/gui_restoration_band_profile.py#ProfileReviewDialog [src/archivia/gui_restoration_band_profile.py:L70-L119]

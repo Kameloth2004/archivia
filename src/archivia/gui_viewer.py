@@ -27,10 +27,12 @@ from PySide6.QtWidgets import (
 from .metadata import read_file_metadata
 from .metadata.reader import format_metadata_report
 from .gui_metadata_raw import RawMetadataDialog
+from .image_decode import decode_preview
+from .gui_video import LocalVideoPlayer, MEDIA_EXTENSIONS, AUDIO_EXTENSIONS
 
 
 IMAGE_EXTENSIONS = frozenset({
-    ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".avif",
+    ".jpg", ".jpeg", ".jfif", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".avif",
 })
 PREVIEW_MAX_BYTES = 80 * 1024 * 1024
 PREVIEW_MAX_SOURCE_PIXELS = 100_000_000
@@ -83,22 +85,12 @@ class _ImageLoad(QRunnable):
             info = verified_file(self.root, self.file, self.expected)
             if info.st_size > PREVIEW_MAX_BYTES:
                 raise ValueError("Arquivo acima do limite de 80 MiB para prévia ampliada.")
-            reader = QImageReader(str(self.file))
-            reader.setAutoTransform(True)
-            source = reader.size()
-            if (not source.isValid() or source.width() <= 0 or source.height() <= 0
-                    or source.width() * source.height() > PREVIEW_MAX_SOURCE_PIXELS):
-                raise ValueError("Dimensões indisponíveis ou acima do limite de segurança.")
-            size = source.scaled(
-                QSize(PREVIEW_MAX_SIDE, PREVIEW_MAX_SIDE),
-                Qt.AspectRatioMode.KeepAspectRatio,
+            image, original = decode_preview(
+                self.file, max_side=PREVIEW_MAX_SIDE,
+                max_source_pixels=PREVIEW_MAX_SOURCE_PIXELS,
             )
-            reader.setScaledSize(size)
-            image = reader.read()
-            if image.isNull():
-                raise ValueError("O decodificador não conseguiu abrir esta imagem.")
             verified_file(self.root, self.file, self.expected)
-            payload = {"image": image, "original": (source.width(), source.height())}
+            payload = {"image": image, "original": original}
         except Exception as exc:
             payload = {"error": f"Não foi possível visualizar: {type(exc).__name__} — {str(exc)[:160]}"}
         self.events.image_ready.emit(self.generation, payload)
@@ -248,7 +240,10 @@ class FilePreviewDialog(QDialog):
         self._events = _ViewerEvents()
         self._events.image_ready.connect(self._image_loaded_result)
         self._events.metadata_ready.connect(self._metadata_loaded_result)
-        self._pool = QThreadPool.globalInstance()
+        # Pool próprio: tarefas do visualizador não compartilham o pool global.
+        # Permite aguardar leituras pendentes nos testes antes de limpar fixtures.
+        self._pool = QThreadPool(self)
+        self._pool.setMaxThreadCount(2)
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(10, 8, 10, 10)
@@ -313,6 +308,8 @@ class FilePreviewDialog(QDialog):
         self.display = QStackedWidget()
         self.display.addWidget(self.placeholder)
         self.display.addWidget(self.zoom_view)
+        self.video_player = LocalVideoPlayer(self)
+        self.display.addWidget(self.video_player)
         left_layout.addWidget(self.display, 1)
         self.hint_label = QLabel("Roda do mouse: zoom  |  Arrastar: mover  |  Esc: fechar")
         left_layout.addWidget(self.hint_label)
@@ -414,6 +411,7 @@ class FilePreviewDialog(QDialog):
         if not (0 <= new_position < len(self._sequence)):
             self._update_navigation_buttons()
             return
+        self.video_player.release()
         self._position = new_position
         self.file, self.expected = self._sequence[new_position]
         self._generation += 1
@@ -461,6 +459,20 @@ class FilePreviewDialog(QDialog):
         )
 
     def _start_preview_if_image(self) -> None:
+        if self.file.suffix.lower() in MEDIA_EXTENSIONS:
+            try:
+                verified_file(self.root, self.file, self.expected)
+                self.video_player.open_local(self.file)
+                self.display.setCurrentWidget(self.video_player)
+                is_audio = self.file.suffix.lower() in AUDIO_EXTENSIONS
+                self.hint_label.setText(
+                    ("Áudio" if is_audio else "Vídeo") +
+                    ": Play/Pause/Parar, avançar/voltar 10s"
+                    "  |  ←/→: navegar arquivos  |  Esc: fechar"
+                )
+            except (OSError, ValueError, RuntimeError) as exc:
+                self.placeholder.setText(f"Mídia não disponível: {exc}")
+            return
         if self.file.suffix.lower() not in IMAGE_EXTENSIONS:
             self.placeholder.setText(
                 "Pré-visualização de conteúdo ainda não disponível para este "
@@ -537,6 +549,7 @@ class FilePreviewDialog(QDialog):
         self.raw_metadata_button.setVisible(bool(self._raw_metadata_sections))
 
     def reject(self) -> None:
+        self.video_player.release()
         self._closed = True
         self._generation += 1
         super().reject()

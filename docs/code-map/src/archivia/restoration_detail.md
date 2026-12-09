@@ -1,0 +1,18 @@
+# src/archivia/restoration_detail.py
+
+- _rgb · function · L5-L10 — def _rgb(image)
+- image_histograms · function · L13-L23 — def image_histograms(image)
+- _apply_lut · function · L26-L35 — def _apply_lut(image, lut, channel)
+- adjust_levels · function · L38-L49 — def adjust_levels(image, *, black=0, white=255, gamma=1.0, output_black=0, output_white=255, channel=0)
+- curve_lut · function · L52-L60 — def curve_lut(shadows=64, midtones=128, highlights=192, black=0, white=255)
+- adjust_curves · function · L63-L65 — def adjust_curves(image, *, shadows=64, midtones=128, highlights=192, black=0, white=255, channel=0)
+- sharpen_detail · function · L68-L93 — def sharpen_detail(image, *, amount=.5, radius=1.0, threshold=4, mask=None, protected_mask=None)
+- _selection · function · L96-L105 — def _selection(image, mask, protected_mask)
+- _bounded · function · L108-L110 — def _bounded(value, low, high)
+- local_contrast · function · L113-L136 — def local_contrast(image, *, strength=.35, clip_limit=2.0, tiles=8, mask=None, protected_mask=None)
+- selective_blur · function · L139-L153 — def selective_blur(image, *, strength=.5, radius=1.5, mask=None, protected_mask=None)
+- correct_uneven_lighting · function · L156-L184 — def correct_uneven_lighting(image, *, strength=.5, scale=15.0, max_shift=30.0, mask=None, protected_mask=None)
+- reduce_grain · function · L187-L205 — def reduce_grain(image, *, strength=.5, radius=3, sensitivity=12.0, mask=None, protected_mask=None)
+- correct_blur · function · L208-L237 — def correct_blur(image, *, strength=.5, radius=1.2, iterations=5, max_shift=25.0, mask=None, protected_mask=None)
+- blur · function · L228-L230 — def blur(values)
+- convert_monochrome · function · L240-L256 — def convert_monochrome(image, *, strength=1.0, red=30, green=59, blue=11, mask=None, protected_mask=None)

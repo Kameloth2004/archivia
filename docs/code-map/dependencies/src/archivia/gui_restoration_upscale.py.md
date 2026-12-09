@@ -1,0 +1,56 @@
+# src/archivia/gui_restoration_upscale.py
+
+## Símbolos
+
+- src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog.__init__ [src/archivia/gui_restoration_upscale.py:L30-L64]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog._export [src/archivia/gui_restoration_upscale.py:L66-L98]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog._failed [src/archivia/gui_restoration_upscale.py:L104-L105]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog._finished [src/archivia/gui_restoration_upscale.py:L107-L111]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog._saved [src/archivia/gui_restoration_upscale.py:L100-L102]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog.reject [src/archivia/gui_restoration_upscale.py:L113-L122]
+- src/archivia/gui_restoration_upscale.py#_ExportWorker [src/archivia/gui_restoration_upscale.py:L13-L26]
+- src/archivia/gui_restoration_upscale.py#_ExportWorker.__init__ [src/archivia/gui_restoration_upscale.py:L17-L20]
+- src/archivia/gui_restoration_upscale.py#_ExportWorker.run [src/archivia/gui_restoration_upscale.py:L22-L26]
+
+## Relações de saída
+
+- src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122]
+- src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#_ExportWorker [src/archivia/gui_restoration_upscale.py:L13-L26]
+- src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123] --imports (extracted)--> .gui_restoration_view [referência não resolvida]
+- src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123] --imports (extracted)--> .restoration_export [referência não resolvida]
+- src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123] --imports (extracted)--> PIL [referência não resolvida]
+- src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123] --imports (extracted)--> PySide6.QtCore [referência não resolvida]
+- src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123] --imports (extracted)--> PySide6.QtGui [referência não resolvida]
+- src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123] --imports (extracted)--> PySide6.QtWidgets [referência não resolvida]
+- src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123] --imports (extracted)--> pathlib [referência não resolvida]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog.__init__ [src/archivia/gui_restoration_upscale.py:L30-L64]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog._export [src/archivia/gui_restoration_upscale.py:L66-L98]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog._failed [src/archivia/gui_restoration_upscale.py:L104-L105]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog._finished [src/archivia/gui_restoration_upscale.py:L107-L111]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog._saved [src/archivia/gui_restoration_upscale.py:L100-L102]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog.reject [src/archivia/gui_restoration_upscale.py:L113-L122]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --extends (inferred)--> QDialog [referência não resolvida]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog.__init__ [src/archivia/gui_restoration_upscale.py:L30-L64] --calls (inferred)--> src/archivia/gui_restoration_view.py#RestorationView [src/archivia/gui_restoration_view.py:L9-L285]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog.__init__ [src/archivia/gui_restoration_upscale.py:L30-L64] --calls (inferred)--> src/archivia/gui_viewer.py#ZoomImageView.set_image [src/archivia/gui_viewer.py:L152-L156]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog._export [src/archivia/gui_restoration_upscale.py:L66-L98] --calls (extracted)--> src/archivia/gui_restoration_upscale.py#_ExportWorker [src/archivia/gui_restoration_upscale.py:L13-L26]
+- src/archivia/gui_restoration_upscale.py#_ExportWorker [src/archivia/gui_restoration_upscale.py:L13-L26] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#_ExportWorker.__init__ [src/archivia/gui_restoration_upscale.py:L17-L20]
+- src/archivia/gui_restoration_upscale.py#_ExportWorker [src/archivia/gui_restoration_upscale.py:L13-L26] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#_ExportWorker.run [src/archivia/gui_restoration_upscale.py:L22-L26]
+- src/archivia/gui_restoration_upscale.py#_ExportWorker [src/archivia/gui_restoration_upscale.py:L13-L26] --extends (inferred)--> QThread [referência não resolvida]
+- src/archivia/gui_restoration_upscale.py#_ExportWorker.run [src/archivia/gui_restoration_upscale.py:L22-L26] --calls (inferred)--> src/archivia/restoration_export.py#export_restored_image [src/archivia/restoration_export.py:L11-L49]
+
+## Relações de entrada
+
+- src/archivia/gui_restoration.py#RestorationDialog._open_upscale_result [src/archivia/gui_restoration.py:L1109-L1123] --calls (inferred)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122]
+- src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122]
+- src/archivia/gui_restoration_upscale.py [src/archivia/gui_restoration_upscale.py:L1-L123] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#_ExportWorker [src/archivia/gui_restoration_upscale.py:L13-L26]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog.__init__ [src/archivia/gui_restoration_upscale.py:L30-L64]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog._export [src/archivia/gui_restoration_upscale.py:L66-L98]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog._failed [src/archivia/gui_restoration_upscale.py:L104-L105]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog._finished [src/archivia/gui_restoration_upscale.py:L107-L111]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog._saved [src/archivia/gui_restoration_upscale.py:L100-L102]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog [src/archivia/gui_restoration_upscale.py:L29-L122] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#UpscaleDialog.reject [src/archivia/gui_restoration_upscale.py:L113-L122]
+- src/archivia/gui_restoration_upscale.py#UpscaleDialog._export [src/archivia/gui_restoration_upscale.py:L66-L98] --calls (extracted)--> src/archivia/gui_restoration_upscale.py#_ExportWorker [src/archivia/gui_restoration_upscale.py:L13-L26]
+- src/archivia/gui_restoration_upscale.py#_ExportWorker [src/archivia/gui_restoration_upscale.py:L13-L26] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#_ExportWorker.__init__ [src/archivia/gui_restoration_upscale.py:L17-L20]
+- src/archivia/gui_restoration_upscale.py#_ExportWorker [src/archivia/gui_restoration_upscale.py:L13-L26] --contains (extracted)--> src/archivia/gui_restoration_upscale.py#_ExportWorker.run [src/archivia/gui_restoration_upscale.py:L22-L26]

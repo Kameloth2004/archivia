@@ -1,0 +1,65 @@
+# src/archivia/gui.py
+
+- ArchivIAWindow · class · L53-L2685 — class ArchivIAWindow(QMainWindow)
+- __init__ · method · L54-L1064 — def __init__(self) -> None
+- _change_media_autoplay · method · L1066-L1067 — def _change_media_autoplay(self, enabled: bool) -> None
+- _refresh_date_placeholders · method · L1069-L1072 — def _refresh_date_placeholders(self) -> None
+- _change_date_format · method · L1074-L1112 — def _change_date_format(self, *_args) -> None
+- _database_path · method · L1114-L1118 — def _database_path(self) -> Path
+- _choose_folder · method · L1120-L1127 — def _choose_folder(self) -> None
+- _clear_active_folder · method · L1129-L1133 — def _clear_active_folder(self) -> None
+- _sync_active_folder_display · method · L1135-L1171 — def _sync_active_folder_display(self) -> None
+- _folder_changed · method · L1173-L1199 — def _folder_changed(self, *_args) -> None
+- _clear_catalog_table_for_session · method · L1201-L1212 — def _clear_catalog_table_for_session(self) -> None
+- _change_catalog_source · method · L1214-L1221 — def _change_catalog_source(self, *_args) -> None
+- _refresh_active_catalog · method · L1223-L1234 — def _refresh_active_catalog(self) -> None
+- _confirm_catalog_preview · method · L1236-L1272 — def _confirm_catalog_preview(self) -> None
+- _run_inventory_preview · method · L1274-L1283 — def _run_inventory_preview(self) -> None
+- _clear_preview · method · L1285-L1297 — def _clear_preview(self) -> None
+- _reset_preview_page · method · L1299-L1301 — def _reset_preview_page(self, *_args) -> None
+- _previous_preview_page · method · L1303-L1306 — def _previous_preview_page(self) -> None
+- _next_preview_page · method · L1308-L1311 — def _next_preview_page(self) -> None
+- _show_preview_page · method · L1313-L1330 — def _show_preview_page(self) -> None
+- _load_origins · method · L1332-L1340 — def _load_origins(self) -> None
+- _load_history · method · L1342-L1350 — def _load_history(self) -> None
+- _clear_catalog_search · method · L1352-L1359 — def _clear_catalog_search(self) -> None
+- _reset_catalog_page · method · L1361-L1363 — def _reset_catalog_page(self, *_args) -> None
+- _load_catalog_page · method · L1365-L1402 — def _load_catalog_page(self) -> None
+- _previous_page · method · L1404-L1407 — def _previous_page(self) -> None
+- _next_page · method · L1409-L1412 — def _next_page(self) -> None
+- _run_summary · method · L1414-L1422 — def _run_summary(self) -> None
+- _choose_plan_destination · method · L1424-L1430 — def _choose_plan_destination(self) -> None
+- _show_plan_item_detail · method · L1432-L1450 — def _show_plan_item_detail(self) -> None
+- _run_date_plan · method · L1452-L1475 — def _run_date_plan(self) -> None
+- _hash_mode_changed · method · L1477-L1490 — def _hash_mode_changed(self, *_args) -> None
+- _update_hash_progress · method · L1492-L1515 — def _update_hash_progress(self, event: dict) -> None
+- _run_duplicate_hash · method · L1517-L1542 — def _run_duplicate_hash(self) -> None
+- _refresh_home_analysis_label · method · L1544-L1558 — def _refresh_home_analysis_label(self, *_args) -> None
+- _mirror_home_report · method · L1560-L1562 — def _mirror_home_report(self) -> None
+- _open_document_library · method · L1564-L1587 — def _open_document_library(self, category: str, extension: str | None = None) -> None
+- _manual_copy_image · method · L1589-L1631 — def _manual_copy_image(self) -> None
+- _home_view_preview · method · L1633-L1643 — def _home_view_preview(self) -> None
+- _home_choose_destination · method · L1645-L1651 — def _home_choose_destination(self) -> None
+- _home_count · method · L1653-L1659 — def _home_count(self, category: str) -> None
+- _home_ask · method · L1661-L1684 — def _home_ask(self) -> None
+- _session_for_folder · method · L1686-L1695 — def _session_for_folder(self) -> FolderCatalogSession
+- _refresh_folder_session · method · L1697-L1707 — def _refresh_folder_session(self) -> None
+- _run_agent · method · L1709-L1732 — def _run_agent(self) -> None
+- _update_move_choices · method · L1734-L1771 — def _update_move_choices(self) -> None
+- _approve_one_move · method · L1773-L1806 — def _approve_one_move(self) -> None
+- _change_home_scope · method · L1808-L1822 — def _change_home_scope(self, include: bool) -> None
+- _invalidate_home_organization · method · L1824-L1837 — def _invalidate_home_organization(self, *_args) -> None
+- _analyze_home_source · method · L1839-L1851 — def _analyze_home_source(self) -> None
+- _prepare_home_organization · method · L1853-L1881 — def _prepare_home_organization(self) -> None
+- _approve_conflict_move · method · L1883-L1955 — def _approve_conflict_move(self) -> None
+- _approve_all_moves · method · L1957-L1999 — def _approve_all_moves(self) -> None
+- _stop_move_queue · method · L2001-L2007 — def _stop_move_queue(self) -> None
+- _approve_batch_move · method · L2009-L2069 — def _approve_batch_move(self) -> None
+- _start_worker · method · L2071-L2112 — def _start_worker( self, mode: str, database: Path, question: str = "", model: str = "", page: int = 1, category: str | None = None, preview: dict | None = None, scan_id: int | None = None, name_contains: str = "", extension: str = "", search_scope: str = "path", date_from: str = "", date_to: str = "", sort_by: str = "name", destination: str = "", hash_limit: int = 50, hash_file_mib: int = 16, hash_budget_mib: int = 64, hash_mode: str = "sample", source_folder: str = "", folder_session: FolderCatalogSession | None = None, manual_source: str = "", manual_folder: str = "", approved_source: str = "", approved_destination: str = "", move_plan: dict | None = None, move_relative: str = "", move_approval: str = "", move_files: list[str] | None = None, approved_target_name: str | None = None, include_subfolders: bool = True, ) -> None
+- _set_busy · method · L2114-L2207 — def _set_busy(self, busy: bool) -> None
+- _show_result · method · L2209-L2219 — def _show_result(self, mode: str, result: dict) -> None: # Uma resposta inesperada do backend não deve provocar exceção # não tratada dentro de um slot Qt nem apagar dados da tela.
+- _render_result · method · L2221-L2637 — def _render_result(self, mode: str, result: dict) -> None
+- _show_error · method · L2639-L2642 — def _show_error(self, message: str) -> None
+- _worker_done · method · L2644-L2672 — def _worker_done(self) -> None
+- closeEvent · method · L2674-L2685 — def closeEvent(self, event) -> None: # Não destruir QThread enquanto a operação Ollama estiver em andamento.
+- main · function · L2688-L2694 — def main() -> int

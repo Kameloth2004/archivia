@@ -1,0 +1,15 @@
+# tests/test_restoration_band_residual.py
+
+- BandResidualTests · class · L15-L119 — class BandResidualTests(unittest.TestCase)
+- setUp · method · L16-L19 — def setUp(self)
+- image · method · L21-L23 — def image(self, amplitude=0, period=24)
+- measure · method · L25-L26 — def measure(self, before, after, **options)
+- test_unchanged_exact_zero_and_no_mutation · method · L28-L36 — def test_unchanged_exact_zero_and_no_mutation(self)
+- test_known_amplitude_reduction · method · L38-L43 — def test_known_amplitude_reduction(self)
+- test_weak_residual_and_sparse_outliers · method · L45-L58 — def test_weak_residual_and_sparse_outliers(self)
+- test_nearly_removed_pattern_still_measurable · method · L60-L65 — def test_nearly_removed_pattern_still_measurable(self)
+- test_amplification_and_phase_inversion · method · L67-L72 — def test_amplification_and_phase_inversion(self)
+- test_regional_rms_aggregation · method · L74-L81 — def test_regional_rms_aggregation(self)
+- test_harmonics_are_included_even_after_correction · method · L83-L89 — def test_harmonics_are_included_even_after_correction(self)
+- test_protection_transparency_and_equal_sampling · method · L91-L106 — def test_protection_transparency_and_equal_sampling(self)
+- test_reject_incompatible_input_and_unsupported_period · method · L108-L119 — def test_reject_incompatible_input_and_unsupported_period(self)

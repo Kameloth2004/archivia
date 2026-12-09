@@ -1,0 +1,24 @@
+# src/archivia/restoration_ai.py
+
+- ModelSpec · class · L15-L18 — class ModelSpec
+- ImageData · class · L30-L44 — class ImageData
+- validate · method · L36-L44 — def validate(self, limit)
+- AiJobRequest · class · L48-L72 — class AiJobRequest
+- validate · method · L55-L72 — def validate(self)
+- AiJobResult · class · L76-L78 — class AiJobResult
+- LocalAiProvider · class · L81-L84 — class LocalAiProvider(Protocol)
+- check · method · L82-L82 — def check(self, model_dir: Path) -> tuple[bool,str]
+- run · method · L83-L84 — def run(self, request: AiJobRequest, model_dir: Path, cancel: Event, progress: Callable[[int,str],None]) -> AiJobResult
+- ModelRegistry · class · L87-L114 — class ModelRegistry
+- __init__ · method · L88-L90 — def __init__(self, providers=None)
+- status · method · L92-L103 — def status(self, identifier, directory)
+- resolve · method · L105-L114 — def resolve(self, request, directory)
+- JobCancelled · class · L117-L118 — class JobCancelled(RuntimeError)
+- AiJobRunner · class · L121-L164 — class AiJobRunner
+- __init__ · method · L123-L127 — def __init__(self, registry)
+- submit · method · L129-L156 — def submit(self, request, directory, progress=None)
+- check_cancel · function · L134-L136 — def check_cancel()
+- report · function · L137-L142 — def report(percent,message)
+- work · function · L143-L154 — def work()
+- cancel · method · L158-L160 — def cancel(self)
+- close · method · L162-L164 — def close(self)

@@ -1,0 +1,57 @@
+# src/archivia/move_pipeline.py
+
+## Símbolos
+
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216]
+- src/archivia/move_pipeline.py#_digest [src/archivia/move_pipeline.py:L41-L60]
+- src/archivia/move_pipeline.py#_event [src/archivia/move_pipeline.py:L27-L38]
+- src/archivia/move_pipeline.py#_verify_plan [src/archivia/move_pipeline.py:L63-L104]
+- src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215]
+
+## Relações de saída
+
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --contains (extracted)--> src/archivia/move_pipeline.py#_digest [src/archivia/move_pipeline.py:L41-L60]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --contains (extracted)--> src/archivia/move_pipeline.py#_event [src/archivia/move_pipeline.py:L27-L38]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --contains (extracted)--> src/archivia/move_pipeline.py#_verify_plan [src/archivia/move_pipeline.py:L63-L104]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --contains (extracted)--> src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --imports (extracted)--> .catalog [referência não resolvida]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --imports (extracted)--> .executor [referência não resolvida]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --imports (extracted)--> .file_identity [referência não resolvida]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --imports (extracted)--> .planner [referência não resolvida]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --imports (extracted)--> datetime [referência não resolvida]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --imports (extracted)--> hashlib [referência não resolvida]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --imports (extracted)--> json [referência não resolvida]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --imports (extracted)--> os [referência não resolvida]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --imports (extracted)--> pathlib [referência não resolvida]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --imports (extracted)--> stat [referência não resolvida]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --imports (extracted)--> tempfile [referência não resolvida]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --imports (extracted)--> typing [referência não resolvida]
+- src/archivia/move_pipeline.py#_digest [src/archivia/move_pipeline.py:L41-L60] --calls (inferred)--> src/archivia/file_identity.py#file_identity [src/archivia/file_identity.py:L11-L13]
+- src/archivia/move_pipeline.py#_verify_plan [src/archivia/move_pipeline.py:L63-L104] --calls (inferred)--> src/archivia/executor.py#_inside_runtime [src/archivia/executor.py:L34-L43]
+- src/archivia/move_pipeline.py#_verify_plan [src/archivia/move_pipeline.py:L63-L104] --calls (inferred)--> src/archivia/executor.py#_safe_path [src/archivia/executor.py:L23-L31]
+- src/archivia/move_pipeline.py#_verify_plan [src/archivia/move_pipeline.py:L63-L104] --calls (inferred)--> src/archivia/planner.py#propose_moves [src/archivia/planner.py:L24-L114]
+- src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (extracted)--> src/archivia/move_pipeline.py#_digest [src/archivia/move_pipeline.py:L41-L60]
+- src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (extracted)--> src/archivia/move_pipeline.py#_event [src/archivia/move_pipeline.py:L27-L38]
+- src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (extracted)--> src/archivia/move_pipeline.py#_verify_plan [src/archivia/move_pipeline.py:L63-L104]
+- src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (inferred)--> src/archivia/executor.py#_exclusive_fixture_lock [src/archivia/executor.py:L60-L87]
+- src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (inferred)--> src/archivia/executor.py#_inside_runtime [src/archivia/executor.py:L34-L43]
+- src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (inferred)--> src/archivia/executor.py#_safe_path [src/archivia/executor.py:L23-L31]
+- src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (inferred)--> src/archivia/file_identity.py#file_identity [src/archivia/file_identity.py:L11-L13]
+
+## Relações de entrada
+
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --contains (extracted)--> src/archivia/move_pipeline.py#_digest [src/archivia/move_pipeline.py:L41-L60]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --contains (extracted)--> src/archivia/move_pipeline.py#_event [src/archivia/move_pipeline.py:L27-L38]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --contains (extracted)--> src/archivia/move_pipeline.py#_verify_plan [src/archivia/move_pipeline.py:L63-L104]
+- src/archivia/move_pipeline.py [src/archivia/move_pipeline.py:L1-L216] --contains (extracted)--> src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215]
+- src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (extracted)--> src/archivia/move_pipeline.py#_digest [src/archivia/move_pipeline.py:L41-L60]
+- src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (extracted)--> src/archivia/move_pipeline.py#_event [src/archivia/move_pipeline.py:L27-L38]
+- src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (extracted)--> src/archivia/move_pipeline.py#_verify_plan [src/archivia/move_pipeline.py:L63-L104]
+- tests/test_move_pipeline.py#MovePipelineTests.test_failed_copy_preserves_original [tests/test_move_pipeline.py:L79-L95] --calls (inferred)--> src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215]
+- tests/test_move_pipeline.py#MovePipelineTests.test_failed_unlink_leaves_source_and_verified_destination [tests/test_move_pipeline.py:L97-L105] --calls (inferred)--> src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215]
+- tests/test_move_pipeline.py#MovePipelineTests.test_never_overwrites_occupied_destination [tests/test_move_pipeline.py:L57-L64] --calls (inferred)--> src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215]
+- tests/test_move_pipeline.py#MovePipelineTests.test_rejects_concurrent_lock [tests/test_move_pipeline.py:L116-L127] --calls (inferred)--> src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215]
+- tests/test_move_pipeline.py#MovePipelineTests.test_rejects_existing_operation_journal [tests/test_move_pipeline.py:L107-L114] --calls (inferred)--> src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215]
+- tests/test_move_pipeline.py#MovePipelineTests.test_rejects_partial_and_tampered_plan [tests/test_move_pipeline.py:L66-L77] --calls (inferred)--> src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215]
+- tests/test_move_pipeline.py#MovePipelineTests.test_requires_distinct_explicit_approval [tests/test_move_pipeline.py:L47-L55] --calls (inferred)--> src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215]
+- tests/test_move_pipeline.py#MovePipelineTests.test_verified_move_after_hash_preserves_content [tests/test_move_pipeline.py:L29-L45] --calls (inferred)--> src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215]

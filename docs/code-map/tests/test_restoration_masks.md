@@ -1,0 +1,16 @@
+# tests/test_restoration_masks.py
+
+- MaskTests · class · L11-L141 — class MaskTests(unittest.TestCase)
+- test_brush_and_erase · method · L12-L17 — def test_brush_and_erase(self)
+- test_horizontal_line · method · L19-L24 — def test_horizontal_line(self)
+- test_bounds · method · L26-L33 — def test_bounds(self)
+- test_overlay · method · L35-L41 — def test_overlay(self)
+- test_circular_brush_excludes_corners · method · L43-L51 — def test_circular_brush_excludes_corners(self)
+- test_cursor_bounds_match_even_brush · method · L53-L61 — def test_cursor_bounds_match_even_brush(self)
+- test_reference_overlay_colors · method · L64-L73 — def test_reference_overlay_colors(self)
+- test_reference_selection_excludes_transparent_pixels · method · L75-L87 — def test_reference_selection_excludes_transparent_pixels(self)
+- test_reference_selection_validation · method · L89-L104 — def test_reference_selection_validation(self)
+- test_continuous_stroke_and_erase · method · L107-L114 — def test_continuous_stroke_and_erase(self)
+- test_diagonal_single_pixel_stroke · method · L116-L121 — def test_diagonal_single_pixel_stroke(self)
+- test_protected_pixels_exact_rgb_and_rgba · method · L123-L133 — def test_protected_pixels_exact_rgb_and_rgba(self)
+- test_protection_overlay_priority · method · L135-L141 — def test_protection_overlay_priority(self)

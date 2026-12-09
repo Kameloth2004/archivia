@@ -17,11 +17,15 @@ from .metadata import read_file_metadata
 from .metadata.reader import format_metadata_report
 from .gui_metadata_raw import RawMetadataDialog
 from .gui_viewer import FilePreviewDialog
+from .video_thumbnails import VideoThumbnailService
+from .gui_video import VIDEO_EXTENSIONS, AUDIO_EXTENSIONS
+from .audio_thumbnails import generate_audio_thumbnail
+from .image_decode import decode_preview
 
 from PySide6.QtWidgets import (
     QFileIconProvider, QFileSystemModel, QHBoxLayout, QLabel, QLineEdit,
     QListView, QListWidget, QListWidgetItem, QPushButton, QSplitter,
-    QTreeView, QVBoxLayout, QWidget, QAbstractItemView, QScrollArea,
+    QTreeView, QVBoxLayout, QWidget, QAbstractItemView, QScrollArea, QMenu,
 )
 
 _BATCH_SIZE = 120
@@ -30,7 +34,7 @@ _MAX_THUMB_PIXELS = 32_000_000
 _THUMB_SIZE = QSize(128, 104)
 _CACHE_LIMIT = 128
 _IMAGE_EXTENSIONS = frozenset(
-    (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".avif")
+    (".jpg", ".jpeg", ".jfif", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".avif")
 )
 
 
@@ -87,23 +91,59 @@ class _ThumbnailTask(QRunnable):
 
     def run(self) -> None:
         try:
-            reader = QImageReader(self.path)
-            reader.setAutoTransform(True)
-            dimensions = reader.size()
-            if (not dimensions.isValid() or dimensions.width() <= 0
-                    or dimensions.height() <= 0
-                    or dimensions.width() * dimensions.height() > _MAX_THUMB_PIXELS):
-                return
-            reader.setScaledSize(dimensions.scaled(
-                _THUMB_SIZE, Qt.AspectRatioMode.KeepAspectRatio,
-            ))
-            image = reader.read()
+            # Mesmo decodificador do visualizador: Qt primeiro, Pillow fallback.
+            # A redução é feita na thread; QPixmap permanece na interface.
+            image, _original = decode_preview(
+                self.path, max_side=max(_THUMB_SIZE.width(), _THUMB_SIZE.height()),
+                max_source_pixels=_MAX_THUMB_PIXELS,
+            )
             if not image.isNull():
                 self.events.ready.emit(
                     self.path, self.size, self.modified_ns, self.generation, image,
                 )
         except (OSError, RuntimeError, ValueError):
             # Falhas de decodificação mantêm o ícone normal do arquivo.
+            return
+
+
+class _AudioThumbnailTask(QRunnable):
+    """Extrai capa de áudio fora da thread principal; retorna ícone caso ausente."""
+
+    def __init__(
+        self, root: Path, path: str, size: int, modified_ns: int,
+        generation: int, events: _ThumbnailEvents,
+    ) -> None:
+        super().__init__()
+        self.root, self.path = root, path
+        self.size, self.modified_ns = size, modified_ns
+        self.generation, self.events = generation, events
+
+    def run(self) -> None:
+        try:
+            source = Path(self.path).absolute()
+            root = self.root.absolute()
+            parts = source.relative_to(root).parts
+            if not parts or root.is_symlink() or _junction(root):
+                return
+            current = root
+            for part in parts:
+                current = current / part
+                if current.is_symlink() or _junction(current):
+                    return
+            before = source.stat(follow_symlinks=False)
+            if (not source.is_file()
+                    or (before.st_size, before.st_mtime_ns)
+                    != (self.size, self.modified_ns)):
+                return
+            image = generate_audio_thumbnail(self.path, _THUMB_SIZE.width())
+            after = source.stat(follow_symlinks=False)
+            if (after.st_size, after.st_mtime_ns) != (self.size, self.modified_ns):
+                return
+            if not image.isNull():
+                self.events.ready.emit(
+                    self.path, self.size, self.modified_ns, self.generation, image,
+                )
+        except (OSError, RuntimeError, ValueError):
             return
 
 
@@ -161,6 +201,8 @@ class ExplorerPanel(QWidget):
         self._pool.setMaxThreadCount(2)
         self._events = _ThumbnailEvents(self)
         self._events.ready.connect(self._apply_thumbnail)
+        self._video_thumbs = VideoThumbnailService(self)
+        self._video_thumbs.ready.connect(self._apply_video_thumbnail)
         self._metadata_events = _MetadataEvents(self)
         self._metadata_events.ready.connect(self._apply_metadata)
         self._metadata_generation = 0
@@ -227,6 +269,8 @@ class ExplorerPanel(QWidget):
         self.files.setAcceptDrops(False)
         self.files.itemSelectionChanged.connect(self._show_properties)
         self.files.itemDoubleClicked.connect(self._open_item)
+        self.files.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.files.customContextMenuRequested.connect(self._restoration_menu)
         self.files.verticalScrollBar().valueChanged.connect(self._schedule_visible_thumbnails)
         # Qt pode deixar fragmentos do ícone genérico quando a miniatura
         # chega durante a inserção/realocação de itens. Agrupamos pedidos de
@@ -317,6 +361,7 @@ class ExplorerPanel(QWidget):
     def set_active_folder(self, folder: Path | None) -> None:
         """Uma troca de origem descarta arquivos/miniaturas da pasta anterior."""
         self._generation += 1
+        self._video_thumbs.reset(self._generation)
         self._metadata_generation += 1
         self._pool.clear()
         self._close_cursor()
@@ -358,6 +403,7 @@ class ExplorerPanel(QWidget):
             self.count_label.setText("Pasta indisponível ou fora da origem ativa.")
             return
         self._generation += 1
+        self._video_thumbs.reset(self._generation)
         self._metadata_generation += 1
         self._pool.clear()
         self._close_cursor()
@@ -475,10 +521,13 @@ class ExplorerPanel(QWidget):
             if not path_text or not meta or meta[0]:
                 continue
             path = Path(path_text)
-            if path.suffix.lower() not in _IMAGE_EXTENSIONS:
+            suffix = path.suffix.lower()
+            is_video = suffix in VIDEO_EXTENSIONS
+            is_audio = suffix in AUDIO_EXTENSIONS
+            if suffix not in _IMAGE_EXTENSIONS and not is_video and not is_audio:
                 continue
             size, mtime = meta[1], meta[2]
-            if size > _MAX_THUMB_BYTES:
+            if not is_video and not is_audio and size > _MAX_THUMB_BYTES:
                 continue
             key = (path_text, size, mtime)
             cached = self._cache.get(key)
@@ -489,11 +538,47 @@ class ExplorerPanel(QWidget):
             queued = (path_text, size, mtime, generation)
             if queued in self._queued:
                 continue
-            self._queued.add(queued)
-            self._pool.start(_ThumbnailTask(
-                path_text, size, mtime, generation, self._events,
-            ))
+            if is_video:
+                self._video_thumbs.request(path_text, size, mtime, generation)
+            elif is_audio:
+                self._queued.add(queued)
+                self._pool.start(_AudioThumbnailTask(
+                    self._root, path_text, size, mtime, generation, self._events,
+                ))
+            else:
+                self._queued.add(queued)
+                self._pool.start(_ThumbnailTask(
+                    path_text, size, mtime, generation, self._events,
+                ))
             submitted += 1
+
+    def _apply_video_thumbnail(
+        self, path: str, size: int, modified_ns: int,
+        generation: int, image: QImage,
+    ) -> None:
+        # Exibe ícone de reprodução sobre o quadro sem alterar o vídeo.
+        if generation != self._generation or image.isNull():
+            return
+        from PySide6.QtGui import QPainter, QColor, QPolygon
+        from PySide6.QtCore import QPoint
+        picture = image.copy()
+        painter = QPainter(picture)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            x, y = picture.width() // 2, picture.height() // 2
+            radius = min(18, picture.width() // 5, picture.height() // 5)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(0, 0, 0, 160))
+            painter.drawEllipse(QPoint(x, y), radius + 5, radius + 5)
+            painter.setBrush(QColor("white"))
+            painter.drawPolygon(QPolygon([
+                QPoint(x - radius // 3, y - radius),
+                QPoint(x + radius, y),
+                QPoint(x - radius // 3, y + radius),
+            ]))
+        finally:
+            painter.end()
+        self._apply_thumbnail(path, size, modified_ns, generation, picture)
 
     def _apply_thumbnail(self, path: str, size: int, modified_ns: int,
                          generation: int, image: QImage) -> None:
@@ -531,6 +616,28 @@ class ExplorerPanel(QWidget):
             self._open_directory(Path(path_text))
         else:
             self._open_preview_for_item(item)
+
+    def _restoration_menu(self, position) -> None:
+        item = self.files.itemAt(position)
+        if item is None or self._root is None:
+            return
+        path_text = item.data(Qt.ItemDataRole.UserRole)
+        metadata = item.data(Qt.ItemDataRole.UserRole + 1)
+        if not path_text or not metadata or metadata[0]:
+            return
+        path = Path(path_text)
+        if path.suffix.lower() not in _IMAGE_EXTENSIONS:
+            return
+        menu = QMenu(self.files)
+        action = menu.addAction("Restaurar fotografia...")
+        if menu.exec(self.files.viewport().mapToGlobal(position)) != action:
+            return
+        from .gui_restoration import RestorationDialog
+        dialog = RestorationDialog(self._root, path, (metadata[1], metadata[2]), self)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
 
     def _open_selected_preview(self) -> None:
         selected = self.files.selectedItems()
@@ -719,6 +826,7 @@ class ExplorerPanel(QWidget):
 
     def closeEvent(self, event) -> None:
         self._generation += 1
+        self._video_thumbs.close()
         self._thumbnail_repaint_timer.stop()
         self._close_cursor()
         self._pool.clear()

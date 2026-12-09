@@ -1,0 +1,16 @@
+# src/archivia/gui_restoration_charts.py
+
+- ChannelField · class · L7-L24 — class ChannelField(QComboBox)
+- __init__ · method · L9-L12 — def __init__(self)
+- value · method · L14-L15 — def value(self)
+- setValue · method · L17-L18 — def setValue(self, value)
+- minimum · method · L20-L21 — def minimum(self)
+- maximum · method · L23-L24 — def maximum(self)
+- HistogramChart · class · L27-L60 — class HistogramChart(QWidget)
+- __init__ · method · L28-L33 — def __init__(self, original, result, parent=None)
+- set_channel · method · L35-L37 — def set_channel(self, channel)
+- paintEvent · method · L39-L60 — def paintEvent(self, event)
+- CurveChart · class · L63-L92 — class CurveChart(QWidget)
+- __init__ · method · L64-L67 — def __init__(self,parent=None)
+- set_values · method · L69-L71 — def set_values(self,values)
+- paintEvent · method · L73-L92 — def paintEvent(self,event)

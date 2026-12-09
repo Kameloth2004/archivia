@@ -1,0 +1,17 @@
+# tests/test_restoration_ai_harmonize.py
+
+- HarmonizationTests · class · L15-L167 — class HarmonizationTests(unittest.TestCase)
+- setUp · method · L16-L21 — def setUp(self)
+- lab · method · L23-L24 — def lab(self, image)
+- test_corrects_cast_and_preserves_input_and_exterior · method · L26-L41 — def test_corrects_cast_and_preserves_input_and_exterior(self)
+- test_strength_zero_and_disabled_channels · method · L43-L55 — def test_strength_zero_and_disabled_channels(self)
+- error · function · L52-L53 — def error(image)
+- test_luminance_and_chroma_independent · method · L57-L70 — def test_luminance_and_chroma_independent(self)
+- test_alpha_and_transparent_pixels · method · L72-L80 — def test_alpha_and_transparent_pixels(self)
+- test_reference_exclusion_and_no_context · method · L82-L88 — def test_reference_exclusion_and_no_context(self)
+- test_exclusion_prevents_biased_reference · method · L90-L103 — def test_exclusion_prevents_biased_reference(self)
+- test_separate_regions_and_texture · method · L105-L120 — def test_separate_regions_and_texture(self)
+- test_large_component_and_budget_preserve_raw · method · L122-L128 — def test_large_component_and_budget_preserve_raw(self)
+- test_fragmentation_guard_precedes_component_statistics · method · L130-L140 — def test_fragmentation_guard_precedes_component_statistics(self)
+- test_empty_and_edge_mask · method · L142-L153 — def test_empty_and_edge_mask(self)
+- test_invalid_inputs · method · L155-L167 — def test_invalid_inputs(self)

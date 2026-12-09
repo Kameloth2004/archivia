@@ -1,0 +1,36 @@
+# src/archivia/gui_viewer.py
+
+- _junction · function · L42-L43 — def _junction(path: Path) -> bool
+- verified_file · function · L46-L66 — def verified_file(root: Path, file: Path, expected: tuple[int, int]) -> os.stat_result
+- _ViewerEvents · class · L69-L71 — class _ViewerEvents(QObject)
+- _ImageLoad · class · L74-L96 — class _ImageLoad(QRunnable)
+- __init__ · method · L77-L81 — def __init__(self, root: Path, file: Path, expected: tuple[int, int], generation: int, events: _ViewerEvents) -> None
+- run · method · L83-L96 — def run(self) -> None
+- _MetadataLoad · class · L99-L115 — class _MetadataLoad(QRunnable)
+- __init__ · method · L102-L106 — def __init__(self, root: Path, file: Path, expected: tuple[int, int], generation: int, events: _ViewerEvents) -> None
+- run · method · L108-L115 — def run(self) -> None
+- ZoomImageView · class · L118-L203 — class ZoomImageView(QGraphicsView)
+- __init__ · method · L123-L141 — def __init__(self, parent=None) -> None
+- clear_image · method · L143-L150 — def clear_image(self) -> None
+- set_image · method · L152-L156 — def set_image(self, image: QImage) -> None
+- fit_image · method · L158-L167 — def fit_image(self) -> None
+- actual_size · method · L169-L174 — def actual_size(self) -> None
+- zoom_by · method · L176-L184 — def zoom_by(self, multiplier: float) -> None
+- _report_zoom · method · L186-L187 — def _report_zoom(self) -> None
+- wheelEvent · method · L189-L198 — def wheelEvent(self, event) -> None
+- resizeEvent · method · L200-L203 — def resizeEvent(self, event) -> None
+- FilePreviewDialog · class · L206-L555 — class FilePreviewDialog(QDialog)
+- __init__ · method · L209-L380 — def __init__( self, root: Path, file: Path, expected: tuple[int, int], parent=None, *, sequence: list[tuple[Path, tuple[int, int]]] | None = None, load_more: Callable[[], list[tuple[Path, tuple[int, int]]]] | None = None, has_more: Callable[[], bool] | None = None, ) -> None
+- _update_navigation_buttons · method · L382-L392 — def _update_navigation_buttons(self) -> None
+- _previous_file · method · L394-L395 — def _previous_file(self) -> None
+- _next_file · method · L397-L398 — def _next_file(self) -> None
+- _navigate · method · L400-L442 — def _navigate(self, direction: int) -> None
+- _basic_properties · method · L444-L459 — def _basic_properties(self) -> str
+- _start_preview_if_image · method · L461-L487 — def _start_preview_if_image(self) -> None
+- _submit_image · method · L489-L490 — def _submit_image(self, task: _ImageLoad) -> None
+- _image_loaded_result · method · L492-L512 — def _image_loaded_result(self, generation: int, payload: object) -> None
+- _show_raw_metadata · method · L514-L516 — def _show_raw_metadata(self) -> None
+- _request_metadata · method · L518-L529 — def _request_metadata(self) -> None
+- _submit_metadata · method · L531-L532 — def _submit_metadata(self, task: _MetadataLoad) -> None
+- _metadata_loaded_result · method · L534-L549 — def _metadata_loaded_result(self, generation: int, payload: object) -> None
+- reject · method · L551-L555 — def reject(self) -> None

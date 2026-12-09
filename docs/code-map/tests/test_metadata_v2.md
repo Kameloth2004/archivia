@@ -1,0 +1,18 @@
+# tests/test_metadata_v2.py
+
+- MetadataReaderTests · class · L26-L140 — class MetadataReaderTests(unittest.TestCase)
+- test_common_properties_for_any_regular_file_without_content_reading · method · L27-L37 — def test_common_properties_for_any_regular_file_without_content_reading(self)
+- test_missing_or_non_regular_file_is_rejected · method · L39-L44 — def test_missing_or_non_regular_file_is_rejected(self)
+- test_image_exposes_every_recognized_exif_including_user_comment · method · L47-L66 — def test_image_exposes_every_recognized_exif_including_user_comment(self)
+- test_jpeg_exif_binary_block_is_not_duplicated_in_main_report · method · L69-L95 — def test_jpeg_exif_binary_block_is_not_duplicated_in_main_report(self)
+- test_exiftool_all_tags_are_displayed_even_in_documents · method · L97-L122 — def test_exiftool_all_tags_are_displayed_even_in_documents(self)
+- test_exiftool_unavailable_on_nonimage_provides_explanatory_fallback · method · L124-L132 — def test_exiftool_unavailable_on_nonimage_provides_explanatory_fallback(self)
+- test_binary_values_are_described_not_hidden_by_privacy · method · L134-L140 — def test_binary_values_are_described_not_hidden_by_privacy(self)
+- ExplorerMetadataTests · class · L144-L224 — class ExplorerMetadataTests(unittest.TestCase)
+- setUpClass · method · L146-L147 — def setUpClass(cls)
+- setUp · method · L149-L156 — def setUp(self)
+- tearDown · method · L158-L160 — def tearDown(self)
+- test_selection_does_not_read_internal_metadata · method · L162-L170 — def test_selection_does_not_read_internal_metadata(self)
+- test_explicit_button_starts_background_task_and_displays_result · method · L172-L188 — def test_explicit_button_starts_background_task_and_displays_result(self)
+- test_selection_change_discards_stale_metadata · method · L190-L204 — def test_selection_change_discards_stale_metadata(self)
+- test_task_reads_only_when_run_and_validates_file_identity · method · L206-L224 — def test_task_reads_only_when_run_and_validates_file_identity(self)

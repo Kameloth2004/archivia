@@ -1,0 +1,48 @@
+# src/archivia/gui_explorer.py
+
+- _junction · function · L41-L42 — def _junction(path: Path) -> bool
+- safe_directory · function · L45-L69 — def safe_directory(root: Path, candidate: Path) -> Path | None
+- _ThumbnailEvents · class · L72-L77 — class _ThumbnailEvents(QObject): # st_mtime_ns é um inteiro de 64 bits (em torno de 1e18). # Signal(int) usa o inteiro C++ de 32 bits, truncando/falhando no # transporte e impedindo a miniatura de chegar à interface. # object preserva os inteiros Python, inclusive arquivos grandes.
+- _ThumbnailTask · class · L80-L106 — class _ThumbnailTask(QRunnable)
+- __init__ · method · L83-L90 — def __init__(self, path: str, size: int, modified_ns: int, generation: int, events: _ThumbnailEvents) -> None
+- run · method · L92-L106 — def run(self) -> None
+- _AudioThumbnailTask · class · L109-L147 — class _AudioThumbnailTask(QRunnable)
+- __init__ · method · L112-L119 — def __init__( self, root: Path, path: str, size: int, modified_ns: int, generation: int, events: _ThumbnailEvents, ) -> None
+- run · method · L121-L147 — def run(self) -> None
+- _MetadataEvents · class · L150-L151 — class _MetadataEvents(QObject)
+- _MetadataTask · class · L154-L182 — class _MetadataTask(QRunnable)
+- __init__ · method · L157-L164 — def __init__(self, path: str, size: int, modified_ns: int, generation: int, events: _MetadataEvents) -> None
+- run · method · L166-L182 — def run(self) -> None
+- ExplorerPanel · class · L185-L833 — class ExplorerPanel(QWidget)
+- __init__ · method · L188-L351 — def __init__(self, parent=None) -> None
+- active_root · method · L354-L355 — def active_root(self) -> Path | None
+- current_directory · method · L358-L359 — def current_directory(self) -> Path | None
+- set_active_folder · method · L361-L391 — def set_active_folder(self, folder: Path | None) -> None
+- _tree_clicked · method · L393-L396 — def _tree_clicked(self, index) -> None
+- _open_directory · method · L398-L424 — def _open_directory(self, path: Path) -> None
+- _close_cursor · method · L426-L430 — def _close_cursor(self) -> None
+- _append_batch · method · L432-L486 — def _append_batch(self) -> None
+- _finish_batch_layout · method · L488-L494 — def _finish_batch_layout(self) -> None
+- _schedule_viewport_repaint · method · L496-L499 — def _schedule_viewport_repaint(self) -> None
+- _repaint_thumbnail_viewport · method · L501-L503 — def _repaint_thumbnail_viewport(self) -> None
+- _schedule_visible_thumbnails · method · L505-L553 — def _schedule_visible_thumbnails(self, *_args) -> None
+- _apply_video_thumbnail · method · L555-L581 — def _apply_video_thumbnail( self, path: str, size: int, modified_ns: int, generation: int, image: QImage, ) -> None: # Exibe ícone de reprodução sobre o quadro sem alterar o vídeo.
+- _apply_thumbnail · method · L583-L608 — def _apply_thumbnail(self, path: str, size: int, modified_ns: int, generation: int, image: QImage) -> None
+- _open_item · method · L610-L618 — def _open_item(self, item: QListWidgetItem) -> None
+- _restoration_menu · method · L620-L640 — def _restoration_menu(self, position) -> None
+- _open_selected_preview · method · L642-L645 — def _open_selected_preview(self) -> None
+- _preview_sequence · method · L647-L658 — def _preview_sequence(self) -> list[tuple[Path, tuple[int, int]]]
+- _preview_more · method · L660-L664 — def _preview_more(self) -> list[tuple[Path, tuple[int, int]]]
+- _open_preview_for_item · method · L666-L690 — def _open_preview_for_item(self, item: QListWidgetItem) -> None
+- _reset_metadata_selection · method · L692-L701 — def _reset_metadata_selection(self) -> None
+- _show_raw_metadata · method · L703-L705 — def _show_raw_metadata(self) -> None
+- _verify_selected_metadata · method · L707-L729 — def _verify_selected_metadata(self) -> None
+- _start_metadata_task · method · L731-L733 — def _start_metadata_task(self, task: _MetadataTask) -> None
+- _apply_metadata · method · L735-L758 — def _apply_metadata(self, path: str, size: int, modified_ns: int, generation: int, payload: object) -> None
+- _show_properties · method · L760-L797 — def _show_properties(self) -> None
+- _go_up · method · L799-L802 — def _go_up(self) -> None
+- refresh · method · L804-L806 — def refresh(self) -> None
+- _toggle_view · method · L808-L817 — def _toggle_view(self) -> None
+- showEvent · method · L819-L821 — def showEvent(self, event) -> None
+- resizeEvent · method · L823-L825 — def resizeEvent(self, event) -> None
+- closeEvent · method · L827-L833 — def closeEvent(self, event) -> None

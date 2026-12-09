@@ -1,0 +1,18 @@
+# tests/test_gui_restoration_band_context.py
+
+- ContextualBandGuiTests · class · L18-L269 — class ContextualBandGuiTests(unittest.TestCase)
+- setUpClass · method · L20-L21 — def setUpClass(cls)
+- setUp · method · L23-L39 — def setUp(self)
+- dispose_dialog · method · L41-L47 — def dispose_dialog(self)
+- dispatch · method · L49-L56 — def dispatch(self, action)
+- select · method · L58-L64 — def select(self, method="contextual")
+- generate · method · L66-L73 — def generate(self)
+- test_mask_required_and_advanced_controls · method · L75-L97 — def test_mask_required_and_advanced_controls(self)
+- test_contextual_preview_and_protection · method · L99-L126 — def test_contextual_preview_and_protection(self)
+- test_hybrid_preview_and_noncumulative_adjustments · method · L128-L155 — def test_hybrid_preview_and_noncumulative_adjustments(self)
+- test_geometry_changes_require_new_mask · method · L157-L176 — def test_geometry_changes_require_new_mask(self)
+- test_method_switch_and_protection_invalidate_mask · method · L178-L195 — def test_method_switch_and_protection_invalidate_mask(self)
+- test_discard_apply_undo_redo · method · L197-L217 — def test_discard_apply_undo_redo(self)
+- test_delayed_mask_and_preview_are_rejected · method · L219-L238 — def test_delayed_mask_and_preview_are_rejected(self)
+- test_unavailable_narrow_profile · method · L240-L252 — def test_unavailable_narrow_profile(self)
+- test_busy_blocks_mask_and_preview · method · L254-L269 — def test_busy_blocks_mask_and_preview(self)
