@@ -13,6 +13,7 @@
 - src/archivia/restoration_band_correct_profile.py [src/archivia/restoration_band_correct_profile.py:L1-L169] --imports (extracted)--> .restoration_band_profile [referência não resolvida]
 - src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L9-L168] --calls (inferred)--> src/archivia/native_bridge.py#resolve_backend [src/archivia/native_bridge.py:L10-L17]
 - src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L9-L168] --calls (inferred)--> src/archivia/native_bridge.py#restoration_coefficient_nodes [src/archivia/native_bridge.py:L106-L112]
+- src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L9-L168] --calls (inferred)--> src/archivia/native_bridge.py#restoration_wave_field [src/archivia/native_bridge.py:L153-L173]
 - src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L9-L168] --calls (inferred)--> src/archivia/restoration_band_correct_local.py#_axis_weights [src/archivia/restoration_band_correct_local.py:L24-L30]
 - src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L9-L168] --calls (inferred)--> src/archivia/restoration_band_profile.py#diagnose_periodic_profile [src/archivia/restoration_band_profile.py:L142-L201]
 

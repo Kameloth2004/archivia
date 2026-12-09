@@ -10,3 +10,6 @@
 - coefficient_nodes_available · function · L83-L85 — def coefficient_nodes_available()
 - coefficient_nodes · function · L88-L103 — def coefficient_nodes(values, active, *, backend="numpy")
 - restoration_coefficient_nodes · function · L106-L112 — def restoration_coefficient_nodes(values, active, *, backend="auto")
+- wave_batch_available · function · L115-L116 — def wave_batch_available()
+- wave_batch · function · L119-L150 — def wave_batch(nodes, iy, ix, wy, wx, phases, *, backend="numpy")
+- restoration_wave_field · function · L153-L173 — def restoration_wave_field(nodes, iy, ix, wy, wx, phases, *, backend="auto")

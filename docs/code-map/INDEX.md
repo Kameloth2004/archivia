@@ -1,7 +1,7 @@
 # Mapa estrutural do ArchivIA
 
 Gerado por Trail-Code 0.30.5.
-Commit analisado: 1c3cbdfc7394068c4c36c726056db5480aea5532.
+Commit analisado: ff9e8b7a4a398f7d66ea5077ed653b0a6fd5f9c7.
 
 Consulte primeiro o índice de dependências do módulo relevante.
 O grafo é uma extração estática: confirme as relações no código.
@@ -17,6 +17,7 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [scripts/benchmark_native_profiles.py](dependencies/scripts/benchmark_native_profiles.py.md)
 - [scripts/benchmark_native_restoration.py](dependencies/scripts/benchmark_native_restoration.py.md)
 - [scripts/benchmark_native_wave.py](dependencies/scripts/benchmark_native_wave.py.md)
+- [scripts/benchmark_native_wave_batch.py](dependencies/scripts/benchmark_native_wave_batch.py.md)
 - [scripts/benchmark_periodic_measure.py](dependencies/scripts/benchmark_periodic_measure.py.md)
 - [scripts/export_code_map.py](dependencies/scripts/export_code_map.py.md)
 - [scripts/profile_native_restoration.py](dependencies/scripts/profile_native_restoration.py.md)
@@ -164,6 +165,7 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [tests/test_native_coefficient_nodes.py](dependencies/tests/test_native_coefficient_nodes.py.md)
 - [tests/test_native_profiles.py](dependencies/tests/test_native_profiles.py.md)
 - [tests/test_native_restoration.py](dependencies/tests/test_native_restoration.py.md)
+- [tests/test_native_wave_batch.py](dependencies/tests/test_native_wave_batch.py.md)
 - [tests/test_nested_destination.py](dependencies/tests/test_nested_destination.py.md)
 - [tests/test_periodic_measure_vectorized.py](dependencies/tests/test_periodic_measure_vectorized.py.md)
 - [tests/test_plan_memory.py](dependencies/tests/test_plan_memory.py.md)
@@ -216,4 +218,4 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - wiring.json: grafo integral (arquivo de referência; não ler por padrão).
 - SOURCE_COMMIT.txt: commit de origem.
 
-Nós: 2004 | Relações: 5534 | Cards copiados: 196
+Nós: 2017 | Relações: 5573 | Cards copiados: 198
