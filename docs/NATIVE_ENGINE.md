@@ -1,6 +1,6 @@
 # ArchivIA V2 — Motor nativo e desempenho
 
-Estado em 09/12/2026 — PR #15, base develop/v2.0.0. Código integrado na branch de trabalho; publicação na base condicionada à homologação final.
+Estado em 09/12/2026 — PR #15, base develop/v2.0.0. Código integrado na branch de trabalho e homologado localmente pelo usuário em 09/12/2026; consolidação na base pelo PR #15.
 
 ## Arquitetura e contratos
 
@@ -49,4 +49,8 @@ Prévia manual: 63/64 regiões, 862290 pixels alterados, teto 8 níveis RGB, 871
 
 ## Integração e rastreabilidade
 
-PR #14 consolidou a cadeia anterior na develop/v2.0.0. PR #15 concentra Wave Batch; merge convencional após aprovação final da suíte local. main e release/v1.0.0 preservadas. PRs históricos divergentes #1, #3, #4, #5 e #10 não fazem parte desta entrega. Mapas gerados em docs/code-map/; conferir SOURCE_COMMIT.txt e execução do workflow, não editar manualmente os mapas.
+PR #14 consolidou a cadeia anterior na develop/v2.0.0. PR #15 concentra Wave Batch; merge convencional com aprovação da suíte local informada pelo usuário. main e release/v1.0.0 preservadas. PRs históricos divergentes #1, #3, #4, #5 e #10 não fazem parte desta entrega. Mapas gerados em docs/code-map/; conferir SOURCE_COMMIT.txt e execução do workflow, não editar manualmente os mapas.
+
+## Aceite final (09/12/2026)
+
+Usuário confirmou que todos os testes passaram após a integração e atualização documental. Contagem e skips não informados; não se atribui uma execução independente ao assistente. Benchmarks e avaliação visual anteriores permanecem a evidência de paridade e desempenho. Nenhuma mudança de código executável nesta atualização documental.
