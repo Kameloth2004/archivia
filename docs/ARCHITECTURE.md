@@ -1,5 +1,10 @@
 # ArchivIA — Arquitetura e contrato de segurança
 
+## Nota de arquitetura V2 — 09/12/2026
+
+A linha oficial de integração V2 é develop/v2.0.0; a main e release/v1.0.0 permanecem preservadas. O motor de restauração é local, isolado do executor de arquivos e do agente: Python/NumPy para referência e diagnóstico, C++17/pybind11 opcional para kernels numéricos, sem dependência obrigatória de GPU. Ver [NATIVE_ENGINE.md](NATIVE_ENGINE.md) e [RESTORATION.md](RESTORATION.md). Os contratos de movimentação não são alterados por essas otimizações. Registros históricos abaixo não substituem a documentação atual da V2.
+
+
 ## Objetivo
 Aplicativo desktop local para inventariar, catalogar, analisar e futuramente organizar mídias. O motor Python deve ser independente de UI e de modelo de IA. Diretório local conhecido: `D:/PROJETOS/archivia`.
 

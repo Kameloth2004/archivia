@@ -28,6 +28,10 @@ ative `.venv` e use `python -m pip install -e ".[gui]"` e
 
 Bibliotecário digital local em Python, planejado para catalogar, classificar, renomear e organizar arquivos com apoio do Ollama.
 
+## Atualização V2 — 09/12/2026
+
+A base de desenvolvimento é `develop/v2.0.0`, com a cadeia de mídias e restauração consolidada pelo PR #14. A V1 permanece separada. O Explorador oferece miniaturas de imagens, vídeo e áudio e player local com autoplay opcional; o editor fotográfico usa prévia, máscaras, histórico e exportação separada. O motor CPU opcional C++17/pybind11 acelera a restauração regional; veja [Motor nativo e homologação](docs/NATIVE_ENGINE.md), [Restauração](docs/RESTORATION.md) e [Mapa estrutural](docs/code-map/INDEX.md). Os registros antigos abaixo descrevem etapas históricas, não o estado integral da V2 atual.
+
 ## Estado do projeto
 
 **Novo fluxo em homologação:** na GUI, selecionar uma pasta na aba Inventário e perguntar ao agente inicia inventário e catálogo SQLite temporários automaticamente, sem exigir o botão Salvar inventário. O banco histórico existente permanece opcional no fluxo manual de testes. Uma nova pergunta reexamina a pasta; nenhuma mídia é alterada.

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .restoration_band_profile import diagnose_periodic_profile
 from .restoration_band_correct_local import _axis_weights
-from .native_bridge import resolve_backend, restoration_coefficient_nodes, wave as _backend_wave
+from .native_bridge import resolve_backend, restoration_coefficient_nodes, restoration_wave_field
 
 
 def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
@@ -101,9 +101,9 @@ def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
                 fields = {n:np.zeros(allowed.shape) for n in ("luma","red_green","blue_green")}
                 for n in names:
                     if active[n][i,j]:
-                        for k,phase in enumerate(phases):
-                            patch = nodes[n][k][2*i:2*i+3,2*j:2*j+3]
-                            fields[n] += _backend_wave(patch,iy,ix,wy,wx,phase,backend=backend)
+                        fields[n] = restoration_wave_field(
+                            [grid[2*i:2*i+3,2*j:2*j+3] for grid in nodes[n]],
+                            iy,ix,wy,wx,phases,backend=backend)
                 Y,U,V = (fields[n] for n in ("luma","red_green","blue_green"))
                 if image.ndim==2:
                     shift = Y[:,:,None]

@@ -3,7 +3,9 @@ import argparse
 import statistics
 import time
 import numpy as np
+from archivia import native_bridge
 from archivia.native_bridge import native_available
+from unittest.mock import patch
 from archivia.restoration_band_correct_local import preview_local_band_correction
 from archivia.restoration_band_correct_profile import preview_periodic_profile_correction
 
@@ -12,11 +14,15 @@ def main():
     parser.add_argument("--image",help="Optional local image; no uploads")
     parser.add_argument("--period",type=float,default=24.)
     parser.add_argument("--runs",type=int,default=5)
+    parser.add_argument("--compare-wave-batch",action="store_true",
+                        help="Compare full restoration against legacy single-wave C++")
     args = parser.parse_args()
     if args.runs<2:
         parser.error("At least two runs required")
     if not native_available():
         raise SystemExit("Native engine unavailable")
+    if args.compare_wave_batch and not native_bridge.wave_batch_available():
+        raise SystemExit("Wave Batch unavailable; rebuild extension")
     if args.image:
         from PIL import Image
         with Image.open(args.image) as f:
@@ -44,6 +50,28 @@ def main():
         if ra["status"]!="preview_ready" or not ra["changed_pixels"]:
             print("No effective preview; skipping timing")
             continue
+        if args.compare_wave_batch:
+            with patch.object(native_bridge,"wave_batch_available",new=lambda: False):
+                old,old_report = fn(image,backend="native",**kw)
+            exact = np.array_equal(old,b) and old_report==rb
+            print(f"  Legacy C++ vs Wave Batch: equal pixels and reports={exact}")
+            if not exact:
+                raise SystemExit("Legacy native parity failure")
+            times = {"legacy":[],"batch":[]}
+            for i in range(args.runs):
+                for engine in (("legacy","batch") if i%2==0 else ("batch","legacy")):
+                    if engine=="legacy":
+                        with patch.object(native_bridge,"wave_batch_available",new=lambda: False):
+                            start = time.perf_counter()
+                            fn(image,backend="native",**kw)
+                            elapsed = time.perf_counter()-start
+                    else:
+                        start = time.perf_counter()
+                        fn(image,backend="native",**kw)
+                        elapsed = time.perf_counter()-start
+                    times[engine].append(elapsed)
+            old_time,new_time = (statistics.median(times[k]) for k in times)
+            print(f"  Legacy C++ {old_time:.4f} s | Wave Batch {new_time:.4f} s | speedup {old_time/new_time:.2f}x")
         samples = {"numpy":[],"native":[]}
         for i in range(args.runs):
             for engine in (("numpy","native") if i%2==0 else ("native","numpy")):

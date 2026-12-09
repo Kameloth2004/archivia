@@ -1,5 +1,10 @@
 # ArchivIA V2 — Biblioteca Digital Universal
 
+## Atualização de mídias e restauração — 09/12/2026
+
+PR #14 incorporou miniaturas AVIF/JFIF, vídeo e áudio, player unificado e autoplay opcional; também editor fotográfico e motores locais. PR #15 acrescenta Wave Batch à restauração regional. Consulte [RESTORATION.md](RESTORATION.md) e [NATIVE_ENGINE.md](NATIVE_ENGINE.md). A V2 usa develop/v2.0.0 como base de integração; os relatos abaixo são históricos.
+
+
 Branch exclusiva de desenvolvimento: `develop/v2.0.0`.
 Versão inicial: `2.0.0.dev0`.
 

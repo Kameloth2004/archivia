@@ -1,5 +1,10 @@
 # ArchivIA — Estado atual e próxima validação
 
+## Estado corrente da V2 — 09/12/2026
+
+PR #14 consolidou mídias, editor, provedores locais e motor nativo em develop/v2.0.0; V1 preservada. PR #15 integra Wave Batch aos filtros residual e periódico. Benchmark real e prévia visual reportados pelo usuário: igualdade de pixels/relatórios, perfil completo 0,7775 → 0,6498 s contra C++ anterior; profiler nativo 0,8319 s. Qualidade visual não demonstrou melhora adicional. Suíte final após integração aprovada pelo usuário em 09/12/2026 (contagem e skips não informados). Detalhes e reprodução: [NATIVE_ENGINE.md](NATIVE_ENGINE.md). Próxima investigação: diagnóstico fotométrico adaptativo sem alteração de imagem. Os registros seguintes são históricos. PRs divergentes #1, #3, #4, #5, #10 permanecem fora desta consolidação.
+
+
 **Atualizado: 22/11/2026.** Este documento registra **o estado vigente**, não um diário de cada alteração. O histórico detalhado permanece no Git e os contratos técnicos em [ARCHITECTURE.md](ARCHITECTURE.md), [AGENT.md](AGENT.md) e [GUI.md](GUI.md).
 
 ## Identidade e objetivo

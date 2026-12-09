@@ -110,3 +110,64 @@ def restoration_coefficient_nodes(values, active, *, backend="auto"):
         return coefficient_nodes(values,active,backend="native")
     from .restoration_band_correct_local import _coefficient_nodes
     return _coefficient_nodes(values,active)
+
+
+def wave_batch_available():
+    return native_available() and getattr(_native,"wave_batch_api_version",None)==1
+
+
+def wave_batch(nodes, iy, ix, wy, wx, phases, *, backend="numpy"):
+    """Experimental sum of harmonic fields, with sequential accumulation.
+
+    The native_single backend is the existing C++ wave reference.
+    Inputs must not be mutated concurrently.
+    """
+    import numpy as np
+    if backend not in ("auto","numpy","native","native_single"):
+        raise ValueError("Invalid wave batch backend")
+    n,y,x,a,b,p = (np.ascontiguousarray(v,dtype=d) for v,d in zip(
+        (nodes,iy,ix,wy,wx,phases),
+        (np.complex128,np.int64,np.int64,np.float64,np.float64,np.complex128)))
+    if (n.ndim!=3 or n.shape[1:]!=(3,3) or n.shape[0]>256
+            or any(v.ndim!=1 for v in (y,x,a,b))
+            or y.size!=a.size or x.size!=b.size
+            or p.shape!=(n.shape[0],y.size) or max(y.size,x.size)>4096):
+        raise ValueError("Invalid wave batch shapes")
+    if (np.any((y<0)|(y>1)) or np.any((x<0)|(x>1))
+            or not np.all(np.isfinite(a)&(a>=0)&(a<=1))
+            or not np.all(np.isfinite(b)&(b>=0)&(b<=1))):
+        raise ValueError("Invalid wave batch weights")
+    if backend=="native" or (backend=="auto" and wave_batch_available()):
+        if not wave_batch_available():
+            raise RuntimeError("Native wave batch unavailable; rebuild extension")
+        return _native.wave_batch(n,y,x,a,b,p)
+    engine = "native" if backend=="native_single" else "numpy"
+    if engine=="native" and not native_available():
+        raise RuntimeError("Native engine unavailable")
+    result = np.zeros((y.size,x.size),dtype=np.float64)
+    for patch,phase in zip(n,p):
+        result += wave(patch,y,x,a,b,phase,backend=engine)
+    return result
+
+
+def restoration_wave_field(nodes, iy, ix, wy, wx, phases, *, backend="auto"):
+    """Accumulate one channel, retaining the original order and old binaries.
+
+    Production tiles supply matching sequences of active patches and phases.
+    Oversized batches use the original single-wave path, without regrouping.
+    """
+    import numpy as np
+    resolved = resolve_backend(backend)
+    if len(nodes)!=len(phases):
+        raise ValueError("Mismatched harmonic sequences")
+    if resolved=="native" and wave_batch_available() and 0<len(nodes)<=256:
+        # The C++ boundary validates shapes, indices and weights. Avoid
+        # repeating the experimental benchmark wrapper's Python validation.
+        args = tuple(np.ascontiguousarray(v,dtype=d) for v,d in zip(
+            (nodes,iy,ix,wy,wx,phases),
+            (np.complex128,np.int64,np.int64,np.float64,np.float64,np.complex128)))
+        return _native.wave_batch(*args)
+    result = np.zeros((len(iy),len(ix)),dtype=np.float64)
+    for patch,phase in zip(nodes,phases):
+        result += wave(patch,iy,ix,wy,wx,phase,backend=resolved)
+    return result
