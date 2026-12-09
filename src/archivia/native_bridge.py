@@ -78,3 +78,26 @@ def restoration_profiles(block, excluded=None, *, backend="auto"):
         return extract_profiles(block,excluded,backend="native",accumulation="pairwise")
     from .restoration_band_local import _profiles
     return _profiles(block,excluded)
+
+
+def coefficient_nodes_available():
+    """Independent capability; previous native binaries remain usable."""
+    return native_available() and getattr(_native,"coefficient_nodes_api_version",None)==1
+
+
+def coefficient_nodes(values, active, *, backend="numpy"):
+    """Isolated experimental kernel; production filters remain unchanged."""
+    import numpy as np
+    from .restoration_band_correct_local import _coefficient_nodes
+    if backend not in ("auto","numpy","native"):
+        raise ValueError("Invalid backend")
+    if (not isinstance(values,np.ndarray) or values.dtype!=np.complex128
+            or values.ndim!=2 or not all(1<=n<=1024 for n in values.shape)
+            or not isinstance(active,np.ndarray) or active.dtype!=np.bool_
+            or active.shape!=values.shape):
+        raise ValueError("Expected complex128 grid and matching boolean mask")
+    if backend=="numpy" or (backend=="auto" and not coefficient_nodes_available()):
+        return _coefficient_nodes(values,active)
+    if not coefficient_nodes_available():
+        raise RuntimeError("Native coefficient nodes unavailable; rebuild extension")
+    return _native.coefficient_nodes(np.ascontiguousarray(values),np.ascontiguousarray(active))
