@@ -1,7 +1,7 @@
 # Mapa estrutural do ArchivIA
 
 Gerado por Trail-Code 0.30.5.
-Commit analisado: 04717b9eb3501b4a4dd110f6ff8f98b64b245a93.
+Commit analisado: 22ceb9f59a9afe76048ae69bacbba5232a663255.
 
 Consulte primeiro o índice de dependências do módulo relevante.
 O grafo é uma extração estática: confirme as relações no código.
@@ -11,8 +11,15 @@ Compare os arquivos de código com o commit analisado antes de editar.
 
 ## Índices por arquivo
 
+- [native/bindings.cpp](dependencies/native/bindings.cpp.md)
 - [scripts/benchmark_code_map.py](dependencies/scripts/benchmark_code_map.py.md)
+- [scripts/benchmark_native_coefficient_nodes.py](dependencies/scripts/benchmark_native_coefficient_nodes.py.md)
+- [scripts/benchmark_native_profiles.py](dependencies/scripts/benchmark_native_profiles.py.md)
+- [scripts/benchmark_native_restoration.py](dependencies/scripts/benchmark_native_restoration.py.md)
+- [scripts/benchmark_native_wave.py](dependencies/scripts/benchmark_native_wave.py.md)
+- [scripts/benchmark_periodic_measure.py](dependencies/scripts/benchmark_periodic_measure.py.md)
 - [scripts/export_code_map.py](dependencies/scripts/export_code_map.py.md)
+- [scripts/profile_native_restoration.py](dependencies/scripts/profile_native_restoration.py.md)
 - [src/archivia/__init__.py](dependencies/src/archivia/__init__.py.md)
 - [src/archivia/__main__.py](dependencies/src/archivia/__main__.py.md)
 - [src/archivia/agent.py](dependencies/src/archivia/agent.py.md)
@@ -65,6 +72,8 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [src/archivia/metadata/xmp_reader.py](dependencies/src/archivia/metadata/xmp_reader.py.md)
 - [src/archivia/move_executor.py](dependencies/src/archivia/move_executor.py.md)
 - [src/archivia/move_pipeline.py](dependencies/src/archivia/move_pipeline.py.md)
+- [src/archivia/native_bridge.py](dependencies/src/archivia/native_bridge.py.md)
+- [src/archivia/performance_profiler.py](dependencies/src/archivia/performance_profiler.py.md)
 - [src/archivia/plan_memory.py](dependencies/src/archivia/plan_memory.py.md)
 - [src/archivia/planner.py](dependencies/src/archivia/planner.py.md)
 - [src/archivia/preview.py](dependencies/src/archivia/preview.py.md)
@@ -151,7 +160,12 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [tests/test_metadata_v2.py](dependencies/tests/test_metadata_v2.py.md)
 - [tests/test_move_executor.py](dependencies/tests/test_move_executor.py.md)
 - [tests/test_move_pipeline.py](dependencies/tests/test_move_pipeline.py.md)
+- [tests/test_native_bridge.py](dependencies/tests/test_native_bridge.py.md)
+- [tests/test_native_coefficient_nodes.py](dependencies/tests/test_native_coefficient_nodes.py.md)
+- [tests/test_native_profiles.py](dependencies/tests/test_native_profiles.py.md)
+- [tests/test_native_restoration.py](dependencies/tests/test_native_restoration.py.md)
 - [tests/test_nested_destination.py](dependencies/tests/test_nested_destination.py.md)
+- [tests/test_periodic_measure_vectorized.py](dependencies/tests/test_periodic_measure_vectorized.py.md)
 - [tests/test_plan_memory.py](dependencies/tests/test_plan_memory.py.md)
 - [tests/test_planner.py](dependencies/tests/test_planner.py.md)
 - [tests/test_preview.py](dependencies/tests/test_preview.py.md)
@@ -202,4 +216,4 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - wiring.json: grafo integral (arquivo de referência; não ler por padrão).
 - SOURCE_COMMIT.txt: commit de origem.
 
-Nós: 1928 | Relações: 5349 | Cards copiados: 183
+Nós: 2004 | Relações: 5534 | Cards copiados: 196
