@@ -38,6 +38,48 @@ py::array_t<double> wave(Array<C> nodes, Array<int64_t> iy, Array<int64_t> ix,
     return result;
 }
 
+
+ // Experimental batch: accumulate harmonics in the same order as wave().
+ // Horizontal interpolation is independent of the output row.
+py::array_t<double> wave_batch(Array<C> nodes, Array<int64_t> iy, Array<int64_t> ix,
+                              Array<double> wy, Array<double> wx, Array<C> phases) {
+    if(nodes.ndim()!=3 || nodes.shape(1)!=3 || nodes.shape(2)!=3 ||
+       iy.ndim()!=1 || ix.ndim()!=1 || wy.ndim()!=1 || wx.ndim()!=1 || phases.ndim()!=2 ||
+       iy.size()!=wy.size() || ix.size()!=wx.size() ||
+       phases.shape(0)!=nodes.shape(0) || phases.shape(1)!=iy.size() ||
+       nodes.shape(0)>256 || iy.size()>4096 || ix.size()>4096)
+        throw std::invalid_argument("Invalid wave batch shapes");
+    auto n=nodes.unchecked<3>(); auto y=iy.unchecked<1>(); auto x=ix.unchecked<1>();
+    auto a=wy.unchecked<1>(); auto b=wx.unchecked<1>(); auto p=phases.unchecked<2>();
+    const auto h=iy.size(), w=ix.size(), count=nodes.shape(0);
+    for(py::ssize_t i=0;i<h;++i)
+        if(y(i)<0 || y(i)>1 || !std::isfinite(a(i)) || a(i)<0 || a(i)>1)
+            throw std::invalid_argument("Invalid vertical weights");
+    for(py::ssize_t j=0;j<w;++j)
+        if(x(j)<0 || x(j)>1 || !std::isfinite(b(j)) || b(j)<0 || b(j)>1)
+            throw std::invalid_argument("Invalid horizontal weights");
+    py::array_t<double> result({h,w});
+    auto out=result.mutable_unchecked<2>();
+    {
+        py::gil_scoped_release release;
+        std::vector<C> horizontal(static_cast<size_t>(3*w));
+        for(py::ssize_t i=0;i<h;++i)
+            for(py::ssize_t j=0;j<w;++j) out(i,j)=0.;
+        for(py::ssize_t k=0;k<count;++k) {
+            for(py::ssize_t row=0;row<3;++row)
+                for(py::ssize_t j=0;j<w;++j)
+                    horizontal[row*w+j]=n(k,row,x(j))*(1-b(j))+n(k,row,x(j)+1)*b(j);
+            for(py::ssize_t i=0;i<h;++i)
+                for(py::ssize_t j=0;j<w;++j) {
+                    const C upper=horizontal[y(i)*w+j];
+                    const C lower=horizontal[(y(i)+1)*w+j];
+                    out(i,j)+=((upper*(1-a(i))+lower*a(i))*p(k,i)).real();
+                }
+        }
+    }
+    return result;
+}
+
 // Pairwise float32 reduction retaining original column positions (masked
 // samples contribute zero). Eight accumulators and 128-element blocks
 // approximate NumPy's contiguous float32 reduction order.
@@ -204,6 +246,10 @@ py::array_t<C> coefficient_nodes(Array<C> values, Array<bool> active) {
 }
 
 PYBIND11_MODULE(_archivia_native,m) {
+    m.attr("wave_batch_api_version")=1;
+    m.def("wave_batch",&wave_batch,py::arg("nodes").noconvert(),py::arg("iy").noconvert(),
+          py::arg("ix").noconvert(),py::arg("wy").noconvert(),py::arg("wx").noconvert(),
+          py::arg("phases").noconvert());
     m.attr("coefficient_nodes_api_version")=1;
     m.def("coefficient_nodes",&coefficient_nodes,py::arg("values").noconvert(),py::arg("active").noconvert());
     m.attr("api_version")=1;
