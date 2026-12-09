@@ -9,47 +9,63 @@ import math
 from .restoration_band_diagnostics import MAX_PIXELS
 
 
-def _samples(block, valid, start, period):
+def _samples(block, valid, start, period, *, diagnostics=None, orders=(1,), tone_edges=(8,85,170,248)):
     """One robust complex coefficient per cycle, horizontal half and tone band."""
     import numpy as np
 
     h,w = block.shape
     samples = []
+    stats = dict(complete_cycles=0, short_cycles=0, ill_conditioned_cycles=0,
+                 column_cycles=0, excluded_column_cycles=0, noisy_column_cycles=0,
+                 sparse_groups=0, incoherent_groups=0, accepted_groups=0)
+    if diagnostics is not None:
+        diagnostics.update(stats)
+        stats = diagnostics
     first = math.ceil(start/period)
     stop = math.floor((start+h)/period)
     for cycle in range(first,stop):
         lo = max(0,math.ceil(cycle*period)-start)
         hi = min(h,math.ceil((cycle+1)*period)-start)
-        if hi-lo<8:
+        stats['complete_cycles'] += 1
+        if hi-lo<max(8,2+2*len(orders)+2):
+            stats['short_cycles'] += 1
             continue
         t = np.arange(start+lo,start+hi,dtype=float)
         angle = 2*np.pi*t/period
         trend = (t-t.mean())/period
-        design = np.column_stack((np.ones(len(t)),trend,np.cos(angle),np.sin(angle)))
+        design = np.column_stack([np.ones(len(t)),trend]+[v for k in orders for v in (np.cos(k*angle),np.sin(k*angle))])
         if np.linalg.cond(design)>20:
+            stats['ill_conditioned_cycles'] += 1
             continue
         # No interpolation over excluded, clipped or transparent observations.
         good = valid[lo:hi].all(axis=0)
+        stats['column_cycles'] += w
+        stats['excluded_column_cycles'] += int((~good).sum())
         if not good.any():
             continue
         indices = np.flatnonzero(good)
         fit = np.linalg.lstsq(design,block[lo:hi,indices],rcond=None)[0]
         level = fit[0]
-        coefficient = fit[2]-1j*fit[3]
+        coefficient = fit[2::2]-1j*fit[3::2]
         # Fit residual provides a conservative screen against strong texture.
         noise = np.sqrt(np.mean((block[lo:hi,indices]-design@fit)**2,axis=0))
+        stats['noisy_column_cycles'] += int((noise>6).sum())
         for side in (0,1):
             horizontal = (indices<w//2) if side==0 else (indices>=w//2)
-            for band,(low,high) in enumerate(((8,85),(85,170),(170,248))):
+            for band,(low,high) in enumerate(zip(tone_edges[:-1],tone_edges[1:])):
                 select = horizontal&(level>=low)&(level<high)&(noise<=6)
                 if select.sum()<4:
+                    stats['sparse_groups'] += 1
                     continue
-                c = coefficient[select]
-                center = complex(np.median(c.real),np.median(c.imag))
-                scatter = float(np.median(np.abs(c-center)))
-                if scatter>max(1.5,abs(center)):
+                c = coefficient[:,select]
+                center = np.median(c.real,axis=1)+1j*np.median(c.imag,axis=1)
+                scatter = np.median(np.abs(c-center[:,None]),axis=1)
+                if scatter[0]>max(1.5,abs(center[0])):
+                    stats['incoherent_groups'] += 1
                     continue
-                samples.append((cycle,side,band,float(np.median(level[select])),center))
+                stats['accepted_groups'] += 1
+                samples.append((cycle,side,band,float(np.median(level[select])),
+                                complex(center[0]) if len(orders)==1 else center))
     return samples
 
 
@@ -57,7 +73,8 @@ def _compare(samples):
     import numpy as np
 
     if len(samples)<12:
-        return dict(status="insufficient_context",model=None)
+        return dict(status="insufficient_context",model=None,samples=len(samples),
+                    reasons=['fewer_than_12_samples'])
     cycles = np.array([s[0] for s in samples])
     sides = np.array([s[1] for s in samples])
     bands = np.array([s[2] for s in samples])
@@ -69,10 +86,21 @@ def _compare(samples):
                   level_span=float(np.ptp(level)))
     # Both held-out folds need brightness diversity and independent halves.
     folds = [(cycles%2==i) for i in (0,1)]
-    if any(len(np.unique(cycles[f]))<3 or np.ptp(level[f])<40
-           or len(np.unique(bands[f]))<2
-           or any(np.sum(f&(sides==side))<3 for side in (0,1))
-           for f in folds if f.any()) or not all(f.any() for f in folds):
+    reasons = []
+    for i,f in enumerate(folds):
+        if not f.any():
+            reasons.append(f'fold_{i}_empty')
+            continue
+        if len(np.unique(cycles[f]))<3:
+            reasons.append(f'fold_{i}_few_cycles')
+        if np.ptp(level[f])<40:
+            reasons.append(f'fold_{i}_low_tonal_span')
+        if len(np.unique(bands[f]))<2:
+            reasons.append(f'fold_{i}_few_tones')
+        if any(np.sum(f&(sides==side))<3 for side in (0,1)):
+            reasons.append(f'fold_{i}_few_half_samples')
+    if reasons:
+        report['reasons'] = reasons
         return report
     x = level/255.
     designs = {"additive":np.ones((len(x),1)),
@@ -108,14 +136,17 @@ def _compare(samples):
         best = "hybrid"
     elif not improves(errors[best],errors[other]):
         report["status"]="ambiguous_models"
+        report["reasons"]=["model_margin_below_threshold"]
         return report
     if null<.75 or not improves(errors[best],null):
         report["status"]="weak_or_inconsistent"
+        report["reasons"]=["weak_signal_or_no_null_improvement"]
         return report
     for side in (0,1):
         sel = sides==side
         if not improves(rms((target-predictions[best])[sel]),rms(target[sel])):
             report["status"]="weak_or_inconsistent"
+            report["reasons"]=[f"half_{side}_no_null_improvement"]
             return report
     report.update(status="review_required",model=best)
     return report
@@ -169,7 +200,9 @@ def diagnose_photometric_bands(image, *, period, excluded_mask=None,
                     valid &= block[:,:,3]>0
             if excluded_mask is not None:
                 valid &= ~excluded_mask[sl]
-            cell = _compare(_samples(luma,valid,y0,float(period)))
+            stats = {}
+            cell = _compare(_samples(luma,valid,y0,float(period),diagnostics=stats))
+            cell['sampling'] = stats
             cell.update(row=i,column=j,bounds=[y0,y1,x0,x1])
             report["cells"].append(cell)
             if cell["model"] is not None:
