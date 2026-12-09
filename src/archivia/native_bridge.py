@@ -86,7 +86,7 @@ def coefficient_nodes_available():
 
 
 def coefficient_nodes(values, active, *, backend="numpy"):
-    """Isolated experimental kernel; production filters remain unchanged."""
+    """Explicit coefficient generation backend for benchmarks and restoration."""
     import numpy as np
     from .restoration_band_correct_local import _coefficient_nodes
     if backend not in ("auto","numpy","native"):
@@ -101,3 +101,12 @@ def coefficient_nodes(values, active, *, backend="numpy"):
     if not coefficient_nodes_available():
         raise RuntimeError("Native coefficient nodes unavailable; rebuild extension")
     return _native.coefficient_nodes(np.ascontiguousarray(values),np.ascontiguousarray(active))
+
+
+def restoration_coefficient_nodes(values, active, *, backend="auto"):
+    """Use the native kernel when present, including with older wave-only builds."""
+    resolved = resolve_backend(backend)
+    if resolved=="native" and coefficient_nodes_available():
+        return coefficient_nodes(values,active,backend="native")
+    from .restoration_band_correct_local import _coefficient_nodes
+    return _coefficient_nodes(values,active)
