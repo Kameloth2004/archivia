@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .restoration_band_local import diagnose_local_band_residual, _local_channel
 from .native_bridge import (resolve_backend, restoration_profiles,
-                            restoration_coefficient_nodes, wave as _backend_wave)
+                            restoration_coefficient_nodes, restoration_wave_field)
 
 
 def _coefficient_nodes(values, active):
@@ -196,10 +196,11 @@ def _correct_local(image, *, diagnosis, strength_percent, correct_luma,
                 fields = {name:np.zeros(shape,dtype=np.float64)
                           for name in ("luma","red_green","blue_green")}
                 for name in names:
-                    for k,phase in enumerate(phases):
-                        if active[name][i,j,k]:
-                            patch = nodes[name][k][2*i:2*i+3,2*j:2*j+3]
-                            fields[name] += _backend_wave(patch,iy,ix,wy,wx,phase,backend=backend)
+                    indices = [k for k in range(len(phases)) if active[name][i,j,k]]
+                    if indices:
+                        fields[name] = restoration_wave_field(
+                            [nodes[name][k][2*i:2*i+3,2*j:2*j+3] for k in indices],
+                            iy,ix,wy,wx,[phases[k] for k in indices],backend=backend)
                 Y,U,V = (fields[name] for name in ("luma","red_green","blue_green"))
                 if image.ndim == 2:
                     shift = Y[:,:,None]
