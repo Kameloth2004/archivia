@@ -4,8 +4,11 @@ on:
   push:
     branches:
       - feat/v2-lama-provider-2026-12-02
+      - feat/v2-native-engine-2026-12-07
+      - develop/v2.0.0
     paths:
       - 'src/**'
+      - 'native/**'
       - 'tests/**'
       - 'scripts/**'
       - 'pyproject.toml'
@@ -21,7 +24,7 @@ concurrency:
 
 jobs:
   generate:
-    if: github.ref == 'refs/heads/feat/v2-lama-provider-2026-12-02'
+    if: github.ref == 'refs/heads/feat/v2-lama-provider-2026-12-02' || github.ref == 'refs/heads/feat/v2-native-engine-2026-12-07' || github.ref == 'refs/heads/develop/v2.0.0'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -55,7 +58,7 @@ jobs:
           retention-days: 1
   publish:
     needs: generate
-    if: github.ref == 'refs/heads/feat/v2-lama-provider-2026-12-02'
+    if: github.ref == 'refs/heads/feat/v2-lama-provider-2026-12-02' || github.ref == 'refs/heads/feat/v2-native-engine-2026-12-07' || github.ref == 'refs/heads/develop/v2.0.0'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -87,4 +90,4 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'docs: atualizar mapa estrutural [skip ci]'
           # Never force-push. A newer branch head must not be overwritten.
-          git push origin "HEAD:refs/heads/feat/v2-lama-provider-2026-12-02"
+          git push origin "HEAD:$GITHUB_REF"
