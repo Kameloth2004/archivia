@@ -5,6 +5,8 @@ import sys
 
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtCore import QEventLoop, QTimer
+from PySide6.QtQuick import QQuickWindow
+from shiboken6 import getCppPointer, wrapInstance
 
 from archivia.quick import create_engine, TEMPLATES
 
@@ -17,6 +19,8 @@ def main():
     app = QGuiApplication([sys.argv[0]])
     engine = create_engine()
     window = engine.rootObjects()[0]
+    if not isinstance(window, QQuickWindow):
+        window = wrapInstance(getCppPointer(window)[0], QQuickWindow)
     window.setProperty("selectedName", "Fotografia 01.jpg")
     window.setProperty("selectedType", "JPG")
     for name in TEMPLATES:
