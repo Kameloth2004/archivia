@@ -1,0 +1,36 @@
+# src/archivia/restoration_band_photometric_multiscale.py
+
+## Símbolos
+
+- src/archivia/restoration_band_photometric_multiscale.py [src/archivia/restoration_band_photometric_multiscale.py:L1-L144]
+- src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence [src/archivia/restoration_band_photometric_multiscale.py:L12-L81]
+- src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence.rms [src/archivia/restoration_band_photometric_multiscale.py:L46-L47]
+- src/archivia/restoration_band_photometric_multiscale.py#diagnose_photometric_multiscale [src/archivia/restoration_band_photometric_multiscale.py:L84-L143]
+
+## Relações de saída
+
+- src/archivia/restoration_band_photometric_multiscale.py [src/archivia/restoration_band_photometric_multiscale.py:L1-L144] --contains (extracted)--> src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence [src/archivia/restoration_band_photometric_multiscale.py:L12-L81]
+- src/archivia/restoration_band_photometric_multiscale.py [src/archivia/restoration_band_photometric_multiscale.py:L1-L144] --contains (extracted)--> src/archivia/restoration_band_photometric_multiscale.py#diagnose_photometric_multiscale [src/archivia/restoration_band_photometric_multiscale.py:L84-L143]
+- src/archivia/restoration_band_photometric_multiscale.py [src/archivia/restoration_band_photometric_multiscale.py:L1-L144] --imports (extracted)--> .restoration_band_photometric [referência não resolvida]
+- src/archivia/restoration_band_photometric_multiscale.py [src/archivia/restoration_band_photometric_multiscale.py:L1-L144] --imports (extracted)--> collections [referência não resolvida]
+- src/archivia/restoration_band_photometric_multiscale.py [src/archivia/restoration_band_photometric_multiscale.py:L1-L144] --imports (extracted)--> math [referência não resolvida]
+- src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence [src/archivia/restoration_band_photometric_multiscale.py:L12-L81] --calls (extracted)--> src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence.rms [src/archivia/restoration_band_photometric_multiscale.py:L46-L47]
+- src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence [src/archivia/restoration_band_photometric_multiscale.py:L12-L81] --contains (extracted)--> src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence.rms [src/archivia/restoration_band_photometric_multiscale.py:L46-L47]
+- src/archivia/restoration_band_photometric_multiscale.py#diagnose_photometric_multiscale [src/archivia/restoration_band_photometric_multiscale.py:L84-L143] --calls (extracted)--> src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence [src/archivia/restoration_band_photometric_multiscale.py:L12-L81]
+- src/archivia/restoration_band_photometric_multiscale.py#diagnose_photometric_multiscale [src/archivia/restoration_band_photometric_multiscale.py:L84-L143] --calls (inferred)--> src/archivia/restoration_band_photometric.py#_samples [src/archivia/restoration_band_photometric.py:L12-L69]
+- src/archivia/restoration_band_photometric_multiscale.py#diagnose_photometric_multiscale [src/archivia/restoration_band_photometric_multiscale.py:L84-L143] --calls (inferred)--> src/archivia/restoration_band_photometric.py#diagnose_photometric_bands [src/archivia/restoration_band_photometric.py:L155-L215]
+
+## Relações de entrada
+
+- scripts/diagnose_photometric_bands.py#main [scripts/diagnose_photometric_bands.py:L9-L56] --calls (inferred)--> src/archivia/restoration_band_photometric_multiscale.py#diagnose_photometric_multiscale [src/archivia/restoration_band_photometric_multiscale.py:L84-L143]
+- src/archivia/restoration_band_photometric_multiscale.py [src/archivia/restoration_band_photometric_multiscale.py:L1-L144] --contains (extracted)--> src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence [src/archivia/restoration_band_photometric_multiscale.py:L12-L81]
+- src/archivia/restoration_band_photometric_multiscale.py [src/archivia/restoration_band_photometric_multiscale.py:L1-L144] --contains (extracted)--> src/archivia/restoration_band_photometric_multiscale.py#diagnose_photometric_multiscale [src/archivia/restoration_band_photometric_multiscale.py:L84-L143]
+- src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence [src/archivia/restoration_band_photometric_multiscale.py:L12-L81] --calls (extracted)--> src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence.rms [src/archivia/restoration_band_photometric_multiscale.py:L46-L47]
+- src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence [src/archivia/restoration_band_photometric_multiscale.py:L12-L81] --contains (extracted)--> src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence.rms [src/archivia/restoration_band_photometric_multiscale.py:L46-L47]
+- src/archivia/restoration_band_photometric_multiscale.py#diagnose_photometric_multiscale [src/archivia/restoration_band_photometric_multiscale.py:L84-L143] --calls (extracted)--> src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence [src/archivia/restoration_band_photometric_multiscale.py:L12-L81]
+- tests/test_restoration_band_photometric_multiscale.py#MultiscalePhotometricTests.test_invalid_orders [tests/test_restoration_band_photometric_multiscale.py:L79-L83] --calls (inferred)--> src/archivia/restoration_band_photometric_multiscale.py#diagnose_photometric_multiscale [src/archivia/restoration_band_photometric_multiscale.py:L84-L143]
+- tests/test_restoration_band_photometric_multiscale.py#MultiscalePhotometricTests.test_matched_slope_and_disjoint_validation [tests/test_restoration_band_photometric_multiscale.py:L15-L31] --calls (inferred)--> src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence [src/archivia/restoration_band_photometric_multiscale.py:L12-L81]
+- tests/test_restoration_band_photometric_multiscale.py#MultiscalePhotometricTests.test_multiscale_reference_and_read_only [tests/test_restoration_band_photometric_multiscale.py:L48-L67] --calls (inferred)--> src/archivia/restoration_band_photometric_multiscale.py#diagnose_photometric_multiscale [src/archivia/restoration_band_photometric_multiscale.py:L84-L143]
+- tests/test_restoration_band_photometric_multiscale.py#MultiscalePhotometricTests.test_rejection_and_exclusion_counters [tests/test_restoration_band_photometric_multiscale.py:L69-L77] --calls (inferred)--> src/archivia/restoration_band_photometric_multiscale.py#diagnose_photometric_multiscale [src/archivia/restoration_band_photometric_multiscale.py:L84-L143]
+- tests/test_restoration_band_photometric_multiscale.py#MultiscalePhotometricTests.test_spatially_confounded_slope_rejected [tests/test_restoration_band_photometric_multiscale.py:L33-L41] --calls (inferred)--> src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence [src/archivia/restoration_band_photometric_multiscale.py:L12-L81]
+- tests/test_restoration_band_photometric_multiscale.py#MultiscalePhotometricTests.test_unmatched_tones_are_not_pooled [tests/test_restoration_band_photometric_multiscale.py:L43-L46] --calls (inferred)--> src/archivia/restoration_band_photometric_multiscale.py#_matched_evidence [src/archivia/restoration_band_photometric_multiscale.py:L12-L81]

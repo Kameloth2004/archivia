@@ -19,6 +19,7 @@
 
 ## Relações de entrada
 
+- scripts/diagnose_residual_map.py#main [scripts/diagnose_residual_map.py:L11-L42] --calls (inferred)--> src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L9-L168]
 - src/archivia/gui_restoration.py#RestorationDialog._preview_regional_profile.operation [src/archivia/gui_restoration.py:L1648-L1674] --calls (inferred)--> src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L9-L168]
 - src/archivia/restoration_band_correct_profile.py [src/archivia/restoration_band_correct_profile.py:L1-L169] --contains (extracted)--> src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L9-L168]
 - tests/test_periodic_measure_vectorized.py#VectorizedMeasureTests.test_integrated_diagnostic_and_preview [tests/test_periodic_measure_vectorized.py:L43-L73] --calls (inferred)--> src/archivia/restoration_band_correct_profile.py#preview_periodic_profile_correction [src/archivia/restoration_band_correct_profile.py:L9-L168]
