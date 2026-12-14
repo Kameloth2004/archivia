@@ -616,6 +616,11 @@ class RestorationDialog(QDialog):
         self.regional_profile_max_shift.valueChanged.connect(self._parameter_changed)
         shift_control,self.regional_profile_shift_slider = slider_field("Limite máximo de deslocamento",self.regional_profile_max_shift)
         profile_layout.addWidget(shift_control)
+        self.regional_profile_refine = QCheckBox("Segunda passagem seletiva (experimental)")
+        self.regional_profile_refine.setChecked(False)
+        self.regional_profile_refine.setToolTip("Refina resíduos persistentes sem exceder o limite total RGB. A prévia anterior é mantida se a medição piorar.")
+        self.regional_profile_refine.toggled.connect(self._parameter_changed)
+        profile_layout.addWidget(self.regional_profile_refine)
         self.regional_profile_panel.hide()
         regional_row.addWidget(self.regional_profile_panel)
         self._regional_profile_cache = None
@@ -1351,6 +1356,7 @@ class RestorationDialog(QDialog):
         self.regional_context_panel.setVisible(contextual)
         self.regional_residual_panel.setVisible(method == "residual")
         self.regional_profile_panel.setVisible(method in ("profile_remaining","profile_full"))
+        self.regional_profile_refine.setVisible(method == "profile_full")
         if self.filter.currentText() == REGIONAL_FILTER:
             self._regional_geometry_changed()
 
@@ -1643,6 +1649,7 @@ class RestorationDialog(QDialog):
         channel = self.regional_profile_channel.currentData()
         mode,method = self._profile_mode(),self.regional_method.currentData()
         max_shift = self.regional_profile_max_shift.value()
+        refine = mode=="full" and self.regional_profile_refine.isChecked() and channel!="chroma"
         orders = cache[2]["modeled_orders"]
         revision = self._preview_requests.take()
         def operation():
@@ -1650,7 +1657,7 @@ class RestorationDialog(QDialog):
             result,report = preview_periodic_profile_correction(source,period=period,
                 modeled_orders=orders,mode=mode,strength_percent=strength,
                 correct_luma=channel!="chroma",correct_chroma=channel!="luma",
-                protected_mask=protection,max_shift=max_shift)
+                protected_mask=protection,max_shift=max_shift,refine_persistent=refine)
             if report["status"]!="preview_ready" or not report["changed_pixels"]:
                 return None,report["status"]
             params = dict(band_method=method,period=period,strength_percent=strength,
@@ -1660,6 +1667,10 @@ class RestorationDialog(QDialog):
                 max_applied_shift=report["max_applied_shift"],
                 profile_max_shift=report["max_shift"],
                 profile_shift_limited_pixels=report["shift_limited_pixels"])
+            if refine:
+                params["profile_refine_status"]=report.get("refinement",{}).get("status","no_targets")
+                params["profile_refine_regions"]=report.get("refinement",{}).get("target_regions",0)
+                params["profile_refine_pixels"]=report.get("refinement",{}).get("additional_changed_pixels",0)
             for name in ("luma","red_green","blue_green"):
                 metrics = [r["channels"][name] for r in report["regions"] if name in r["channels"]]
                 if metrics:
@@ -1848,6 +1859,7 @@ class RestorationDialog(QDialog):
             self.regional_residual_channel.setCurrentIndex(0)
             self.regional_profile_channel.setCurrentIndex(0)
             self.regional_profile_max_shift.setValue(8)
+            self.regional_profile_refine.setChecked(False)
         if self.filter.currentText() == 'Pincel de clonagem':
             self.clone_width.setValue(20)
             self.clone_opacity.setValue(1.0)
@@ -2332,6 +2344,7 @@ class RestorationDialog(QDialog):
         contextual = method in ("contextual","hybrid")
         residual = method == "residual"
         profile = method in ("profile_remaining","profile_full")
+        self.regional_profile_refine.setEnabled(bool(ready and regional and method=="profile_full" and self.regional_profile_channel.currentData()!="chroma" and self._stroke_target is None))
         self.regional_profile_analyze.setEnabled(bool(ready and regional and candidate and profile and self._stroke_target is None))
         self.regional_profile_review.setEnabled(bool(ready and regional and profile and self._regional_profile_cache is not None and self._stroke_target is None))
         self.regional_residual_analyze.setEnabled(bool(ready and candidate and residual and self._stroke_target is None))
@@ -2592,6 +2605,11 @@ class RestorationDialog(QDialog):
                 if not parts:  # previews from older saved projects
                     parts.append(f"RMS {params[prefix+'before']:.2f} → {params[prefix+'after']:.2f}")
                 lines.append(f"{label}: RMS " + " | ".join(parts))
+            if "profile_refine_status" in params:
+                if params["profile_refine_status"]=="accepted":
+                    lines.append(f"Segunda passagem aceita | regiões-alvo {params['profile_refine_regions']} | pixels adicionais {params['profile_refine_pixels']}")
+                else:
+                    lines.append("Segunda passagem sem ganho suficiente — mantida a primeira prévia.")
             self.preview_origin.setText("\n".join(lines))
             self.preview_origin.updateGeometry()
             self.preview_origin.update()
