@@ -1,7 +1,7 @@
 # Mapa estrutural do ArchivIA
 
 Gerado por Trail-Code 0.30.5.
-Commit analisado: ff9e8b7a4a398f7d66ea5077ed653b0a6fd5f9c7.
+Commit analisado: f69e7ae661c491758bc3b3ed700f415839d2879d.
 
 Consulte primeiro o índice de dependências do módulo relevante.
 O grafo é uma extração estática: confirme as relações no código.
@@ -19,6 +19,9 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [scripts/benchmark_native_wave.py](dependencies/scripts/benchmark_native_wave.py.md)
 - [scripts/benchmark_native_wave_batch.py](dependencies/scripts/benchmark_native_wave_batch.py.md)
 - [scripts/benchmark_periodic_measure.py](dependencies/scripts/benchmark_periodic_measure.py.md)
+- [scripts/capture_quick_v3.py](dependencies/scripts/capture_quick_v3.py.md)
+- [scripts/diagnose_photometric_bands.py](dependencies/scripts/diagnose_photometric_bands.py.md)
+- [scripts/diagnose_residual_map.py](dependencies/scripts/diagnose_residual_map.py.md)
 - [scripts/export_code_map.py](dependencies/scripts/export_code_map.py.md)
 - [scripts/profile_native_restoration.py](dependencies/scripts/profile_native_restoration.py.md)
 - [src/archivia/__init__.py](dependencies/src/archivia/__init__.py.md)
@@ -79,6 +82,7 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [src/archivia/planner.py](dependencies/src/archivia/planner.py.md)
 - [src/archivia/preview.py](dependencies/src/archivia/preview.py.md)
 - [src/archivia/queue_move.py](dependencies/src/archivia/queue_move.py.md)
+- [src/archivia/quick.py](dependencies/src/archivia/quick.py.md)
 - [src/archivia/recursive_plan.py](dependencies/src/archivia/recursive_plan.py.md)
 - [src/archivia/restoration.py](dependencies/src/archivia/restoration.py.md)
 - [src/archivia/restoration_ai.py](dependencies/src/archivia/restoration_ai.py.md)
@@ -101,8 +105,11 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [src/archivia/restoration_band_hybrid.py](dependencies/src/archivia/restoration_band_hybrid.py.md)
 - [src/archivia/restoration_band_local.py](dependencies/src/archivia/restoration_band_local.py.md)
 - [src/archivia/restoration_band_masks.py](dependencies/src/archivia/restoration_band_masks.py.md)
+- [src/archivia/restoration_band_photometric.py](dependencies/src/archivia/restoration_band_photometric.py.md)
+- [src/archivia/restoration_band_photometric_multiscale.py](dependencies/src/archivia/restoration_band_photometric_multiscale.py.md)
 - [src/archivia/restoration_band_profile.py](dependencies/src/archivia/restoration_band_profile.py.md)
 - [src/archivia/restoration_band_residual.py](dependencies/src/archivia/restoration_band_residual.py.md)
+- [src/archivia/restoration_band_residual_map.py](dependencies/src/archivia/restoration_band_residual_map.py.md)
 - [src/archivia/restoration_clone.py](dependencies/src/archivia/restoration_clone.py.md)
 - [src/archivia/restoration_color_select.py](dependencies/src/archivia/restoration_color_select.py.md)
 - [src/archivia/restoration_detail.py](dependencies/src/archivia/restoration_detail.py.md)
@@ -172,6 +179,7 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [tests/test_planner.py](dependencies/tests/test_planner.py.md)
 - [tests/test_preview.py](dependencies/tests/test_preview.py.md)
 - [tests/test_queue_move.py](dependencies/tests/test_queue_move.py.md)
+- [tests/test_quick_v3.py](dependencies/tests/test_quick_v3.py.md)
 - [tests/test_recursive_plan.py](dependencies/tests/test_recursive_plan.py.md)
 - [tests/test_restoration.py](dependencies/tests/test_restoration.py.md)
 - [tests/test_restoration_ai.py](dependencies/tests/test_restoration_ai.py.md)
@@ -188,8 +196,11 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [tests/test_restoration_band_hybrid.py](dependencies/tests/test_restoration_band_hybrid.py.md)
 - [tests/test_restoration_band_local.py](dependencies/tests/test_restoration_band_local.py.md)
 - [tests/test_restoration_band_masks.py](dependencies/tests/test_restoration_band_masks.py.md)
+- [tests/test_restoration_band_photometric.py](dependencies/tests/test_restoration_band_photometric.py.md)
+- [tests/test_restoration_band_photometric_multiscale.py](dependencies/tests/test_restoration_band_photometric_multiscale.py.md)
 - [tests/test_restoration_band_profile.py](dependencies/tests/test_restoration_band_profile.py.md)
 - [tests/test_restoration_band_residual.py](dependencies/tests/test_restoration_band_residual.py.md)
+- [tests/test_restoration_band_residual_map.py](dependencies/tests/test_restoration_band_residual_map.py.md)
 - [tests/test_restoration_bands.py](dependencies/tests/test_restoration_bands.py.md)
 - [tests/test_restoration_clone.py](dependencies/tests/test_restoration_clone.py.md)
 - [tests/test_restoration_color_select.py](dependencies/tests/test_restoration_color_select.py.md)
@@ -218,4 +229,4 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - wiring.json: grafo integral (arquivo de referência; não ler por padrão).
 - SOURCE_COMMIT.txt: commit de origem.
 
-Nós: 2017 | Relações: 5573 | Cards copiados: 198
+Nós: 2063 | Relações: 5690 | Cards copiados: 209
