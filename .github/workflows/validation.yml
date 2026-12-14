@@ -1,0 +1,50 @@
+name: V2 validation
+
+on:
+  push:
+    branches:
+      - 'release-prep/**'
+      - 'develop/v2.0.0'
+      - 'develop/v3.0.0'
+      - 'feat/v3-**'
+  pull_request:
+    branches:
+      - 'develop/v2.0.0'
+      - 'develop/v3.0.0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: python -m pip install -e ".[gui,metadata,images,audio,restoration]" pybind11 cmake
+      - name: Check Python syntax
+        run: python -m compileall -q src tests scripts
+      - name: Compile native engine
+        shell: bash
+        run: |
+          cmake -S native -B native/build -DPython_EXECUTABLE="$(python -c 'import sys; print(sys.executable)')" -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
+          cmake --build native/build --config Release
+          cmake --install native/build --config Release --prefix "$(python -c 'from pathlib import Path; print(Path("src").resolve().as_posix())')"
+      - name: Require native extension
+        run: python -c "from archivia import _archivia_native; print(_archivia_native.__file__)"
+      - name: Full unit and integration suite
+        run: python -m unittest discover -s tests -v
