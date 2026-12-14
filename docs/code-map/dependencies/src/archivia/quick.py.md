@@ -22,7 +22,7 @@
 
 ## Relações de entrada
 
-- scripts/capture_quick_v3.py#main [scripts/capture_quick_v3.py:L14-L36] --calls (inferred)--> src/archivia/quick.py#create_engine [src/archivia/quick.py:L8-L27]
+- scripts/capture_quick_v3.py#main [scripts/capture_quick_v3.py:L14-L35] --calls (inferred)--> src/archivia/quick.py#create_engine [src/archivia/quick.py:L8-L27]
 - src/archivia/quick.py [src/archivia/quick.py:L1-L43] --calls (extracted)--> src/archivia/quick.py#main [src/archivia/quick.py:L30-L38]
 - src/archivia/quick.py [src/archivia/quick.py:L1-L43] --contains (extracted)--> src/archivia/quick.py#create_engine [src/archivia/quick.py:L8-L27]
 - src/archivia/quick.py [src/archivia/quick.py:L1-L43] --contains (extracted)--> src/archivia/quick.py#main [src/archivia/quick.py:L30-L38]
