@@ -1,10 +1,10 @@
 # ArchivIA
 
-## ArchivIA V2 — Biblioteca Digital Universal (em desenvolvimento)
+## ArchivIA V2 — Biblioteca Digital Universal (Beta 1)
 
 Esta branch `develop/v2.0.0` é independente da V1 preservada em
 `release/v1.0.0`. No canto inferior direito da interface aparece
-**V2 · Desenvolvimento**.
+**V2 · Beta 1**.
 
 O organizador supervisionado agora aceita todas as nove categorias:
 **Imagens, Vídeos, Áudios, Documentos, Planilhas, Apresentações,
@@ -27,6 +27,10 @@ ative `.venv` e use `python -m pip install -e ".[gui]"` e
 
 
 Bibliotecário digital local em Python, planejado para catalogar, classificar, renomear e organizar arquivos com apoio do Ollama.
+
+## Preparação da V2 Beta 1 — 14/12/2026
+
+Versão candidata `2.0.0b1`: mantém a interface Qt Widgets e o motor C++ homologado anteriormente. Diagnósticos fotométricos permanecem somente para análise; o refinamento seletivo do perfil completo foi retirado após não demonstrar ganho suficiente. Consulte [notas da beta](docs/V2_BETA1.md) e [arquivo histórico](docs/archive/README.md). A V3 será desenvolvida separadamente, com QML.
 
 ## Atualização V2 — 09/12/2026
 
