@@ -26,4 +26,4 @@ archivia-v3 = "archivia.quick:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-archivia = ["qml/*.qml"]
+archivia = ["qml/*.qml", "qml/assets/*.svg"]

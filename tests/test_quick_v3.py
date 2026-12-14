@@ -27,7 +27,16 @@ for name in ('cyber', 'glass', 'graphite'):
     assert root.property('templateId') == name
     assert settings.value('appearance/template') == name
 grid = root.findChild(QObject, 'fileGrid')
-assert grid.property('count') == 12
+assert grid.property('count') == 24
+root.setProperty('selectedName', 'Fotografia 01.jpg')
+assert root.property('selectedType') == 'JPG'
+root.setProperty('category', 'Imagens')
+app.processEvents()
+assert grid.property('count') == 7
+root.setProperty('category', 'Documentos')
+app.processEvents()
+assert root.property('selectedName') == ''
+root.setProperty('category', 'Tudo')
 root.setProperty('query', 'Inventário')
 app.processEvents()
 assert grid.property('count') == 1

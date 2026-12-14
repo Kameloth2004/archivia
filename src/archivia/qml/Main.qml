@@ -15,110 +15,340 @@ ApplicationWindow {
     property alias templateId: theme.templateId
     property string currentPage: "Explorador"
     property string selectedName: ""
-    property string selectedType: ""
     property string query: ""
+    property string category: "Tudo"
+    readonly property var categories: ["Tudo","Documentos","Imagens","Vídeos","Áudios","Pastas","Outros"]
+    readonly property var demoFiles: [
+    {
+        "name": "Relatório anual.pdf",
+        "kind": "PDF",
+        "category": "Documentos",
+        "icon": "doc",
+        "tone": "#395f91",
+        "size": "1,2 MB",
+        "art": ""
+    },
+    {
+        "name": "Inventário.xlsx",
+        "kind": "XLSX",
+        "category": "Documentos",
+        "icon": "sheet",
+        "tone": "#287c58",
+        "size": "84 KB",
+        "art": ""
+    },
+    {
+        "name": "Projeto 2026",
+        "kind": "PASTA",
+        "category": "Pastas",
+        "icon": "folder",
+        "tone": "#a67936",
+        "size": "—",
+        "art": ""
+    },
+    {
+        "name": "Fotografia 01.jpg",
+        "kind": "JPG",
+        "category": "Imagens",
+        "icon": "photo",
+        "tone": "#456c7a",
+        "size": "2,8 MB",
+        "art": "architecture"
+    },
+    {
+        "name": "Fotografia 02.png",
+        "kind": "PNG",
+        "category": "Imagens",
+        "icon": "photo",
+        "tone": "#6d6896",
+        "size": "1,5 MB",
+        "art": "mountain"
+    },
+    {
+        "name": "Vídeo de exemplo.mp4",
+        "kind": "MP4",
+        "category": "Vídeos",
+        "icon": "video",
+        "tone": "#46618d",
+        "size": "18 MB",
+        "art": "coast"
+    },
+    {
+        "name": "Gravação.wav",
+        "kind": "WAV",
+        "category": "Áudios",
+        "icon": "audio",
+        "tone": "#76588e",
+        "size": "4,1 MB",
+        "art": ""
+    },
+    {
+        "name": "Manual técnico.pdf",
+        "kind": "PDF",
+        "category": "Documentos",
+        "icon": "doc",
+        "tone": "#395f91",
+        "size": "640 KB",
+        "art": ""
+    },
+    {
+        "name": "Notas.txt",
+        "kind": "TXT",
+        "category": "Documentos",
+        "icon": "doc",
+        "tone": "#526b79",
+        "size": "12 KB",
+        "art": ""
+    },
+    {
+        "name": "Arquivo.json",
+        "kind": "JSON",
+        "category": "Outros",
+        "icon": "code",
+        "tone": "#287c58",
+        "size": "9 KB",
+        "art": ""
+    },
+    {
+        "name": "Biblioteca",
+        "kind": "PASTA",
+        "category": "Pastas",
+        "icon": "folder",
+        "tone": "#a67936",
+        "size": "—",
+        "art": ""
+    },
+    {
+        "name": "Imagem de referência.webp",
+        "kind": "WEBP",
+        "category": "Imagens",
+        "icon": "photo",
+        "tone": "#456c7a",
+        "size": "290 KB",
+        "art": "forest"
+    },
+    {
+        "name": "Paisagem.jpg",
+        "kind": "JPG",
+        "category": "Imagens",
+        "icon": "photo",
+        "tone": "#456c7a",
+        "size": "3,2 MB",
+        "art": "mountain"
+    },
+    {
+        "name": "Catálogo.pdf",
+        "kind": "PDF",
+        "category": "Documentos",
+        "icon": "doc",
+        "tone": "#395f91",
+        "size": "2,1 MB",
+        "art": ""
+    },
+    {
+        "name": "Costa.png",
+        "kind": "PNG",
+        "category": "Imagens",
+        "icon": "photo",
+        "tone": "#456c7a",
+        "size": "1,1 MB",
+        "art": "coast"
+    },
+    {
+        "name": "Áudio de exemplo.mp3",
+        "kind": "MP3",
+        "category": "Áudios",
+        "icon": "audio",
+        "tone": "#76588e",
+        "size": "5,2 MB",
+        "art": ""
+    },
+    {
+        "name": "Relatório de mídia.xlsx",
+        "kind": "XLSX",
+        "category": "Documentos",
+        "icon": "sheet",
+        "tone": "#287c58",
+        "size": "48 KB",
+        "art": ""
+    },
+    {
+        "name": "Fotos",
+        "kind": "PASTA",
+        "category": "Pastas",
+        "icon": "folder",
+        "tone": "#a67936",
+        "size": "—",
+        "art": ""
+    },
+    {
+        "name": "Floresta.jpg",
+        "kind": "JPG",
+        "category": "Imagens",
+        "icon": "photo",
+        "tone": "#456c7a",
+        "size": "2,3 MB",
+        "art": "forest"
+    },
+    {
+        "name": "Projeto visual.svg",
+        "kind": "SVG",
+        "category": "Imagens",
+        "icon": "photo",
+        "tone": "#456c7a",
+        "size": "22 KB",
+        "art": "architecture"
+    },
+    {
+        "name": "Anotações.md",
+        "kind": "MD",
+        "category": "Documentos",
+        "icon": "doc",
+        "tone": "#526b79",
+        "size": "4 KB",
+        "art": ""
+    },
+    {
+        "name": "Clipe.mp4",
+        "kind": "MP4",
+        "category": "Vídeos",
+        "icon": "video",
+        "tone": "#46618d",
+        "size": "9,3 MB",
+        "art": "mountain"
+    },
+    {
+        "name": "Configuração.toml",
+        "kind": "TOML",
+        "category": "Outros",
+        "icon": "code",
+        "tone": "#287c58",
+        "size": "5 KB",
+        "art": ""
+    },
+    {
+        "name": "Acervo antigo",
+        "kind": "PASTA",
+        "category": "Pastas",
+        "icon": "folder",
+        "tone": "#a67936",
+        "size": "—",
+        "art": ""
+    }
+]
+    readonly property var filteredFiles: demoFiles.filter(function(f) {
+        return (win.category === "Tudo" || f.category === win.category)
+            && f.name.toLowerCase().indexOf(win.query.toLowerCase()) !== -1
+    })
+    readonly property var selectedFile: filteredFiles.find(function(f) { return f.name === win.selectedName }) || null
+    readonly property string selectedType: selectedFile ? selectedFile.kind : ""
+    onFilteredFilesChanged: {
+        if (selectedName && !filteredFiles.some(function(f) { return f.name === selectedName }))
+            selectedName = ""
+    }
     Theme { id: theme }
     function chooseTemplate(value) {
-        if (["graphite", "cyber", "glass"].indexOf(value) !== -1)
-            win.templateId = value
+        if (["graphite","cyber","glass"].indexOf(value) !== -1)
+            templateId = value
     }
-    onQueryChanged: {
-        if (!filteredFiles.some(function(f) { return f.name === win.selectedName })) {
-            selectedName = ""
-            selectedType = ""
-        }
+    function chooseCategory(value) {
+        if (categories.indexOf(value) !== -1)
+            category = value
     }
-    readonly property var demoFiles: [
-        {name:"Relatório anual.pdf",kind:"PDF",tone:"#477fb8"},
-        {name:"Inventário.xlsx",kind:"XLSX",tone:"#399b79"},
-        {name:"Projeto 2026",kind:"PASTA",tone:"#d8aa55"},
-        {name:"Fotografia 01.jpg",kind:"JPG",tone:"#4d899c"},
-        {name:"Fotografia 02.png",kind:"PNG",tone:"#7b77ae"},
-        {name:"Vídeo de exemplo.mp4",kind:"MP4",tone:"#617ab1"},
-        {name:"Gravação.wav",kind:"WAV",tone:"#a77cbd"},
-        {name:"Manual técnico.pdf",kind:"PDF",tone:"#477fb8"},
-        {name:"Notas.txt",kind:"TXT",tone:"#728c99"},
-        {name:"Arquivo.json",kind:"JSON",tone:"#399b79"},
-        {name:"Biblioteca",kind:"PASTA",tone:"#d8aa55"},
-        {name:"Imagem de referência.webp",kind:"WEBP",tone:"#4d899c"}
-    ]
-    readonly property var filteredFiles: demoFiles.filter(function(f) {
-        return f.name.toLowerCase().indexOf(win.query.toLowerCase()) !== -1
-    })
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 10
+        anchors.margins: 10
+        spacing: 8
         SectionPanel {
             paletteModel: theme
             Layout.fillWidth: true
-            Layout.preferredHeight: 70
+            Layout.preferredHeight: 65
             RowLayout {
                 anchors.fill: parent
-                anchors.margins: 14
-                spacing: 16
-                Label { text: "◈  ArchivIA"; color: theme.accent; font.pixelSize: 27; font.bold: true }
-                Label { text: "V3   /   WORKSPACE"; color: theme.muted; font.pixelSize: 12 }
-                Item { Layout.fillWidth: true }
-                Label { text: "●  PROTÓTIPO LOCAL"; color: theme.accent; font.pixelSize: 12 }
-                ComboBox {
-                    objectName: "templateSelector"
-                    model: ["Graphite Pro", "Cyber Neon", "Glass Light"]
-                    currentIndex: win.templateId === "cyber" ? 1 : win.templateId === "glass" ? 2 : 0
-                    onActivated: function(index) { win.chooseTemplate(["graphite","cyber","glass"][index]) }
-                    Layout.preferredWidth: 160
+                anchors.margins: 12
+                spacing: 12
+                Image { source: "assets/logo.svg"; Layout.preferredWidth: 44; Layout.preferredHeight: 44 }
+                ColumnLayout {
+                    spacing: 0
+                    Label { text: "ArchivIA V3"; color: theme.accent; font.pixelSize: 25; font.bold: true }
+                    Label { text: "Bibliotecário digital local"; color: theme.muted; font.pixelSize: 11 }
                 }
+                Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 35; color: theme.border }
+                Label { text: "Organize, catalogue e encontre seus arquivos"; visible: win.width > 1200; color: theme.foreground; font.pixelSize: 12 }
+                Item { Layout.fillWidth: true }
+                Label { text: "●  PROTÓTIPO"; color: theme.accent; font.pixelSize: 11 }
+                CommandButton { paletteModel: theme; glyph: "settings"; text: win.templateId === "cyber" ? "Cyber Neon" : win.templateId === "glass" ? "Glass Light" : "Graphite Pro"; onClicked: win.currentPage = "Configurações" }
             }
         }
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 10
+            spacing: 8
             SectionPanel {
                 paletteModel: theme
-                Layout.preferredWidth: 178
+                Layout.preferredWidth: 170
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 8
+                    anchors.margins: 10
+                    spacing: 5
                     Label { text: "ESPAÇO DE TRABALHO"; color: theme.muted; font.pixelSize: 10 }
                     Repeater {
-                        model: ["Início","Explorador","Biblioteca","Inventário","Agente IA","Configurações"]
+                        model: [{label:"Início",icon:"home"},{label:"Explorador",icon:"folder"},{label:"Biblioteca",icon:"layers"},{label:"Documentos",icon:"doc"},{label:"Inventário",icon:"chart"},{label:"Agente IA",icon:"spark"},{label:"Configurações",icon:"settings"}]
                         delegate: CommandButton {
-                            required property string modelData
+                            required property var modelData
                             paletteModel: theme
-                            text: modelData
-                            highlightedAction: win.currentPage === modelData
+                            glyph: modelData.icon
+                            text: modelData.label
+                            navigation: true
+                            highlightedAction: win.currentPage === modelData.label
                             Layout.fillWidth: true
-                            onClicked: win.currentPage = modelData
+                            onClicked: win.currentPage = modelData.label
+                        }
+                    }
+                    Rectangle { Layout.fillWidth: true; height: 1; color: theme.border }
+                    SectionPanel {
+                        paletteModel: theme
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 96
+                        ColumnLayout {
+                            anchors.fill: parent; anchors.margins: 10; spacing: 6
+                            Label { text: "Biblioteca local"; color: theme.foreground; font.bold: true }
+                            Label { text: win.demoFiles.length + " itens sintéticos"; color: theme.muted; font.pixelSize: 11 }
+                            Rectangle {
+                                Layout.fillWidth: true; height: 5; radius: 2; color: theme.raised
+                                Rectangle { width: parent.width * .68; height: parent.height; radius: 2; color: theme.accent }
+                            }
+                            Label { text: "Modo demonstração"; color: theme.accent; font.pixelSize: 10 }
                         }
                     }
                     Item { Layout.fillHeight: true }
-                    Label { text: "DADOS SINTÉTICOS"; color: theme.accent; font.pixelSize: 10 }
-                    Label { text: "Nenhum acesso a arquivos"; color: theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Label { text: "Sem acesso à biblioteca real"; color: theme.muted; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 }
             }
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 10
+                spacing: 8
                 SectionPanel {
                     paletteModel: theme
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 86
+                    Layout.preferredHeight: 90
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 12
+                        anchors.margins: 9
+                        spacing: 6
                         RowLayout {
-                            Label { text: win.currentPage; color: theme.foreground; font.pixelSize: 21; font.bold: true }
+                            Label { text: win.currentPage; color: theme.foreground; font.pixelSize: 20; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            CommandButton { paletteModel: theme; text: "Analisar pasta"; enabled: false }
-                            CommandButton { paletteModel: theme; text: "Organizar"; enabled: false }
+                            CommandButton { paletteModel: theme; glyph: "folder"; text: "Escolher pasta"; enabled: false }
+                            CommandButton { paletteModel: theme; glyph: "grid"; text: "Analisar"; enabled: false }
+                            CommandButton { paletteModel: theme; glyph: "layers"; text: "Organizar"; enabled: false }
                         }
                         RowLayout {
-                            Label { text: "Acervo  /  Demonstração"; color: theme.muted; font.pixelSize: 12 }
-                            Item { Layout.fillWidth: true }
+                            IconGlyph { glyph: "folder"; paletteModel: theme }
+                            Label { text: "Acervo  ›  Demonstração  ›  " + win.category; color: theme.muted; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
+                            IconGlyph { glyph: "search"; paletteModel: theme }
                             TextField {
                                 objectName: "searchField"
                                 placeholderText: "Buscar arquivos..."
@@ -126,124 +356,113 @@ ApplicationWindow {
                                 onTextEdited: win.query = text
                                 color: theme.foreground
                                 placeholderTextColor: theme.muted
+                                font.pixelSize: 12
                                 background: Rectangle { color: theme.raised; radius: 5; border.color: theme.border }
-                                Layout.preferredWidth: 225
+                                Layout.preferredWidth: 220
                                 enabled: win.currentPage === "Explorador"
                             }
                         }
                     }
                 }
+                RowLayout {
+                    visible: win.currentPage === "Explorador"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 8
+                    FolderTree {
+                        visible: win.width >= 1200
+                        paletteModel: theme
+                        activeCategory: win.category
+                        Layout.preferredWidth: 164
+                        Layout.fillHeight: true
+                        onCategoryChosen: function(value) { win.chooseCategory(value) }
+                    }
+                    SectionPanel {
+                        paletteModel: theme
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 6
+                            Flickable {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 36
+                                contentWidth: filters.width
+                                contentHeight: height
+                                clip: true
+                                Row {
+                                    id: filters
+                                    spacing: 4
+                                    Repeater {
+                                        model: win.categories
+                                        delegate: CommandButton {
+                                            required property string modelData
+                                            paletteModel: theme
+                                            text: modelData
+                                            highlightedAction: win.category === modelData
+                                            onClicked: win.chooseCategory(modelData)
+                                        }
+                                    }
+                                }
+                            }
+                            Rectangle { Layout.fillWidth: true; height: 1; color: theme.border }
+                            GridView {
+                                objectName: "fileGrid"
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                model: win.filteredFiles
+                                cellWidth: Math.floor(width / Math.max(1,Math.floor(width / 108)))
+                                cellHeight: 132
+                                ScrollBar.vertical: ScrollBar {}
+                                delegate: FileCard {
+                                    required property var modelData
+                                    file: modelData
+                                    paletteModel: theme
+                                    width: GridView.view.cellWidth - 4
+                                    height: GridView.view.cellHeight - 4
+                                    chosen: win.selectedName === modelData.name
+                                    onClicked: win.selectedName = modelData.name
+                                }
+                            }
+                            Label { text: win.filteredFiles.length + " itens exibidos  ·  " + (win.selectedFile ? "1 selecionado" : "Nenhum selecionado"); color: theme.muted; font.pixelSize: 11 }
+                        }
+                    }
+                    Inspector {
+                        paletteModel: theme
+                        file: win.selectedFile
+                        Layout.preferredWidth: 256
+                        Layout.fillHeight: true
+                    }
+                }
+                AppearancePage {
+                    visible: win.currentPage === "Configurações"
+                    paletteModel: theme
+                    templateId: win.templateId
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    onTemplateChosen: function(value) { win.chooseTemplate(value) }
+                }
                 SectionPanel {
+                    visible: win.currentPage !== "Explorador" && win.currentPage !== "Configurações"
                     paletteModel: theme
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        Label { text: win.currentPage === "Explorador" ? "ARQUIVOS  /  " + win.filteredFiles.length + " ITENS" : "MÓDULO EM PREPARAÇÃO"; color: theme.muted; font.pixelSize: 11 }
-                        GridView {
-                            objectName: "fileGrid"
-                            visible: win.currentPage === "Explorador"
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            clip: true
-                            model: win.filteredFiles
-                            cellWidth: Math.max(128, Math.floor(width / Math.max(1,Math.floor(width / 148))))
-                            cellHeight: 134
-                            delegate: Rectangle {
-                                required property var modelData
-                                width: GridView.view.cellWidth - 8
-                                height: 126
-                                radius: 7
-                                color: win.selectedName === modelData.name ? theme.selected : theme.raised
-                                border.color: win.selectedName === modelData.name ? theme.accent : theme.border
-                                Column {
-                                    anchors.fill: parent
-                                    anchors.margins: 9
-                                    spacing: 7
-                                    Rectangle {
-                                        width: parent.width
-                                        height: 76
-                                        radius: 5
-                                        gradient: Gradient {
-                                            GradientStop { position: 0; color: modelData.tone }
-                                            GradientStop { position: 1; color: theme.panel }
-                                        }
-                                        Label { anchors.centerIn: parent; text: modelData.kind; color: "#ffffff"; font.bold: true; font.pixelSize: 17 }
-                                    }
-                                    Label { width: parent.width; text: modelData.name; color: theme.foreground; elide: Text.ElideRight; font.pixelSize: 12 }
-                                }
-                                TapHandler { onTapped: { win.selectedName = modelData.name; win.selectedType = modelData.kind } }
-                            }
-                        }
-                        ColumnLayout {
-                            visible: win.currentPage === "Configurações"
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            Label { text: "Aparência"; color: theme.foreground; font.pixelSize: 22; font.bold: true }
-                            Label { text: "Escolha o estilo visual. A preferência é salva automaticamente."; color: theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                            Repeater {
-                                model: [{id:"graphite",label:"Graphite Pro",description:"Grafite e turquesa — estação de trabalho"},
-                                        {id:"cyber",label:"Cyber Neon",description:"Escuro e ciano — visual tecnológico"},
-                                        {id:"glass",label:"Glass Light",description:"Claro e azul — visual leve"}]
-                                delegate: CommandButton {
-                                    required property var modelData
-                                    paletteModel: theme
-                                    text: modelData.label + "  —  " + modelData.description
-                                    highlightedAction: win.templateId === modelData.id
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 48
-                                    onClicked: win.chooseTemplate(modelData.id)
-                                }
-                            }
-                            Item { Layout.fillHeight: true }
-                        }
-                        Label {
-                            visible: win.currentPage !== "Explorador" && win.currentPage !== "Configurações"
-                            text: "Esta página ainda não está conectada ao núcleo da V2."
-                            color: theme.muted
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            wrapMode: Text.WordWrap
-                        }
-                    }
-                }
-            }
-            SectionPanel {
-                paletteModel: theme
-                Layout.preferredWidth: 254
-                Layout.fillHeight: true
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 14
-                    Label { text: "Detalhes e metadados"; color: theme.foreground; font.pixelSize: 16; font.bold: true }
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 146
-                        radius: 8
-                        color: theme.raised
-                        border.color: theme.border
-                        Label { anchors.centerIn: parent; text: win.selectedType || "◈"; color: theme.accent; font.pixelSize: 32 }
-                    }
-                    Label { text: win.selectedName || "Selecione um item"; color: theme.foreground; wrapMode: Text.Wrap; Layout.fillWidth: true }
-                    Label { text: "Tipo: " + (win.selectedType || "—"); color: theme.muted }
-                    Label { text: "Origem: demonstração"; color: theme.muted }
-                    CommandButton { paletteModel: theme; text: "Verificar metadados"; enabled: false; Layout.fillWidth: true }
-                    Item { Layout.fillHeight: true }
+                    Label { anchors.centerIn: parent; text: "Módulo em preparação — integração pendente"; color: theme.muted }
                 }
             }
         }
         SectionPanel {
             paletteModel: theme
             Layout.fillWidth: true
-            Layout.preferredHeight: 33
+            Layout.preferredHeight: 30
             RowLayout {
                 anchors.fill: parent
-                anchors.margins: 8
+                anchors.margins: 7
                 Label { text: "●  Modo visual — operações reais desativadas"; color: theme.accent; font.pixelSize: 11 }
                 Item { Layout.fillWidth: true }
-                Label { text: "ArchivIA 3.0.0.dev0"; color: theme.muted; font.pixelSize: 11 }
+                Label { text: "ArchivIA V3  ·  Desenvolvimento"; color: theme.muted; font.pixelSize: 11 }
             }
         }
     }

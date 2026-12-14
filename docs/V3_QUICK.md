@@ -7,3 +7,7 @@ Aparência: Graphite Pro, Cyber Neon e Glass Light compartilham a estrutura inic
 CI: suíte Windows/Linux, teste QML em processo separado, capturas PNG por tema em artefatos quick-previews. Captura manual: `python scripts/capture_quick_v3.py --output quick-previews`. As capturas offscreen usam renderização por software e não comprovam fidelidade visual, desempenho GPU ou integração funcional.
 
 Componentes compartilhados: Theme.qml, CommandButton.qml, SectionPanel.qml. Graft habilitado na branch V3; o mapa estrutural não substitui inspeção da camada QML. Não duplicar serviços existentes nem contornar autorização explícita.
+
+## Segundo incremento visual
+
+Árvore virtual de categorias, grade de 24 itens sintéticos, ícones SVG próprios, ilustrações vetoriais de mídia, painel Inspector compartilhado e filtros/seleção. As ilustrações são placeholders, não miniaturas de arquivos reais. A pasta visual é virtual. Os controles de análise/organização continuam desativados. Testes verificam filtros, descarte de seleção obsoleta e persistência de tema. SVGs incluídos no pacote Python. A estrutura ainda é compartilhada entre as três paletas; acabamento específico e integração real permanecem pendentes.

@@ -22,7 +22,6 @@ def main():
     if not isinstance(window, QQuickWindow):
         window = wrapInstance(getCppPointer(window)[0], QQuickWindow)
     window.setProperty("selectedName", "Fotografia 01.jpg")
-    window.setProperty("selectedType", "JPG")
     for name in TEMPLATES:
         window.setProperty("templateId", name)
         loop = QEventLoop()
