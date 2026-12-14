@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "archivia"
-version = "2.0.0b1"
+version = "3.0.0.dev0"
 description = "ArchivIA: bibliotecário digital local com organização supervisionada"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,6 +20,10 @@ restoration = ["numpy>=1.26,<3", "opencv-python-headless>=4.8,<5", "Pillow>=11.3
 [project.scripts]
 archivia = "archivia.cli:main"
 archivia-gui = "archivia.gui:main"
+archivia-v3 = "archivia.quick:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+archivia = ["qml/*.qml"]
