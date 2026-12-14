@@ -9,7 +9,7 @@ from .native_bridge import resolve_backend, restoration_coefficient_nodes, resto
 def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
         mode="remaining", strength_percent=75, correct_luma=True,
         correct_chroma=True, protected_mask=None, selection_mask=None,
-        columns=8, max_rows=8, max_shift=8, backend="auto"):
+        columns=8, max_rows=8, max_shift=8, backend="auto", refine_persistent=False):
     """Return a candidate and fixed-grid report, without modifying the source.
 
     Remaining mode excludes the supplied modeled orders; full mode includes
@@ -19,6 +19,8 @@ def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
     """
     import numpy as np
 
+    if type(refine_persistent) is not bool or (refine_persistent and mode!="full"):
+        raise ValueError("Selective refinement requires full profile mode")
     if mode not in ("remaining","full"):
         raise ValueError("Invalid profile correction mode")
     if type(strength_percent) is not int or not 0<=strength_percent<=100:
@@ -165,4 +167,9 @@ def preview_periodic_profile_correction(image, *, period, modeled_orders=(1,),
                       max_applied_shift=0,shift_limited_pixels=0,regions=[])
         return image.copy(),report
     report["status"] = "preview_ready"
+    if refine_persistent:
+        from .restoration_band_profile_refine import refine_full_profile
+        return refine_full_profile(image,result,report,after,options=options,
+            correct_luma=correct_luma,correct_chroma=correct_chroma,
+            protected_mask=protected_mask,selection_mask=selection_mask)
     return result,report
