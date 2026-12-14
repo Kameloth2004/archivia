@@ -6,6 +6,7 @@ on:
       - feat/v2-lama-provider-2026-12-02
       - feat/v2-native-engine-2026-12-07
       - develop/v2.0.0
+      - develop/v3.0.0
     paths:
       - 'src/**'
       - 'native/**'
@@ -24,7 +25,7 @@ concurrency:
 
 jobs:
   generate:
-    if: github.ref == 'refs/heads/feat/v2-lama-provider-2026-12-02' || github.ref == 'refs/heads/feat/v2-native-engine-2026-12-07' || github.ref == 'refs/heads/develop/v2.0.0'
+    if: github.ref == 'refs/heads/feat/v2-lama-provider-2026-12-02' || github.ref == 'refs/heads/feat/v2-native-engine-2026-12-07' || github.ref == 'refs/heads/develop/v2.0.0' || github.ref == 'refs/heads/develop/v3.0.0'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -58,7 +59,7 @@ jobs:
           retention-days: 1
   publish:
     needs: generate
-    if: github.ref == 'refs/heads/feat/v2-lama-provider-2026-12-02' || github.ref == 'refs/heads/feat/v2-native-engine-2026-12-07' || github.ref == 'refs/heads/develop/v2.0.0'
+    if: github.ref == 'refs/heads/feat/v2-lama-provider-2026-12-02' || github.ref == 'refs/heads/feat/v2-native-engine-2026-12-07' || github.ref == 'refs/heads/develop/v2.0.0' || github.ref == 'refs/heads/develop/v3.0.0'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

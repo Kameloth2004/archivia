@@ -9,10 +9,15 @@ class QuickV3Tests(unittest.TestCase):
     def test_load_and_switch_templates(self):
         code = """
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QObject, QSettings
+from tempfile import TemporaryDirectory
+from pathlib import Path
 from archivia.quick import create_engine
 app = QGuiApplication([])
-engine = create_engine()
+tmp = TemporaryDirectory()
+settings = QSettings(str(Path(tmp.name) / 'appearance.ini'), QSettings.Format.IniFormat)
+settings.setValue('appearance/template', 'invalid')
+engine = create_engine(settings)
 root = engine.rootObjects()[0]
 assert root.objectName() == 'archiviaQuick'
 assert root.property('templateId') == 'graphite'
@@ -20,12 +25,19 @@ for name in ('cyber', 'glass', 'graphite'):
     assert root.setProperty('templateId', name)
     app.processEvents()
     assert root.property('templateId') == name
+    assert settings.value('appearance/template') == name
 grid = root.findChild(QObject, 'fileGrid')
 assert grid.property('count') == 12
 root.setProperty('query', 'Inventário')
 app.processEvents()
 assert grid.property('count') == 1
+root.setProperty('currentPage', 'Configurações')
+app.processEvents()
+assert not grid.property('visible')
 root.close()
+del engine
+del settings
+tmp.cleanup()
 """
         result = subprocess.run(
             [sys.executable, "-c", code],

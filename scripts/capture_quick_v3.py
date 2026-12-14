@@ -1,0 +1,36 @@
+"""Capture the synthetic QML workspace without touching user settings or media."""
+import argparse
+from pathlib import Path
+import sys
+
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import QEventLoop, QTimer
+
+from archivia.quick import create_engine, TEMPLATES
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    app = QGuiApplication([sys.argv[0]])
+    engine = create_engine()
+    window = engine.rootObjects()[0]
+    window.setProperty("selectedName", "Fotografia 01.jpg")
+    window.setProperty("selectedType", "JPG")
+    for name in TEMPLATES:
+        window.setProperty("templateId", name)
+        loop = QEventLoop()
+        QTimer.singleShot(350, loop.quit)
+        loop.exec()
+        image = window.grabWindow()
+        target = args.output / (name + ".png")
+        if image.isNull() or not image.save(str(target)):
+            raise RuntimeError(f"Failed to capture {name}")
+        print(f"{target}: {image.width()}x{image.height()}")
+    window.close()
+
+
+if __name__ == "__main__":
+    main()

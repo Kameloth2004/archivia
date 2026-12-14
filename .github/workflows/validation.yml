@@ -1,4 +1,4 @@
-name: V2 validation
+name: ArchivIA validation
 
 on:
   push:
@@ -55,3 +55,13 @@ jobs:
         run: python -c "from archivia import _archivia_native; print(_archivia_native.__file__)"
       - name: Full unit and integration suite
         run: python -m unittest discover -s tests -v
+      - name: Capture QML visual previews
+        env:
+          QT_QUICK_BACKEND: software
+        run: python scripts/capture_quick_v3.py --output quick-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quick-previews-${{ matrix.os }}
+          path: quick-previews/*.png
+          if-no-files-found: error
+          retention-days: 14

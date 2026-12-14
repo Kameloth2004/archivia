@@ -18,6 +18,16 @@ ApplicationWindow {
     property string selectedType: ""
     property string query: ""
     Theme { id: theme }
+    function chooseTemplate(value) {
+        if (["graphite", "cyber", "glass"].indexOf(value) !== -1)
+            win.templateId = value
+    }
+    onQueryChanged: {
+        if (!filteredFiles.some(function(f) { return f.name === win.selectedName })) {
+            selectedName = ""
+            selectedType = ""
+        }
+    }
     readonly property var demoFiles: [
         {name:"Relatório anual.pdf",kind:"PDF",tone:"#477fb8"},
         {name:"Inventário.xlsx",kind:"XLSX",tone:"#399b79"},
@@ -55,7 +65,7 @@ ApplicationWindow {
                     objectName: "templateSelector"
                     model: ["Graphite Pro", "Cyber Neon", "Glass Light"]
                     currentIndex: win.templateId === "cyber" ? 1 : win.templateId === "glass" ? 2 : 0
-                    onActivated: function(index) { win.templateId = ["graphite","cyber","glass"][index] }
+                    onActivated: function(index) { win.chooseTemplate(["graphite","cyber","glass"][index]) }
                     Layout.preferredWidth: 160
                 }
             }
@@ -166,8 +176,30 @@ ApplicationWindow {
                                 TapHandler { onTapped: { win.selectedName = modelData.name; win.selectedType = modelData.kind } }
                             }
                         }
+                        ColumnLayout {
+                            visible: win.currentPage === "Configurações"
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Label { text: "Aparência"; color: theme.foreground; font.pixelSize: 22; font.bold: true }
+                            Label { text: "Escolha o estilo visual. A preferência é salva automaticamente."; color: theme.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                            Repeater {
+                                model: [{id:"graphite",label:"Graphite Pro",description:"Grafite e turquesa — estação de trabalho"},
+                                        {id:"cyber",label:"Cyber Neon",description:"Escuro e ciano — visual tecnológico"},
+                                        {id:"glass",label:"Glass Light",description:"Claro e azul — visual leve"}]
+                                delegate: CommandButton {
+                                    required property var modelData
+                                    paletteModel: theme
+                                    text: modelData.label + "  —  " + modelData.description
+                                    highlightedAction: win.templateId === modelData.id
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 48
+                                    onClicked: win.chooseTemplate(modelData.id)
+                                }
+                            }
+                            Item { Layout.fillHeight: true }
+                        }
                         Label {
-                            visible: win.currentPage !== "Explorador"
+                            visible: win.currentPage !== "Explorador" && win.currentPage !== "Configurações"
                             text: "Esta página ainda não está conectada ao núcleo da V2."
                             color: theme.muted
                             Layout.fillWidth: true
