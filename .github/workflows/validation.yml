@@ -34,8 +34,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install Linux Qt runtime
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libopengl0 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libdbus-1-3 libpulse0 libglib2.0-0t64 libnss3
       - name: Install test dependencies
         run: python -m pip install -e ".[gui,metadata,images,audio,restoration]" pybind11 cmake
+      - name: Require Qt GUI and multimedia imports
+        run: python -c "from PySide6 import QtCore, QtGui, QtWidgets, QtMultimedia, QtMultimediaWidgets, QtQuick, QtQml; app=QtWidgets.QApplication([]); print(QtCore.qVersion())"
       - name: Check Python syntax
         run: python -m compileall -q src tests scripts
       - name: Compile native engine
