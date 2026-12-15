@@ -696,7 +696,7 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_explorer.py#ExplorerPanel._restoration_menu [src/archivia/gui_explorer.py:L620-L640] --calls (inferred)--> src/archivia/gui_restoration.py#RestorationDialog [src/archivia/gui_restoration.py:L262-L2882]
+- src/archivia/gui_explorer.py#ExplorerPanel._restoration_menu [src/archivia/gui_explorer.py:L590-L610] --calls (inferred)--> src/archivia/gui_restoration.py#RestorationDialog [src/archivia/gui_restoration.py:L262-L2882]
 - src/archivia/gui_restoration.py [src/archivia/gui_restoration.py:L1-L2883] --contains (extracted)--> src/archivia/gui_restoration.py#PeakChart [src/archivia/gui_restoration.py:L52-L82]
 - src/archivia/gui_restoration.py [src/archivia/gui_restoration.py:L1-L2883] --contains (extracted)--> src/archivia/gui_restoration.py#RestorationDialog [src/archivia/gui_restoration.py:L262-L2882]
 - src/archivia/gui_restoration.py [src/archivia/gui_restoration.py:L1-L2883] --contains (extracted)--> src/archivia/gui_restoration.py#_RestorationWorker [src/archivia/gui_restoration.py:L247-L259]

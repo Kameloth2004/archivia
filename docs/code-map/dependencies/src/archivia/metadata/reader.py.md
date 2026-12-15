@@ -39,8 +39,8 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_explorer.py#ExplorerPanel._apply_metadata [src/archivia/gui_explorer.py:L735-L758] --calls (inferred)--> src/archivia/metadata/reader.py#format_metadata_report [src/archivia/metadata/reader.py:L307-L326]
-- src/archivia/gui_explorer.py#_MetadataTask.run [src/archivia/gui_explorer.py:L166-L182] --calls (inferred)--> src/archivia/metadata/reader.py#read_file_metadata [src/archivia/metadata/reader.py:L188-L277]
+- src/archivia/gui_explorer.py#ExplorerPanel._apply_metadata [src/archivia/gui_explorer.py:L705-L728] --calls (inferred)--> src/archivia/metadata/reader.py#format_metadata_report [src/archivia/metadata/reader.py:L307-L326]
+- src/archivia/gui_explorer.py#_MetadataTask.run [src/archivia/gui_explorer.py:L136-L152] --calls (inferred)--> src/archivia/metadata/reader.py#read_file_metadata [src/archivia/metadata/reader.py:L188-L277]
 - src/archivia/gui_viewer.py#FilePreviewDialog._metadata_loaded_result [src/archivia/gui_viewer.py:L534-L549] --calls (inferred)--> src/archivia/metadata/reader.py#format_metadata_report [src/archivia/metadata/reader.py:L307-L326]
 - src/archivia/gui_viewer.py#_MetadataLoad.run [src/archivia/gui_viewer.py:L108-L115] --calls (inferred)--> src/archivia/metadata/reader.py#read_file_metadata [src/archivia/metadata/reader.py:L188-L277]
 - src/archivia/metadata/reader.py [src/archivia/metadata/reader.py:L1-L327] --contains (extracted)--> src/archivia/metadata/reader.py#_display [src/archivia/metadata/reader.py:L28-L55]

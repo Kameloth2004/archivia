@@ -42,11 +42,11 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_explorer.py#ExplorerPanel.__init__ [src/archivia/gui_explorer.py:L188-L351] --calls (inferred)--> src/archivia/video_thumbnails.py#VideoThumbnailService [src/archivia/video_thumbnails.py:L28-L187]
-- src/archivia/gui_explorer.py#ExplorerPanel._open_directory [src/archivia/gui_explorer.py:L398-L424] --calls (inferred)--> src/archivia/video_thumbnails.py#VideoThumbnailService.reset [src/archivia/video_thumbnails.py:L56-L66]
-- src/archivia/gui_explorer.py#ExplorerPanel._schedule_visible_thumbnails [src/archivia/gui_explorer.py:L505-L553] --calls (inferred)--> src/archivia/video_thumbnails.py#VideoThumbnailService.request [src/archivia/video_thumbnails.py:L68-L85]
-- src/archivia/gui_explorer.py#ExplorerPanel.closeEvent [src/archivia/gui_explorer.py:L827-L833] --calls (inferred)--> src/archivia/video_thumbnails.py#VideoThumbnailService.close [src/archivia/video_thumbnails.py:L184-L187]
-- src/archivia/gui_explorer.py#ExplorerPanel.set_active_folder [src/archivia/gui_explorer.py:L361-L391] --calls (inferred)--> src/archivia/video_thumbnails.py#VideoThumbnailService.reset [src/archivia/video_thumbnails.py:L56-L66]
+- src/archivia/gui_explorer.py#ExplorerPanel.__init__ [src/archivia/gui_explorer.py:L158-L321] --calls (inferred)--> src/archivia/video_thumbnails.py#VideoThumbnailService [src/archivia/video_thumbnails.py:L28-L187]
+- src/archivia/gui_explorer.py#ExplorerPanel._open_directory [src/archivia/gui_explorer.py:L368-L394] --calls (inferred)--> src/archivia/video_thumbnails.py#VideoThumbnailService.reset [src/archivia/video_thumbnails.py:L56-L66]
+- src/archivia/gui_explorer.py#ExplorerPanel._schedule_visible_thumbnails [src/archivia/gui_explorer.py:L475-L523] --calls (inferred)--> src/archivia/video_thumbnails.py#VideoThumbnailService.request [src/archivia/video_thumbnails.py:L68-L85]
+- src/archivia/gui_explorer.py#ExplorerPanel.closeEvent [src/archivia/gui_explorer.py:L797-L803] --calls (inferred)--> src/archivia/video_thumbnails.py#VideoThumbnailService.close [src/archivia/video_thumbnails.py:L184-L187]
+- src/archivia/gui_explorer.py#ExplorerPanel.set_active_folder [src/archivia/gui_explorer.py:L331-L361] --calls (inferred)--> src/archivia/video_thumbnails.py#VideoThumbnailService.reset [src/archivia/video_thumbnails.py:L56-L66]
 - src/archivia/video_thumbnails.py [src/archivia/video_thumbnails.py:L1-L188] --contains (extracted)--> src/archivia/video_thumbnails.py#VideoThumbnailService [src/archivia/video_thumbnails.py:L28-L187]
 - src/archivia/video_thumbnails.py#VideoThumbnailService [src/archivia/video_thumbnails.py:L28-L187] --contains (extracted)--> src/archivia/video_thumbnails.py#VideoThumbnailService.__init__ [src/archivia/video_thumbnails.py:L33-L54]
 - src/archivia/video_thumbnails.py#VideoThumbnailService [src/archivia/video_thumbnails.py:L28-L187] --contains (extracted)--> src/archivia/video_thumbnails.py#VideoThumbnailService._finish [src/archivia/video_thumbnails.py:L167-L182]

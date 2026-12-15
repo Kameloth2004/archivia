@@ -20,7 +20,7 @@
 
 ## Relações de entrada
 
-- src/archivia/gui_explorer.py#ExplorerPanel._show_raw_metadata [src/archivia/gui_explorer.py:L703-L705] --calls (inferred)--> src/archivia/gui_metadata_raw.py#RawMetadataDialog [src/archivia/gui_metadata_raw.py:L30-L65]
+- src/archivia/gui_explorer.py#ExplorerPanel._show_raw_metadata [src/archivia/gui_explorer.py:L673-L675] --calls (inferred)--> src/archivia/gui_metadata_raw.py#RawMetadataDialog [src/archivia/gui_metadata_raw.py:L30-L65]
 - src/archivia/gui_metadata_raw.py [src/archivia/gui_metadata_raw.py:L1-L66] --contains (extracted)--> src/archivia/gui_metadata_raw.py#RawMetadataDialog [src/archivia/gui_metadata_raw.py:L30-L65]
 - src/archivia/gui_metadata_raw.py [src/archivia/gui_metadata_raw.py:L1-L66] --contains (extracted)--> src/archivia/gui_metadata_raw.py#_raw_section_text [src/archivia/gui_metadata_raw.py:L12-L27]
 - src/archivia/gui_metadata_raw.py#RawMetadataDialog [src/archivia/gui_metadata_raw.py:L30-L65] --contains (extracted)--> src/archivia/gui_metadata_raw.py#RawMetadataDialog.__init__ [src/archivia/gui_metadata_raw.py:L33-L59]

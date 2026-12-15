@@ -1,7 +1,7 @@
 # Mapa estrutural do ArchivIA
 
 Gerado por Trail-Code 0.30.5.
-Commit analisado: 6133e6c0ac879e9c44d1d2991131a97ff8608f5c.
+Commit analisado: 8ba17016d4a003db1298cc027820f6d221e01aa0.
 
 Consulte primeiro o índice de dependências do módulo relevante.
 O grafo é uma extração estática: confirme as relações no código.
@@ -40,6 +40,7 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [src/archivia/duplicate_sessions.py](dependencies/src/archivia/duplicate_sessions.py.md)
 - [src/archivia/duplicates.py](dependencies/src/archivia/duplicates.py.md)
 - [src/archivia/executor.py](dependencies/src/archivia/executor.py.md)
+- [src/archivia/explorer_paths.py](dependencies/src/archivia/explorer_paths.py.md)
 - [src/archivia/file_identity.py](dependencies/src/archivia/file_identity.py.md)
 - [src/archivia/gui.py](dependencies/src/archivia/gui.py.md)
 - [src/archivia/gui_date_field.py](dependencies/src/archivia/gui_date_field.py.md)
@@ -84,6 +85,7 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [src/archivia/queue_move.py](dependencies/src/archivia/queue_move.py.md)
 - [src/archivia/quick.py](dependencies/src/archivia/quick.py.md)
 - [src/archivia/quick_catalog.py](dependencies/src/archivia/quick_catalog.py.md)
+- [src/archivia/quick_thumbnails.py](dependencies/src/archivia/quick_thumbnails.py.md)
 - [src/archivia/recursive_plan.py](dependencies/src/archivia/recursive_plan.py.md)
 - [src/archivia/restoration.py](dependencies/src/archivia/restoration.py.md)
 - [src/archivia/restoration_ai.py](dependencies/src/archivia/restoration_ai.py.md)
@@ -230,4 +232,4 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - wiring.json: grafo integral (arquivo de referência; não ler por padrão).
 - SOURCE_COMMIT.txt: commit de origem.
 
-Nós: 2083 | Relações: 5728 | Cards copiados: 210
+Nós: 2095 | Relações: 5761 | Cards copiados: 212
