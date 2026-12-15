@@ -29,7 +29,9 @@ def main():
         loop.exec()
         image = window.grabWindow()
         target = args.output / (name + ".png")
-        if image.isNull() or not image.save(str(target)):
+        sample = image.scaled(64, 64)
+        colors = {sample.pixel(x, y) for x in range(sample.width()) for y in range(sample.height())}
+        if image.isNull() or len(colors) < 12 or not image.save(str(target)):
             raise RuntimeError(f"Failed to capture {name}")
         print(f"{target}: {image.width()}x{image.height()}")
     window.close()

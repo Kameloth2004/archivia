@@ -1,4 +1,4 @@
-"""Isolated Qt Quick visual prototype; no access to user media."""
+"""Qt Quick workspace with an explicitly selected read-only folder."""
 from pathlib import Path
 import sys
 
@@ -8,10 +8,16 @@ TEMPLATES = ("graphite", "cyber", "glass")
 def create_engine(settings=None):
     from PySide6.QtQml import QQmlApplicationEngine
 
+    from .quick_catalog import QuickCatalog
+
     engine = QQmlApplicationEngine()
+    controller = QuickCatalog(engine)
+    engine.rootContext().setContextProperty("catalogController", controller)
+    warnings = []
+    engine.warnings.connect(lambda messages: warnings.extend(m.toString() for m in messages))
     engine.load(str(Path(__file__).parent / "qml" / "Main.qml"))
     if not engine.rootObjects():
-        raise RuntimeError("Não foi possível carregar a interface QML.")
+        raise RuntimeError("Não foi possível carregar a interface QML.\n" + "\n".join(warnings))
     if settings is not None:
         root = engine.rootObjects()[0]
         initial = settings.value("appearance/template", "graphite", type=str)

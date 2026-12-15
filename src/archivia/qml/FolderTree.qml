@@ -5,16 +5,17 @@ import QtQuick.Layouts
 SectionPanel {
     id: tree
     required property string activeCategory
+    property bool realFolder: false
     signal categoryChosen(string category)
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 10
         spacing: 5
         Label { text: "Pastas"; color: tree.paletteModel.foreground; font.bold: true; font.pixelSize: 14 }
-        Label { text: "ACERVO DEMONSTRATIVO"; color: tree.paletteModel.muted; font.pixelSize: 9 }
+        Label { text: tree.realFolder ? "PASTA LOCAL" : "ACERVO DEMONSTRATIVO"; color: tree.paletteModel.muted; font.pixelSize: 9 }
         CommandButton { paletteModel: tree.paletteModel; glyph: "disk"; text: "Biblioteca local"; navigation: true; highlightedAction: tree.activeCategory === "Tudo"; Layout.fillWidth: true; onClicked: tree.categoryChosen("Tudo") }
         Repeater {
-            model: ["Documentos", "Imagens", "Vídeos", "Áudios", "Pastas", "Outros"]
+            model: tree.realFolder ? ["Documentos", "Imagens", "Vídeos", "Áudios", "Outros"] : ["Documentos", "Imagens", "Vídeos", "Áudios", "Pastas", "Outros"]
             delegate: CommandButton {
                 required property string modelData
                 paletteModel: tree.paletteModel
@@ -28,6 +29,6 @@ SectionPanel {
             }
         }
         Item { Layout.fillHeight: true }
-        Label { text: "Estrutura virtual"; color: tree.paletteModel.muted; font.pixelSize: 10 }
+        Label { text: "Categorias, não subpastas"; color: tree.paletteModel.muted; font.pixelSize: 10 }
     }
 }

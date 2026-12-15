@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs
 
 ApplicationWindow {
     id: win
@@ -236,9 +237,15 @@ ApplicationWindow {
         "art": ""
     }
 ]
-    readonly property var filteredFiles: demoFiles.filter(function(f) {
+    readonly property bool realFolder: catalogController.folder !== ""
+    readonly property var activeFiles: realFolder ? catalogController.files : demoFiles
+    property int tileSize: 108
+    property bool reverseOrder: false
+    readonly property var filteredFiles: activeFiles.filter(function(f) {
         return (win.category === "Tudo" || f.category === win.category)
             && f.name.toLowerCase().indexOf(win.query.toLowerCase()) !== -1
+    }).sort(function(a, b) {
+        return (win.reverseOrder ? -1 : 1) * a.name.localeCompare(b.name)
     })
     readonly property var selectedFile: filteredFiles.find(function(f) { return f.name === win.selectedName }) || null
     readonly property string selectedType: selectedFile ? selectedFile.kind : ""
@@ -247,6 +254,19 @@ ApplicationWindow {
             selectedName = ""
     }
     Theme { id: theme }
+    FolderDialog {
+        id: folderPicker
+        title: "Escolher pasta para leitura"
+        onAccepted: catalogController.openFolder(selectedFolder)
+    }
+    Connections {
+        target: catalogController
+        function onFolderChanged() {
+            win.selectedName = ""
+            win.query = ""
+            win.category = "Tudo"
+        }
+    }
     function chooseTemplate(value) {
         if (["graphite","cyber","glass"].indexOf(value) !== -1)
             templateId = value
@@ -314,16 +334,16 @@ ApplicationWindow {
                         ColumnLayout {
                             anchors.fill: parent; anchors.margins: 10; spacing: 6
                             Label { text: "Biblioteca local"; color: theme.foreground; font.bold: true }
-                            Label { text: win.demoFiles.length + " itens sintéticos"; color: theme.muted; font.pixelSize: 11 }
+                            Label { text: win.realFolder ? catalogController.total + " arquivos" : win.demoFiles.length + " itens sintéticos"; color: theme.muted; font.pixelSize: 11 }
                             Rectangle {
                                 Layout.fillWidth: true; height: 5; radius: 2; color: theme.raised
-                                Rectangle { width: parent.width * .68; height: parent.height; radius: 2; color: theme.accent }
+                                Rectangle { width: parent.width * (win.realFolder ? (catalogController.total ? catalogController.files.length / catalogController.total : 0) : 1); height: parent.height; radius: 2; color: theme.accent }
                             }
-                            Label { text: "Modo demonstração"; color: theme.accent; font.pixelSize: 10 }
+                            Label { text: win.realFolder ? "Leitura local" : "Modo demonstração"; color: theme.accent; font.pixelSize: 10 }
                         }
                     }
                     Item { Layout.fillHeight: true }
-                    Label { text: "Sem acesso à biblioteca real"; color: theme.muted; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Label { text: win.realFolder ? "Somente leitura da pasta escolhida" : "Sem acesso à biblioteca real"; color: theme.muted; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 }
             }
             ColumnLayout {
@@ -341,13 +361,13 @@ ApplicationWindow {
                         RowLayout {
                             Label { text: win.currentPage; color: theme.foreground; font.pixelSize: 20; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            CommandButton { paletteModel: theme; glyph: "folder"; text: "Escolher pasta"; enabled: false }
+                            CommandButton { paletteModel: theme; glyph: "folder"; text: "Escolher pasta"; enabled: !catalogController.busy; onClicked: folderPicker.open() }
                             CommandButton { paletteModel: theme; glyph: "grid"; text: "Analisar"; enabled: false }
                             CommandButton { paletteModel: theme; glyph: "layers"; text: "Organizar"; enabled: false }
                         }
                         RowLayout {
                             IconGlyph { glyph: "folder"; paletteModel: theme }
-                            Label { text: "Acervo  ›  Demonstração  ›  " + win.category; color: theme.muted; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
+                            Label { text: (win.realFolder ? catalogController.folder : "Acervo  ›  Demonstração") + "  ›  " + win.category; color: theme.muted; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
                             IconGlyph { glyph: "search"; paletteModel: theme }
                             TextField {
                                 objectName: "searchField"
@@ -373,6 +393,7 @@ ApplicationWindow {
                         visible: win.width >= 1200
                         paletteModel: theme
                         activeCategory: win.category
+                        realFolder: win.realFolder
                         Layout.preferredWidth: 164
                         Layout.fillHeight: true
                         onCategoryChosen: function(value) { win.chooseCategory(value) }
@@ -407,14 +428,35 @@ ApplicationWindow {
                                 }
                             }
                             Rectangle { Layout.fillWidth: true; height: 1; color: theme.border }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Label { text: "Ordenar por nome"; color: theme.muted; font.pixelSize: 11 }
+                                CommandButton { paletteModel: theme; text: win.reverseOrder ? "Z–A" : "A–Z"; onClicked: win.reverseOrder = !win.reverseOrder }
+                                Item { Layout.fillWidth: true }
+                                IconGlyph { glyph: "grid"; paletteModel: theme }
+                                Slider {
+                                    objectName: "tileSlider"
+                                    from: 90; to: 170; stepSize: 10
+                                    value: win.tileSize
+                                    onMoved: win.tileSize = Math.round(value)
+                                    Layout.preferredWidth: 105
+                                }
+                            }
+                            Label {
+                                visible: catalogController.message !== ""
+                                text: catalogController.message
+                                color: theme.accent
+                                wrapMode: Text.Wrap
+                                Layout.fillWidth: true
+                            }
                             GridView {
                                 objectName: "fileGrid"
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 clip: true
                                 model: win.filteredFiles
-                                cellWidth: Math.floor(width / Math.max(1,Math.floor(width / 108)))
-                                cellHeight: 132
+                                cellWidth: Math.floor(width / Math.max(1,Math.floor(width / win.tileSize)))
+                                cellHeight: win.tileSize + 24
                                 ScrollBar.vertical: ScrollBar {}
                                 delegate: FileCard {
                                     required property var modelData
@@ -426,12 +468,22 @@ ApplicationWindow {
                                     onClicked: win.selectedName = modelData.name
                                 }
                             }
-                            Label { text: win.filteredFiles.length + " itens exibidos  ·  " + (win.selectedFile ? "1 selecionado" : "Nenhum selecionado"); color: theme.muted; font.pixelSize: 11 }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Label {
+                                    text: win.filteredFiles.length + " exibidos" + (win.realFolder ? " / " + catalogController.total + " na pasta" : "") + "  ·  " + (win.selectedFile ? "1 selecionado" : "Nenhum selecionado")
+                                    color: theme.muted; font.pixelSize: 11
+                                    Layout.fillWidth: true; elide: Text.ElideRight
+                                }
+                                CommandButton { paletteModel: theme; text: "Carregar mais"; visible: win.realFolder && catalogController.hasMore; enabled: !catalogController.busy; onClicked: catalogController.loadMore() }
+                                CommandButton { paletteModel: theme; text: "Demonstração"; visible: win.realFolder; enabled: !catalogController.busy; onClicked: catalogController.showDemo() }
+                            }
                         }
                     }
                     Inspector {
                         paletteModel: theme
                         file: win.selectedFile
+                        realFolder: win.realFolder
                         Layout.preferredWidth: 256
                         Layout.fillHeight: true
                     }
@@ -460,7 +512,7 @@ ApplicationWindow {
             RowLayout {
                 anchors.fill: parent
                 anchors.margins: 7
-                Label { text: "●  Modo visual — operações reais desativadas"; color: theme.accent; font.pixelSize: 11 }
+                Label { text: win.realFolder ? "●  Leitura local — movimentações desativadas" : "●  Modo visual — operações reais desativadas"; color: theme.accent; font.pixelSize: 11 }
                 Item { Layout.fillWidth: true }
                 Label { text: "ArchivIA V3  ·  Desenvolvimento"; color: theme.muted; font.pixelSize: 11 }
             }

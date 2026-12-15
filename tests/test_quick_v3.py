@@ -9,7 +9,7 @@ class QuickV3Tests(unittest.TestCase):
     def test_load_and_switch_templates(self):
         code = """
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtCore import QObject, QSettings
+from PySide6.QtCore import QObject, QSettings, QUrl, QEventLoop, QTimer
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from archivia.quick import create_engine
@@ -40,6 +40,28 @@ root.setProperty('category', 'Tudo')
 root.setProperty('query', 'Inventário')
 app.processEvents()
 assert grid.property('count') == 1
+folder = Path(tmp.name) / 'media'
+folder.mkdir()
+(folder / 'exemplo.jpg').write_bytes(b'synthetic test')
+(folder / 'manual.pdf').write_bytes(b'synthetic test')
+(folder / 'nested').mkdir()
+(folder / 'nested' / 'hidden.txt').write_text('not indexed')
+controller = engine.rootContext().contextProperty('catalogController')
+controller.openFolder(QUrl.fromLocalFile(str(folder)))
+loop = QEventLoop()
+controller.busyChanged.connect(loop.quit)
+QTimer.singleShot(5000, loop.quit)
+if controller.property('busy'):
+    loop.exec()
+assert not controller.property('busy')
+app.processEvents()
+assert controller.property('total') == 2
+assert grid.property('count') == 2
+assert root.property('realFolder')
+assert (folder / 'exemplo.jpg').read_bytes() == b'synthetic test'
+controller.showDemo()
+app.processEvents()
+assert grid.property('count') == 24
 root.setProperty('currentPage', 'Configurações')
 app.processEvents()
 assert not grid.property('visible')
@@ -56,3 +78,6 @@ tmp.cleanup()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn("ReferenceError", result.stderr)
         self.assertNotIn("TypeError", result.stderr)
+        self.assertNotIn("Binding loop", result.stderr)
+        self.assertNotIn("Cannot assign", result.stderr)
+        self.assertNotIn("Cannot open", result.stderr)

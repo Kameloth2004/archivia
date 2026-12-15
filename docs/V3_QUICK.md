@@ -1,6 +1,6 @@
 # V3 — protótipo visual independente
 
-Executar `archivia-v3` após instalar `pip install -e ".[gui]"`. A entrada `archivia-gui` mantém a interface legada. Nenhum dado pessoal ou serviço real é acessado pelo protótipo; os cartões são sintéticos e comandos reais desabilitados.
+Executar `archivia-v3` após instalar `pip install -e ".[gui]"`. A entrada `archivia-gui` mantém a interface legada. Inicialmente, o protótipo usa dados sintéticos; a leitura local exige seleção explícita de pasta. Operações de organização e análise continuam desabilitadas.
 
 Aparência: Graphite Pro, Cyber Neon e Glass Light compartilham a estrutura inicial. Configurações → Aparência e seletor superior alteram a mesma propriedade. A preferência é gravada em QSettings, namespace ArchivIA / ArchivIA V3, separado da V2; valores desconhecidos retornam a Graphite Pro. Capturas e testes não usam configurações pessoais.
 
@@ -11,3 +11,7 @@ Componentes compartilhados: Theme.qml, CommandButton.qml, SectionPanel.qml. Graf
 ## Segundo incremento visual
 
 Árvore virtual de categorias, grade de 24 itens sintéticos, ícones SVG próprios, ilustrações vetoriais de mídia, painel Inspector compartilhado e filtros/seleção. As ilustrações são placeholders, não miniaturas de arquivos reais. A pasta visual é virtual. Os controles de análise/organização continuam desativados. Testes verificam filtros, descarte de seleção obsoleta e persistência de tema. SVGs incluídos no pacote Python. A estrutura ainda é compartilhada entre as três paletas; acabamento específico e integração real permanecem pendentes.
+
+## Terceiro incremento
+
+IconGlyph usa Item com Image interno: evita escrever implicitHeight/implicitWidth somente leitura. A nova ponte QuickCatalog reutiliza inventory(..., recursive=False) em uma thread; lista apenas arquivos da pasta escolhida, sem conteúdo, recursão, SQLite ou mutações. Publica 120 registros por página; o filtro e a ordenação abrangem as páginas carregadas, não o acervo inteiro. A varredura inicial mantém metadados da pasta em RAM; acervos enormes exigirão avaliação posterior. É possível retornar ao modo sintético. As categorias não são diretórios reais; miniaturas reais, navegação física, metadados internos e demais serviços ainda não foram conectados. Teste QML inclui fixture de leitura local e retorno à demonstração. Captura rejeita imagens uniformes ou quase vazias.
