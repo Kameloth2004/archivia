@@ -1,5 +1,5 @@
 # src/archivia/quick.py
 
-- create_engine · function · L8-L39 — def create_engine(settings=None, database=None)
-- save_template · function · L32-L36 — def save_template()
-- main · function · L42-L50 — def main()
+- create_engine · function · L8-L42 — def create_engine(settings=None, database=None)
+- save_template · function · L35-L39 — def save_template()
+- main · function · L45-L53 — def main()

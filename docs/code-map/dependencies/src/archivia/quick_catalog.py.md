@@ -136,7 +136,7 @@
 
 ## Relações de entrada
 
-- src/archivia/quick.py#create_engine [src/archivia/quick.py:L8-L39] --calls (inferred)--> src/archivia/quick_catalog.py#QuickCatalog [src/archivia/quick_catalog.py:L114-L399]
+- src/archivia/quick.py#create_engine [src/archivia/quick.py:L8-L42] --calls (inferred)--> src/archivia/quick_catalog.py#QuickCatalog [src/archivia/quick_catalog.py:L114-L399]
 - src/archivia/quick_catalog.py [src/archivia/quick_catalog.py:L1-L400] --contains (extracted)--> src/archivia/quick_catalog.py#QuickCatalog [src/archivia/quick_catalog.py:L114-L399]
 - src/archivia/quick_catalog.py [src/archivia/quick_catalog.py:L1-L400] --contains (extracted)--> src/archivia/quick_catalog.py#_ScanEvents [src/archivia/quick_catalog.py:L94-L96]
 - src/archivia/quick_catalog.py [src/archivia/quick_catalog.py:L1-L400] --contains (extracted)--> src/archivia/quick_catalog.py#_ScanTask [src/archivia/quick_catalog.py:L99-L111]

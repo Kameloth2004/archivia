@@ -44,6 +44,7 @@
 - src/archivia/planner.py#propose_date_moves [src/archivia/planner.py:L240-L380] --calls (extracted)--> src/archivia/planner.py#_contains_symlink [src/archivia/planner.py:L19-L21]
 - src/archivia/planner.py#propose_moves [src/archivia/planner.py:L24-L114] --calls (extracted)--> src/archivia/planner.py#_contains_symlink [src/archivia/planner.py:L19-L21]
 - src/archivia/planner.py#summarize_consolidation [src/archivia/planner.py:L118-L237] --calls (extracted)--> src/archivia/planner.py#_contains_symlink [src/archivia/planner.py:L19-L21]
+- src/archivia/quick_organization.py#QuickOrganization._validate_scope [src/archivia/quick_organization.py:L126-L134] --calls (inferred)--> src/archivia/planner.py#_contains_symlink [src/archivia/planner.py:L19-L21]
 - src/archivia/recursive_plan.py#propose_recursive_consolidation [src/archivia/recursive_plan.py:L22-L173] --calls (inferred)--> src/archivia/planner.py#_contains_symlink [src/archivia/planner.py:L19-L21]
 - src/archivia/verified_copy.py#_validate_plan [src/archivia/verified_copy.py:L79-L123] --calls (inferred)--> src/archivia/planner.py#propose_moves [src/archivia/planner.py:L24-L114]
 - tests/test_executor.py#ExecutorTests._setup [tests/test_executor.py:L13-L23] --calls (inferred)--> src/archivia/planner.py#propose_moves [src/archivia/planner.py:L24-L114]

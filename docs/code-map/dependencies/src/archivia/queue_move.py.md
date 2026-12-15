@@ -18,6 +18,7 @@
 
 - src/archivia/gui_worker.py#QueryWorker.run [src/archivia/gui_worker.py:L81-L210] --calls (inferred)--> src/archivia/queue_move.py#move_queue_approved [src/archivia/queue_move.py:L17-L94]
 - src/archivia/queue_move.py [src/archivia/queue_move.py:L1-L95] --contains (extracted)--> src/archivia/queue_move.py#move_queue_approved [src/archivia/queue_move.py:L17-L94]
+- src/archivia/quick_organization.py#QuickOrganization.execute.operation [src/archivia/quick_organization.py:L202-L222] --calls (inferred)--> src/archivia/queue_move.py#move_queue_approved [src/archivia/queue_move.py:L17-L94]
 - tests/test_duplicate_basename_queue_v2.py#AmbiguousBasenameQueueTests.test_legacy_plan_ambiguous_item_is_safe_block_not_fatal_error [tests/test_duplicate_basename_queue_v2.py:L56-L77] --calls (inferred)--> src/archivia/queue_move.py#move_queue_approved [src/archivia/queue_move.py:L17-L94]
 - tests/test_duplicate_basename_queue_v2.py#AmbiguousBasenameQueueTests.test_plan_blocks_all_ambiguous_sources_and_moves_remaining [tests/test_duplicate_basename_queue_v2.py:L32-L54] --calls (inferred)--> src/archivia/queue_move.py#move_queue_approved [src/archivia/queue_move.py:L17-L94]
 - tests/test_large_moves.py#LargeFileMoveTests.test_large_audio_queue_continues_through_safe_collision [tests/test_large_moves.py:L57-L79] --calls (inferred)--> src/archivia/queue_move.py#move_queue_approved [src/archivia/queue_move.py:L17-L94]

@@ -67,6 +67,7 @@
 - src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282] --calls (inferred)--> src/archivia/duplicates.py#_is_symlink_component [src/archivia/duplicates.py:L23-L27]
 - src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282] --calls (inferred)--> src/archivia/duplicates.py#_sha256_checked [src/archivia/duplicates.py:L45-L76]
 - src/archivia/move_executor.py#preview_conflict_move [src/archivia/move_executor.py:L37-L80] --calls (inferred)--> src/archivia/duplicates.py#_is_symlink_component [src/archivia/duplicates.py:L23-L27]
+- src/archivia/quick_library.py#QuickLibrary.findDuplicates [src/archivia/quick_library.py:L168-L176] --calls (inferred)--> src/archivia/duplicates.py#verify_snapshot_duplicate_candidates [src/archivia/duplicates.py:L226-L406]
 - tests/test_duplicates.py#DuplicateHashTests.test_changed_or_missing_sources_are_not_reported_equal [tests/test_duplicates.py:L81-L90] --calls (inferred)--> src/archivia/duplicates.py#verify_duplicate_hashes [src/archivia/duplicates.py:L79-L219]
 - tests/test_duplicates.py#DuplicateHashTests.test_identifies_same_bytes_across_names_and_zero_byte_files [tests/test_duplicates.py:L25-L49] --calls (inferred)--> src/archivia/duplicates.py#verify_duplicate_hashes [src/archivia/duplicates.py:L79-L219]
 - tests/test_duplicates.py#DuplicateHashTests.test_limits_skip_large_files_and_incomplete_sample [tests/test_duplicates.py:L51-L64] --calls (inferred)--> src/archivia/duplicates.py#verify_duplicate_hashes [src/archivia/duplicates.py:L79-L219]

@@ -45,6 +45,8 @@
 - src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282] --calls (extracted)--> src/archivia/move_executor.py#MoveSkippedError [src/archivia/move_executor.py:L28-L33]
 - src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282] --calls (extracted)--> src/archivia/move_executor.py#preview_conflict_move [src/archivia/move_executor.py:L37-L80]
 - src/archivia/queue_move.py#move_queue_approved [src/archivia/queue_move.py:L17-L94] --calls (inferred)--> src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282]
+- src/archivia/quick_organization.py#QuickOrganization.execute.operation [src/archivia/quick_organization.py:L202-L222] --calls (inferred)--> src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282]
+- src/archivia/quick_organization.py#QuickOrganization.inspectConflict [src/archivia/quick_organization.py:L164-L170] --calls (inferred)--> src/archivia/move_executor.py#preview_conflict_move [src/archivia/move_executor.py:L37-L80]
 - tests/test_conflict_move.py#ConflictMoveTests.move [tests/test_conflict_move.py:L44-L49] --calls (inferred)--> src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282]
 - tests/test_conflict_move.py#ConflictMoveTests.preview [tests/test_conflict_move.py:L38-L42] --calls (inferred)--> src/archivia/move_executor.py#preview_conflict_move [src/archivia/move_executor.py:L37-L80]
 - tests/test_large_moves.py#LargeFileMoveTests.test_large_video_conflict_hash_and_alternative [tests/test_large_moves.py:L81-L95] --calls (inferred)--> src/archivia/move_executor.py#preview_conflict_move [src/archivia/move_executor.py:L37-L80]
