@@ -8,7 +8,7 @@ import unittest
 class QuickV3Tests(unittest.TestCase):
     def test_load_and_switch_templates(self):
         code = """
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QImage
 from PySide6.QtCore import QObject, QSettings, QUrl, QEventLoop, QTimer
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -42,7 +42,10 @@ app.processEvents()
 assert grid.property('count') == 1
 folder = Path(tmp.name) / 'media'
 folder.mkdir()
-(folder / 'exemplo.jpg').write_bytes(b'synthetic test')
+img = QImage(32, 24, QImage.Format.Format_RGB32)
+img.fill(0xff336699)
+assert img.save(str(folder / 'exemplo.jpg'))
+original = (folder / 'exemplo.jpg').read_bytes()
 (folder / 'manual.pdf').write_bytes(b'synthetic test')
 (folder / 'nested').mkdir()
 (folder / 'nested' / 'hidden.txt').write_text('not indexed')
@@ -55,10 +58,24 @@ if controller.property('busy'):
     loop.exec()
 assert not controller.property('busy')
 app.processEvents()
-assert controller.property('total') == 2
-assert grid.property('count') == 2
+assert controller.property('total') == 3
+assert grid.property('count') == 3
+assert controller.property('directories') == ['nested']
+assert not controller.property('canGoUp')
 assert root.property('realFolder')
-assert (folder / 'exemplo.jpg').read_bytes() == b'synthetic test'
+assert (folder / 'exemplo.jpg').read_bytes() == original
+controller.enterFolder('nested')
+if controller.property('busy'):
+    loop.exec()
+assert controller.property('canGoUp')
+assert controller.property('total') == 1
+controller.goUp()
+if controller.property('busy'):
+    loop.exec()
+assert not controller.property('canGoUp')
+assert controller.property('total') == 3
+controller.enterFolder('..')
+assert not controller.property('busy')
 controller.showDemo()
 app.processEvents()
 assert grid.property('count') == 24

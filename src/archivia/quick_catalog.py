@@ -1,16 +1,20 @@
 """Read-only adapter for the Qt Quick explorer.
 
 Reuse the V2 inventory and its extension classification. No database,
-recursive scan, content decoding, or file mutation is performed here.
+recursive scan or file mutation is performed here. Thumbnails are delegated.
 """
 from __future__ import annotations
 
 import os
 from pathlib import Path
+from uuid import uuid4
 
 from PySide6.QtCore import QObject, Property, QRunnable, QThreadPool, QUrl, Signal, Slot
 
 from .inventory import inventory
+from .explorer_paths import _junction, safe_directory
+from .file_identity import file_identity
+from .quick_thumbnails import IMAGE_EXTENSIONS, MAX_BYTES
 
 PAGE_SIZE = 120
 _STYLE = {
@@ -35,16 +39,42 @@ def _format_size(value: int) -> str:
     raise AssertionError("unreachable")
 
 
-def read_folder(path: Path) -> tuple[list[dict], int]:
+def read_folder(path: Path, root: Path | None = None):
     """Map existing inventory records to presentation data, non-recursively."""
-    path = Path(path)
-    if path.is_symlink() or getattr(os.path, "isjunction", lambda _: False)(path):
-        raise ValueError("Selecione uma pasta real, não um link.")
+    path = Path(path).absolute()
+    root = Path(root or path).absolute()
+    if safe_directory(root, path) is None:
+        raise ValueError("Selecione uma pasta real dentro da origem.")
     report = inventory(path, recursive=False)
     rows = []
+    thumbnails = {}
+    generation = uuid4().hex
+    errors = len(report["errors"])
+    with os.scandir(path) as entries:
+        for entry in entries:
+            try:
+                candidate = Path(entry.path)
+                if entry.is_dir(follow_symlinks=False) and safe_directory(root, candidate) is not None:
+                    rows.append({"name": entry.name, "kind": "PASTA", "category": "Pastas",
+                                 "icon": "folder", "tone": "#a67936", "size": "—",
+                                 "art": "", "thumbnail": "", "modified": ""})
+            except OSError:
+                errors += 1
+    rows.sort(key=lambda row: row["name"].casefold())
     for record in report["files"]:
         category, icon, tone = _STYLE.get(record["category"], _DEFAULT_STYLE)
+        source = path / record["path"]
+        thumbnail = ""
+        if record["extension"] in IMAGE_EXTENSIONS and record["size_bytes"] <= MAX_BYTES:
+            try:
+                if not source.is_symlink() and not _junction(source) and source.is_file():
+                    key = generation + "-" + str(len(thumbnails))
+                    thumbnails[key] = (root, source, file_identity(source.stat(follow_symlinks=False)))
+                    thumbnail = "image://quickthumb/" + key
+            except OSError:
+                errors += 1
         rows.append({
+            "thumbnail": thumbnail,
             "name": record["path"],
             "kind": record["extension"].lstrip(".").upper() or "ARQUIVO",
             "category": category,
@@ -54,25 +84,26 @@ def read_folder(path: Path) -> tuple[list[dict], int]:
             "art": "",
             "modified": record["modified_utc"],
         })
-    return rows, len(report["errors"])
+    return rows, errors, thumbnails
 
 
 class _ScanEvents(QObject):
-    finished = Signal(object, object, str)
+    finished = Signal(object, str)
 
 
 class _ScanTask(QRunnable):
-    def __init__(self, folder: Path, events: _ScanEvents):
+    def __init__(self, folder: Path, root: Path, events: _ScanEvents):
         super().__init__()
         self.folder = folder
+        self.root = root
         self.events = events
 
     def run(self):
         try:
-            rows, errors = read_folder(self.folder)
-            self.events.finished.emit((str(self.folder), rows, errors), None, "")
+            rows, errors, thumbnails = read_folder(self.folder, self.root)
+            self.events.finished.emit((str(self.folder), str(self.root), rows, errors, thumbnails), "")
         except Exception as exc:
-            self.events.finished.emit(None, None, str(exc))
+            self.events.finished.emit(None, str(exc))
 
 
 class QuickCatalog(QObject):
@@ -83,9 +114,11 @@ class QuickCatalog(QObject):
     busyChanged = Signal()
     messageChanged = Signal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, thumbnails=None):
         super().__init__(parent)
         self._folder = ""
+        self._root = ""
+        self._thumbnails = thumbnails
         self._rows = []
         self._limit = PAGE_SIZE
         self._busy = False
@@ -98,6 +131,14 @@ class QuickCatalog(QObject):
     @Property(str, notify=folderChanged)
     def folder(self):
         return self._folder
+
+    @Property(bool, notify=folderChanged)
+    def canGoUp(self):
+        return bool(self._folder and self._root and self._folder != self._root)
+
+    @Property("QVariantList", notify=changed)
+    def directories(self):
+        return [row["name"] for row in self.files if row["kind"] == "PASTA"]
 
     @Property("QVariantList", notify=changed)
     def files(self):
@@ -130,17 +171,41 @@ class QuickCatalog(QObject):
         if not url.isLocalFile() or not url.toLocalFile():
             self._set_message("Selecione uma pasta local válida.")
             return
-        folder = Path(url.toLocalFile())
+        folder = Path(url.toLocalFile()).absolute()
+        self._start(folder, folder)
+
+    def _start(self, folder, root):
+        if self._busy:
+            return
         self._busy = True
         self.busyChanged.emit()
         self._set_message("Lendo metadados da pasta...")
-        self._pool.start(_ScanTask(folder, self._events))
+        self._pool.start(_ScanTask(folder, root, self._events))
+
+    @Slot(str)
+    def enterFolder(self, name):
+        if not self._folder or not any(row["name"] == name and row["kind"] == "PASTA" for row in self.files):
+            return
+        self._start(Path(self._folder) / name, Path(self._root))
+
+    @Slot()
+    def goUp(self):
+        if self.canGoUp:
+            self._start(Path(self._folder).parent, Path(self._root))
+
+    @Slot()
+    def refresh(self):
+        if self._folder:
+            self._start(Path(self._folder), Path(self._root))
 
     @Slot()
     def showDemo(self):
         if self._busy:
             return
         self._folder = ""
+        self._root = ""
+        if self._thumbnails is not None:
+            self._thumbnails.replace({})
         self._rows = []
         self._limit = PAGE_SIZE
         self._set_message("")
@@ -153,12 +218,14 @@ class QuickCatalog(QObject):
             self._limit += PAGE_SIZE
             self.changed.emit()
 
-    @Slot(object, object, str)
-    def _finished(self, result, _unused, error):
+    @Slot(object, str)
+    def _finished(self, result, error):
         if result is None:
             self._set_message("Não foi possível ler a pasta: " + error)
         else:
-            self._folder, self._rows, errors = result
+            self._folder, self._root, self._rows, errors, thumbnails = result
+            if self._thumbnails is not None:
+                self._thumbnails.replace(thumbnails)
             self._limit = PAGE_SIZE
             self.folderChanged.emit()
             self.changed.emit()

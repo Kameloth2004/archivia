@@ -17,8 +17,19 @@ Item {
             fillMode: Image.PreserveAspectCrop
         }
     }
+    Image {
+        id: realPreview
+        anchors.fill: parent
+        source: art.file && art.file.thumbnail ? art.file.thumbnail : ""
+        asynchronous: true
+        cache: false
+        sourceSize.width: 320
+        sourceSize.height: 320
+        fillMode: Image.PreserveAspectFit
+        visible: status === Image.Ready
+    }
     Rectangle {
-        visible: !art.file || !art.file.art
+        visible: (!art.file || !art.file.art) && realPreview.status !== Image.Ready
         anchors.centerIn: parent
         width: Math.min(parent.width * .67, parent.height * .78)
         height: Math.min(parent.height * .85, width * 1.22)

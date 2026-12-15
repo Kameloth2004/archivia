@@ -334,7 +334,7 @@ ApplicationWindow {
                         ColumnLayout {
                             anchors.fill: parent; anchors.margins: 10; spacing: 6
                             Label { text: "Biblioteca local"; color: theme.foreground; font.bold: true }
-                            Label { text: win.realFolder ? catalogController.total + " arquivos" : win.demoFiles.length + " itens sintéticos"; color: theme.muted; font.pixelSize: 11 }
+                            Label { text: win.realFolder ? catalogController.total + " itens" : win.demoFiles.length + " itens sintéticos"; color: theme.muted; font.pixelSize: 11 }
                             Rectangle {
                                 Layout.fillWidth: true; height: 5; radius: 2; color: theme.raised
                                 Rectangle { width: parent.width * (win.realFolder ? (catalogController.total ? catalogController.files.length / catalogController.total : 0) : 1); height: parent.height; radius: 2; color: theme.accent }
@@ -366,6 +366,8 @@ ApplicationWindow {
                             CommandButton { paletteModel: theme; glyph: "layers"; text: "Organizar"; enabled: false }
                         }
                         RowLayout {
+                            CommandButton { paletteModel: theme; text: "↑"; visible: win.realFolder; enabled: catalogController.canGoUp && !catalogController.busy; onClicked: catalogController.goUp() }
+                            CommandButton { paletteModel: theme; text: "Atualizar"; visible: win.realFolder; enabled: !catalogController.busy; onClicked: catalogController.refresh() }
                             IconGlyph { glyph: "folder"; paletteModel: theme }
                             Label { text: (win.realFolder ? catalogController.folder : "Acervo  ›  Demonstração") + "  ›  " + win.category; color: theme.muted; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
                             IconGlyph { glyph: "search"; paletteModel: theme }
@@ -394,6 +396,8 @@ ApplicationWindow {
                         paletteModel: theme
                         activeCategory: win.category
                         realFolder: win.realFolder
+                        directories: catalogController.directories
+                        onFolderChosen: function(name) { catalogController.enterFolder(name) }
                         Layout.preferredWidth: 164
                         Layout.fillHeight: true
                         onCategoryChosen: function(value) { win.chooseCategory(value) }
@@ -466,6 +470,7 @@ ApplicationWindow {
                                     height: GridView.view.cellHeight - 4
                                     chosen: win.selectedName === modelData.name
                                     onClicked: win.selectedName = modelData.name
+                                    onDoubleClicked: { if (win.realFolder && modelData.kind === "PASTA") catalogController.enterFolder(modelData.name) }
                                 }
                             }
                             RowLayout {

@@ -15,3 +15,7 @@ Componentes compartilhados: Theme.qml, CommandButton.qml, SectionPanel.qml. Graf
 ## Terceiro incremento
 
 IconGlyph usa Item com Image interno: evita escrever implicitHeight/implicitWidth somente leitura. A nova ponte QuickCatalog reutiliza inventory(..., recursive=False) em uma thread; lista apenas arquivos da pasta escolhida, sem conteúdo, recursão, SQLite ou mutações. Publica 120 registros por página; o filtro e a ordenação abrangem as páginas carregadas, não o acervo inteiro. A varredura inicial mantém metadados da pasta em RAM; acervos enormes exigirão avaliação posterior. É possível retornar ao modo sintético. As categorias não são diretórios reais; miniaturas reais, navegação física, metadados internos e demais serviços ainda não foram conectados. Teste QML inclui fixture de leitura local e retorno à demonstração. Captura rejeita imagens uniformes ou quase vazias.
+
+## Quarto incremento
+
+Subpastas reais, subida limitada à origem escolhida, atualização manual e miniaturas de imagens via QuickThumbnails/Qt Quick. O helper safe_directory foi extraído do Explorador legado para compartilhamento, sem alterar sua lógica. O provedor utiliza decode_preview, limita bytes/pixels, revalida identidade antes e depois e descarta identificadores de pastas anteriores. Sem gravação em arquivos pessoais. A lista mantém metadados em RAM; filtros e subpastas visíveis continuam limitados às páginas carregadas. Vídeos e áudios ainda usam ícones; a captura usa somente dados sintéticos. Testes de navegação e leitura atualizados.

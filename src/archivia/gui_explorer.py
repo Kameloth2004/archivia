@@ -13,6 +13,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QDir, QFileInfo, QSize, Qt, QObject, QRunnable, QThreadPool, Signal, QTimer
 from PySide6.QtGui import QIcon, QImageReader, QPixmap, QImage
+from .explorer_paths import _junction, safe_directory
 from .metadata import read_file_metadata
 from .metadata.reader import format_metadata_report
 from .gui_metadata_raw import RawMetadataDialog
@@ -36,37 +37,6 @@ _CACHE_LIMIT = 128
 _IMAGE_EXTENSIONS = frozenset(
     (".jpg", ".jpeg", ".jfif", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".avif")
 )
-
-
-def _junction(path: Path) -> bool:
-    return bool(getattr(os.path, "isjunction", lambda _p: False)(path))
-
-
-def safe_directory(root: Path, candidate: Path) -> Path | None:
-    """Somente pastas reais dentro da origem, sem symlinks/junctions."""
-    try:
-        if root.is_symlink() or _junction(root) or not root.is_dir():
-            return None
-        if candidate.is_symlink() or _junction(candidate) or not candidate.is_dir():
-            return None
-        # Verificar componentes ANTES de resolve(): resolve() ocultaria
-        # symlinks/junctions existentes nos diretórios intermediários.
-        base = root.expanduser().absolute()
-        proposed = candidate.expanduser().absolute()
-        segments = proposed.relative_to(base).parts
-        if ".." in segments:
-            return None
-        current = base
-        for segment in segments:
-            current = current / segment
-            if current.is_symlink() or _junction(current):
-                return None
-        canonical_root = base.resolve(strict=True)
-        canonical_target = current.resolve(strict=True)
-        canonical_target.relative_to(canonical_root)
-        return canonical_target
-    except (ValueError, OSError, RuntimeError):
-        return None
 
 
 class _ThumbnailEvents(QObject):

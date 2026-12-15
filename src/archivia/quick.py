@@ -9,9 +9,12 @@ def create_engine(settings=None):
     from PySide6.QtQml import QQmlApplicationEngine
 
     from .quick_catalog import QuickCatalog
+    from .quick_thumbnails import QuickThumbnails
 
     engine = QQmlApplicationEngine()
-    controller = QuickCatalog(engine)
+    thumbnails = QuickThumbnails()
+    engine.addImageProvider('quickthumb', thumbnails)
+    controller = QuickCatalog(engine, thumbnails)
     engine.rootContext().setContextProperty("catalogController", controller)
     warnings = []
     engine.warnings.connect(lambda messages: warnings.extend(m.toString() for m in messages))
