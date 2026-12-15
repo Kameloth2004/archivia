@@ -78,6 +78,7 @@ def read_folder(path: Path, root: Path | None = None):
         rows.append({
             "thumbnail": thumbnail,
             "ref": key,
+            "canRestore": bool(key and record["extension"] in IMAGE_EXTENSIONS),
             "name": record["path"],
             "kind": record["extension"].lstrip(".").upper() or "ARQUIVO",
             "category": category,
@@ -119,6 +120,7 @@ class QuickCatalog(QObject):
     messageChanged = Signal()
     metadataChanged = Signal()
     videoChanged = Signal()
+    dialogChanged = Signal()
 
     def __init__(self, parent=None, thumbnails=None):
         super().__init__(parent)
@@ -142,6 +144,58 @@ class QuickCatalog(QObject):
         self._video_generation = 0
         self._video_request = None
         self._video_message = ""
+        self._dialog_busy = False
+
+    @Property(bool, notify=dialogChanged)
+    def dialogBusy(self):
+        return self._dialog_busy
+
+    def _item_for_name(self, name):
+        if self._thumbnails is None:
+            return None
+        row = next((r for r in self.files if r["name"] == name and r.get("ref")), None)
+        return self._thumbnails.item(row["ref"]) if row else None
+
+    def _run_dialog(self, action, name, names=()):
+        if self._busy or self._dialog_busy:
+            return
+        item = self._item_for_name(name)
+        if not valid_item(item):
+            self._set_message("Arquivo indisponível. Atualize a pasta.")
+            return
+        self._dialog_busy = True
+        self.dialogChanged.emit()
+        self._reset_video()
+        try:
+            from . import quick_dialogs
+            if action == "preview":
+                items = []
+                seen = set()
+                for entry in names:
+                    if not isinstance(entry, str) or entry in seen:
+                        continue
+                    seen.add(entry)
+                    candidate = self._item_for_name(entry)
+                    if candidate is not None:
+                        items.append(candidate)
+                quick_dialogs.open_preview(item, items)
+                self._set_message("")
+            else:
+                quick_dialogs.open_restoration(item)
+                self._set_message("Se exportou uma imagem ou projeto, atualize a pasta para exibir o novo arquivo.")
+        except Exception as exc:
+            self._set_message("Não foi possível abrir a janela: " + str(exc))
+        finally:
+            self._dialog_busy = False
+            self.dialogChanged.emit()
+
+    @Slot(str, "QVariantList")
+    def openPreview(self, name, names):
+        self._run_dialog("preview", name, names)
+
+    @Slot(str)
+    def openRestoration(self, name):
+        self._run_dialog("restoration", name)
 
     @Property(bool, notify=metadataChanged)
     def metadataBusy(self):
@@ -178,7 +232,7 @@ class QuickCatalog(QObject):
 
     @Slot()
     def readMetadata(self):
-        if self._busy or self._metadata_busy or self._thumbnails is None:
+        if self._busy or self._dialog_busy or self._metadata_busy or self._thumbnails is None:
             return
         row = self._selected_row()
         item = self._thumbnails.item(row["ref"]) if row else None
@@ -199,7 +253,7 @@ class QuickCatalog(QObject):
 
     @Slot()
     def requestVideo(self):
-        if self._busy or self._thumbnails is None:
+        if self._busy or self._dialog_busy or self._thumbnails is None:
             return
         row = self._selected_row()
         if not row or row["category"] != "Vídeos":
@@ -284,7 +338,7 @@ class QuickCatalog(QObject):
         self._start(folder, folder)
 
     def _start(self, folder, root):
-        if self._busy:
+        if self._busy or self._dialog_busy:
             return
         self.selectFile("")
         self._busy = True
@@ -325,7 +379,7 @@ class QuickCatalog(QObject):
 
     @Slot()
     def loadMore(self):
-        if not self._busy and self.hasMore:
+        if not self._busy and not self._dialog_busy and self.hasMore:
             self._limit += PAGE_SIZE
             self.changed.emit()
 

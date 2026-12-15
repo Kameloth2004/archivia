@@ -1,0 +1,89 @@
+"""TEST-ONLY: exercise the QML-to-Widgets bridge in a separate process."""
+import os
+import subprocess
+import sys
+import unittest
+
+
+class QuickDialogTests(unittest.TestCase):
+    def test_preview_and_restoration_dispatch(self):
+        code = """
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from PySide6.QtWidgets import QApplication, QDialog
+from PySide6.QtCore import QUrl, QEventLoop, QTimer, QObject
+from PySide6.QtGui import QImage
+from archivia.quick import create_engine
+from archivia import quick_dialogs
+
+app = QApplication([])
+with TemporaryDirectory() as temp:
+    folder = Path(temp)
+    picture = folder / 'test.png'
+    image = QImage(32, 24, QImage.Format.Format_RGB32)
+    image.fill(0xff335577)
+    assert image.save(str(picture))
+    original = picture.read_bytes()
+    (folder / 'notes.txt').write_text('test')
+    engine = create_engine()
+    root = engine.rootObjects()[0]
+    controller = engine.rootContext().contextProperty('catalogController')
+    loop = QEventLoop()
+    timeout = QTimer()
+    timeout.setSingleShot(True)
+    timeout.timeout.connect(loop.quit)
+    controller.busyChanged.connect(loop.quit)
+    controller.openFolder(QUrl.fromLocalFile(str(folder)))
+    timeout.start(5000)
+    if controller.busy:
+        loop.exec()
+    timeout.stop()
+    assert not controller.busy
+    root.setProperty('selectedName', 'test.png')
+    app.processEvents()
+    assert root.findChild(QObject, 'openPreviewButton').property('visible')
+    assert root.findChild(QObject, 'openRestorationButton').property('visible')
+    with patch('archivia.quick_dialogs.open_preview') as preview:
+        controller.openPreview('test.png', ['notes.txt', 'test.png', '../outside', 'test.png'])
+        item, sequence = preview.call_args.args
+        assert item[1] == picture
+        assert [entry[1].name for entry in sequence] == ['notes.txt', 'test.png']
+        assert not controller.dialogBusy
+        controller.openPreview('../outside', [])
+        assert preview.call_count == 1
+    with patch('archivia.quick_dialogs.open_restoration') as restoration:
+        controller.openRestoration('test.png')
+        assert restoration.call_args.args[0][1] == picture
+        assert not controller.dialogBusy
+    with patch('archivia.gui_viewer.FilePreviewDialog') as factory:
+        quick_dialogs.open_preview(item, sequence)
+        assert factory.call_args.args[:2] == (folder, picture)
+        factory.return_value.exec.assert_called_once()
+        factory.return_value.deleteLater.assert_called_once()
+    with patch('archivia.gui_restoration.RestorationDialog') as factory:
+        quick_dialogs.open_restoration(item)
+        assert factory.call_args.args[:2] == (folder, picture)
+        factory.return_value.exec.assert_called_once()
+        factory.return_value.deleteLater.assert_called_once()
+        try:
+            quick_dialogs.open_restoration(sequence[0])
+            raise AssertionError('non-image accepted')
+        except ValueError:
+            pass
+    assert picture.read_bytes() == original
+    picture.write_bytes(b'changed')
+    with patch('archivia.quick_dialogs.open_preview') as preview:
+        controller.openPreview('test.png', ['test.png'])
+        preview.assert_not_called()
+    root.close()
+    del engine
+"""
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software"},
+            capture_output=True, text=True, timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("ReferenceError", result.stderr)
+        self.assertNotIn("TypeError", result.stderr)

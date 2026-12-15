@@ -38,9 +38,9 @@ def create_engine(settings=None):
 
 def main():
     from PySide6.QtCore import QSettings
-    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtWidgets import QApplication
 
-    app = QGuiApplication(sys.argv)
+    app = QApplication(sys.argv)
     app.setApplicationName("ArchivIA V3")
     settings = QSettings("ArchivIA", "ArchivIA V3")
     engine = create_engine(settings)

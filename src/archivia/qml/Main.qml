@@ -471,7 +471,13 @@ ApplicationWindow {
                                     height: GridView.view.cellHeight - 4
                                     chosen: win.selectedName === modelData.name
                                     onClicked: win.selectedName = modelData.name
-                                    onDoubleClicked: { if (win.realFolder && modelData.kind === "PASTA") catalogController.enterFolder(modelData.name) }
+                                    onDoubleClicked: {
+                                        if (!win.realFolder) return
+                                        if (modelData.kind === "PASTA")
+                                            catalogController.enterFolder(modelData.name)
+                                        else
+                                            catalogController.openPreview(modelData.name, win.filteredFiles.map(function(f) { return f.name }))
+                                    }
                                 }
                             }
                             RowLayout {
@@ -493,7 +499,9 @@ ApplicationWindow {
                         metadataText: catalogController.metadataText
                         metadataBusy: catalogController.metadataBusy
                         videoMessage: catalogController.videoMessage
-                        scanBusy: catalogController.busy
+                        scanBusy: catalogController.busy || catalogController.dialogBusy
+                        onPreviewRequested: catalogController.openPreview(win.selectedName, win.filteredFiles.map(function(f) { return f.name }))
+                        onRestorationRequested: catalogController.openRestoration(win.selectedName)
                         onMetadataRequested: catalogController.readMetadata()
                         onVideoRequested: catalogController.requestVideo()
                         Layout.preferredWidth: 256

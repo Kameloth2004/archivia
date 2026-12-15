@@ -12,6 +12,8 @@ SectionPanel {
     property string videoMessage: ""
     signal metadataRequested()
     signal videoRequested()
+    signal previewRequested()
+    signal restorationRequested()
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 12
@@ -34,6 +36,27 @@ SectionPanel {
             Layout.fillWidth: true
         }
         Label { text: panel.file ? panel.file.kind + "  ·  " + panel.file.size : "Nenhum arquivo selecionado"; color: panel.paletteModel.muted; Layout.fillWidth: true; wrapMode: Text.Wrap }
+        RowLayout {
+            visible: panel.realFolder && !!panel.file && panel.file.kind !== "PASTA"
+            Layout.fillWidth: true
+            CommandButton {
+                objectName: "openPreviewButton"
+                paletteModel: panel.paletteModel
+                text: "Visualizar"
+                enabled: !panel.scanBusy
+                Layout.fillWidth: true
+                onClicked: panel.previewRequested()
+            }
+            CommandButton {
+                objectName: "openRestorationButton"
+                paletteModel: panel.paletteModel
+                text: "Restaurar"
+                visible: !!panel.file && !!panel.file.canRestore
+                enabled: !panel.scanBusy
+                Layout.fillWidth: true
+                onClicked: panel.restorationRequested()
+            }
+        }
         Rectangle { Layout.fillWidth: true; height: 1; color: panel.paletteModel.border }
         Label { text: "INFORMAÇÕES GERAIS"; color: panel.paletteModel.accent; font.bold: true; font.pixelSize: 10 }
         Repeater {
