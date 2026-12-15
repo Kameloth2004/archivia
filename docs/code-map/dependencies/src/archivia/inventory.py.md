@@ -21,7 +21,7 @@
 - src/archivia/cli.py#main [src/archivia/cli.py:L15-L72] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L42-L115]
 - src/archivia/gui_worker.py#QueryWorker.run [src/archivia/gui_worker.py:L81-L210] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L42-L115]
 - src/archivia/inventory.py [src/archivia/inventory.py:L1-L116] --contains (extracted)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L42-L115]
-- src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L42-L87] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L42-L115]
+- src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L43-L90] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L42-L115]
 - tests/test_agent.py#AgentTests.test_agent_consolidation_preview_uses_selected_origin_and_blocks_collision [tests/test_agent.py:L269-L316] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L42-L115]
 - tests/test_agent.py#AgentTests.test_agent_logs_real_tool_arguments_and_missing_limit_uses_default [tests/test_agent.py:L535-L566] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L42-L115]
 - tests/test_agent.py#AgentTests.test_agent_mock_enforces_selected_folder_snapshot [tests/test_agent.py:L244-L267] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L42-L115]

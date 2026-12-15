@@ -1,7 +1,7 @@
 # Mapa estrutural do ArchivIA
 
 Gerado por Trail-Code 0.30.5.
-Commit analisado: 8ba17016d4a003db1298cc027820f6d221e01aa0.
+Commit analisado: 9f0d651157859599313fb3f665a4d14eb110146d.
 
 Consulte primeiro o índice de dependências do módulo relevante.
 O grafo é uma extração estática: confirme as relações no código.
@@ -85,6 +85,7 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [src/archivia/queue_move.py](dependencies/src/archivia/queue_move.py.md)
 - [src/archivia/quick.py](dependencies/src/archivia/quick.py.md)
 - [src/archivia/quick_catalog.py](dependencies/src/archivia/quick_catalog.py.md)
+- [src/archivia/quick_metadata.py](dependencies/src/archivia/quick_metadata.py.md)
 - [src/archivia/quick_thumbnails.py](dependencies/src/archivia/quick_thumbnails.py.md)
 - [src/archivia/recursive_plan.py](dependencies/src/archivia/recursive_plan.py.md)
 - [src/archivia/restoration.py](dependencies/src/archivia/restoration.py.md)
@@ -182,6 +183,7 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [tests/test_planner.py](dependencies/tests/test_planner.py.md)
 - [tests/test_preview.py](dependencies/tests/test_preview.py.md)
 - [tests/test_queue_move.py](dependencies/tests/test_queue_move.py.md)
+- [tests/test_quick_media_v3.py](dependencies/tests/test_quick_media_v3.py.md)
 - [tests/test_quick_v3.py](dependencies/tests/test_quick_v3.py.md)
 - [tests/test_recursive_plan.py](dependencies/tests/test_recursive_plan.py.md)
 - [tests/test_restoration.py](dependencies/tests/test_restoration.py.md)
@@ -232,4 +234,4 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - wiring.json: grafo integral (arquivo de referência; não ler por padrão).
 - SOURCE_COMMIT.txt: commit de origem.
 
-Nós: 2095 | Relações: 5761 | Cards copiados: 212
+Nós: 2115 | Relações: 5811 | Cards copiados: 214
