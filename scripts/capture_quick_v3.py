@@ -43,16 +43,33 @@ def configure_fonts(app, directory):
             if path.is_file():
                 QFontDatabase.addApplicationFont(str(path))
     if sys.platform.startswith("linux"):
-        # Fontconfig can expose generic aliases without a usable physical
-        # font in a minimal runner. Register the installed DejaVu faces.
+        # Resolve real installed faces rather than generic font aliases.
+        # The XCB/Xvfb capture job supplies a conventional font database.
         import subprocess
+        from PySide6.QtGui import QRawFont
+        families = []
         for pattern in ("DejaVu Sans:style=Book", "DejaVu Sans:style=Bold"):
             match = subprocess.run(
                 ["fc-match", "-f", "%{file}", pattern],
                 check=True, capture_output=True, text=True, timeout=10,
             ).stdout.strip()
-            if match and Path(match).is_file():
-                QFontDatabase.addApplicationFont(match)
+            if not match or not Path(match).is_file():
+                raise RuntimeError("Fontconfig did not resolve the required face")
+            raw = QRawFont(match, 34.0)
+            if not raw.isValid() or not all(raw.supportsCharacter(ord(c)) for c in SAMPLE if not c.isspace()):
+                raise RuntimeError("Installed font face lacks required glyphs")
+            font_id = QFontDatabase.addApplicationFont(match)
+            names = QFontDatabase.applicationFontFamilies(font_id) if font_id >= 0 else []
+            if not names:
+                raise RuntimeError("Could not register installed Linux font")
+            families.extend(names)
+        font = QFont(families[0])
+        if app.font().pointSizeF() > 0:
+            font.setPointSizeF(app.font().pointSizeF())
+        app.setFont(font)
+        print("Capture font:", QFontInfo(font).family(), "| platform:", app.platformName())
+        print("Physical font coverage verified; Qt Quick glyph probe remains mandatory")
+        return
     available = {family.casefold(): family for family in QFontDatabase.families()}
     candidates = ["DejaVu Sans", "Liberation Sans", "Noto Sans", app.font().family()] if sys.platform.startswith("linux") else [app.font().family(), "Arial", "Segoe UI", "DejaVu Sans", "Liberation Sans", "Noto Sans"]
     for candidate in candidates:
@@ -99,17 +116,22 @@ def verify_quick_text(engine, font):
     font = QFont(font)
     font.setPixelSize(34)
     if not supports_sample(font):
-        raise RuntimeError("Workspace font lacks required glyphs")
+        missing = sorted({f"U+{ord(c):04X}" for c in SAMPLE if not c.isspace() and not QFontMetrics(font).inFont(c)})
+        print("Workspace font metrics report missing glyphs:", missing)
+        if not sys.platform.startswith("linux"):
+            raise RuntimeError("Workspace font lacks required glyphs")
+        # Linux has already checked the physical normal/bold faces. The
+        # actual scene graph rasterization below is the decisive test.
     component = QQmlComponent(engine)
     component.setData(b"""
 import QtQuick
 import QtQuick.Window
 Window {
     id: probe
-    width: 480; height: 96; color: "black"; visible: true
+    width: 800; height: 96; color: "black"; visible: true
     property font probeFont
     Repeater {
-        model: ["A", "B", "\\u00c1", "\\u00e7", "\\u00e3", "\\u00e9"]
+        model: ["A", "B", "\\u00c1", "\\u00e7", "\\u00e3", "\\u00e9", "\\u00ed", "\\u00f3", "\\u00f5", "\\u2014"]
         delegate: Text {
             required property int index
             required property string modelData
@@ -131,12 +153,12 @@ Window {
         if image.isNull():
             raise RuntimeError("Qt Quick glyph probe failed to capture")
         # Coordinates are logical; normalize the image in high DPI environments.
-        if image.width() != 480 or image.height() != 96:
-            image = image.scaled(480, 96)
-        masks = [glyph_mask(image, i) for i in range(6)]
+        if image.width() != 800 or image.height() != 96:
+            image = image.scaled(800, 96)
+        masks = [glyph_mask(image, i) for i in range(10)]
         if len(set(masks)) != len(masks):
             raise RuntimeError("Qt Quick rendered identical glyphs (possible missing-font boxes)")
-        print("Qt Quick glyph probe: 6 distinct visible glyphs, including Portuguese accents")
+        print("Qt Quick glyph probe: 10 distinct visible glyphs, including Portuguese accents")
     finally:
         window.close()
         obj.deleteLater()
