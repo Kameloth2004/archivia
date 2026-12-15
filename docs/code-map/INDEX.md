@@ -1,7 +1,7 @@
 # Mapa estrutural do ArchivIA
 
 Gerado por Trail-Code 0.30.5.
-Commit analisado: 363870987b7be0b39a136b5b55ba857e65396e83.
+Commit analisado: 6133e6c0ac879e9c44d1d2991131a97ff8608f5c.
 
 Consulte primeiro o índice de dependências do módulo relevante.
 O grafo é uma extração estática: confirme as relações no código.
@@ -83,6 +83,7 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - [src/archivia/preview.py](dependencies/src/archivia/preview.py.md)
 - [src/archivia/queue_move.py](dependencies/src/archivia/queue_move.py.md)
 - [src/archivia/quick.py](dependencies/src/archivia/quick.py.md)
+- [src/archivia/quick_catalog.py](dependencies/src/archivia/quick_catalog.py.md)
 - [src/archivia/recursive_plan.py](dependencies/src/archivia/recursive_plan.py.md)
 - [src/archivia/restoration.py](dependencies/src/archivia/restoration.py.md)
 - [src/archivia/restoration_ai.py](dependencies/src/archivia/restoration_ai.py.md)
@@ -229,4 +230,4 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - wiring.json: grafo integral (arquivo de referência; não ler por padrão).
 - SOURCE_COMMIT.txt: commit de origem.
 
-Nós: 2063 | Relações: 5692 | Cards copiados: 209
+Nós: 2083 | Relações: 5728 | Cards copiados: 210

@@ -1,0 +1,21 @@
+# src/archivia/quick_catalog.py
+
+- _format_size · function · L28-L35 — def _format_size(value: int) -> str
+- read_folder · function · L38-L57 — def read_folder(path: Path) -> tuple[list[dict], int]
+- _ScanEvents · class · L60-L61 — class _ScanEvents(QObject)
+- _ScanTask · class · L64-L75 — class _ScanTask(QRunnable)
+- __init__ · method · L65-L68 — def __init__(self, folder: Path, events: _ScanEvents)
+- run · method · L70-L75 — def run(self)
+- QuickCatalog · class · L78-L167 — class QuickCatalog(QObject)
+- __init__ · method · L86-L96 — def __init__(self, parent=None)
+- folder · method · L99-L100 — def folder(self)
+- files · method · L103-L104 — def files(self)
+- total · method · L107-L108 — def total(self)
+- hasMore · method · L111-L112 — def hasMore(self)
+- busy · method · L115-L116 — def busy(self)
+- message · method · L119-L120 — def message(self)
+- _set_message · method · L122-L124 — def _set_message(self, value)
+- openFolder · method · L127-L137 — def openFolder(self, url)
+- showDemo · method · L140-L148 — def showDemo(self)
+- loadMore · method · L151-L154 — def loadMore(self)
+- _finished · method · L157-L167 — def _finished(self, result, _unused, error)
