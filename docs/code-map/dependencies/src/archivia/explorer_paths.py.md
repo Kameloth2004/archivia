@@ -24,6 +24,6 @@
 - src/archivia/gui_explorer.py#ExplorerPanel._preview_sequence [src/archivia/gui_explorer.py:L617-L628] --calls (inferred)--> src/archivia/explorer_paths.py#safe_directory [src/archivia/explorer_paths.py:L11-L35]
 - src/archivia/gui_explorer.py#ExplorerPanel._verify_selected_metadata [src/archivia/gui_explorer.py:L677-L699] --calls (inferred)--> src/archivia/explorer_paths.py#safe_directory [src/archivia/explorer_paths.py:L11-L35]
 - src/archivia/gui_explorer.py#ExplorerPanel.set_active_folder [src/archivia/gui_explorer.py:L331-L361] --calls (inferred)--> src/archivia/explorer_paths.py#safe_directory [src/archivia/explorer_paths.py:L11-L35]
-- src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L43-L90] --calls (inferred)--> src/archivia/explorer_paths.py#safe_directory [src/archivia/explorer_paths.py:L11-L35]
+- src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L43-L91] --calls (inferred)--> src/archivia/explorer_paths.py#safe_directory [src/archivia/explorer_paths.py:L11-L35]
 - src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36] --calls (inferred)--> src/archivia/explorer_paths.py#safe_directory [src/archivia/explorer_paths.py:L11-L35]
 - tests/test_gui_explorer_v2.py#ExplorerV2Tests.test_directory_guard_denies_outside_and_symlinks [tests/test_gui_explorer_v2.py:L57-L68] --calls (inferred)--> src/archivia/explorer_paths.py#safe_directory [src/archivia/explorer_paths.py:L11-L35]
