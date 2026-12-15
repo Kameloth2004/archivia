@@ -5,10 +5,11 @@ import sys
 TEMPLATES = ("graphite", "cyber", "glass")
 
 
-def create_engine(settings=None):
+def create_engine(settings=None, database=None):
     from PySide6.QtQml import QQmlApplicationEngine
 
     from .quick_catalog import QuickCatalog
+    from .quick_library import QuickLibrary
     from .quick_thumbnails import QuickThumbnails
 
     engine = QQmlApplicationEngine()
@@ -16,6 +17,8 @@ def create_engine(settings=None):
     engine.addImageProvider('quickthumb', thumbnails)
     controller = QuickCatalog(engine, thumbnails)
     engine.rootContext().setContextProperty("catalogController", controller)
+    library = QuickLibrary(engine, database)
+    engine.rootContext().setContextProperty("libraryController", library)
     warnings = []
     engine.warnings.connect(lambda messages: warnings.extend(m.toString() for m in messages))
     engine.load(str(Path(__file__).parent / "qml" / "Main.qml"))

@@ -363,7 +363,7 @@ ApplicationWindow {
                             Label { text: win.currentPage; color: theme.foreground; font.pixelSize: 20; font.bold: true }
                             Item { Layout.fillWidth: true }
                             CommandButton { paletteModel: theme; glyph: "folder"; text: "Escolher pasta"; enabled: !catalogController.busy; onClicked: folderPicker.open() }
-                            CommandButton { paletteModel: theme; glyph: "grid"; text: "Analisar"; enabled: false }
+                            CommandButton { paletteModel: theme; glyph: "grid"; text: "Analisar"; enabled: win.realFolder && !catalogController.busy && !libraryController.busy; onClicked: win.currentPage = "Inventário" }
                             CommandButton { paletteModel: theme; glyph: "layers"; text: "Organizar"; enabled: false }
                         }
                         RowLayout {
@@ -516,8 +516,30 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     onTemplateChosen: function(value) { win.chooseTemplate(value) }
                 }
+                InventoryPage {
+                    visible: win.currentPage === "Inventário"
+                    paletteModel: theme
+                    controller: libraryController
+                    sourceFolder: catalogController.folder
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                }
+                LibraryPage {
+                    visible: win.currentPage === "Biblioteca" || win.currentPage === "Documentos"
+                    paletteModel: theme
+                    controller: libraryController
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                }
+                AgentPage {
+                    visible: win.currentPage === "Agente IA"
+                    paletteModel: theme
+                    controller: libraryController
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                }
                 SectionPanel {
-                    visible: win.currentPage !== "Explorador" && win.currentPage !== "Configurações"
+                    visible: win.currentPage === "Início"
                     paletteModel: theme
                     Layout.fillWidth: true
                     Layout.fillHeight: true

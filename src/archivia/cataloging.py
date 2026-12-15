@@ -12,7 +12,7 @@ from .inventory import inventory
 
 
 def catalog_verified_preview(
-    preview: dict[str, Any], db_path: Path = DEFAULT_DB
+    preview: dict[str, Any], db_path: Path = DEFAULT_DB, *, recursive: bool = True
 ) -> dict[str, Any]:
     """Recusa prévias incompletas ou obsoletas e grava snapshot após revarredura.
 
@@ -27,7 +27,7 @@ def catalog_verified_preview(
     if not isinstance(root, str) or not root:
         raise ValueError("Origem inválida. Examine a pasta novamente.")
 
-    new_scan = inventory(root)
+    new_scan = inventory(root, recursive=recursive)
     if new_scan["errors"]:
         raise ValueError("Nova leitura encontrou erros. Catalogação cancelada.")
     if (new_scan["root"] != root or new_scan["files"] != preview["files"]

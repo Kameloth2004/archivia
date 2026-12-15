@@ -482,19 +482,26 @@ def _ollama_chat(payload: dict[str, Any], timeout: float = 120) -> dict[str, Any
 
 def ask_agent(prompt: str, model: str, db_path: Path = DEFAULT_DB,
               context_scan_id: int | None = None,
-              previous_plan: dict[str, Any] | None = None) -> dict[str, Any]:
+              previous_plan: dict[str, Any] | None = None, *,
+              catalog_only: bool = False) -> dict[str, Any]:
     """Uma solicitação, no máximo uma rodada de ferramentas, seguida da resposta final."""
     if not prompt.strip() or not model.strip():
         raise ValueError("Solicitação e modelo não podem estar vazios.")
     if context_scan_id is not None and (not isinstance(context_scan_id, int)
             or isinstance(context_scan_id, bool) or context_scan_id < 1):
         raise ValueError("Snapshot de contexto inválido.")
-    instructions = SYSTEM_PROMPT
+    allowed = {"resumo_catalogo", "buscar_arquivos_catalogo"}
+    if catalog_only and context_scan_id is None:
+        raise ValueError("Selecione um snapshot para a consulta.")
+    instructions = ("Você é o ArchivIA. Consulte somente o snapshot selecionado. "
+                    "Não simule nem execute organização. Informe filtros, total, "
+                    "quantidade exibida e snapshot. Dados históricos por extensão. "
+                    "Responda em português." if catalog_only else SYSTEM_PROMPT)
     if context_scan_id is not None:
         instructions += (" A interface selecionou a pasta do snapshot "
                          f"#{context_scan_id}. Use exclusivamente esse contexto; "
                          "não tente acessar outro snapshot.")
-    if previous_plan is not None and previous_plan.get("scan_id") == context_scan_id:
+    if not catalog_only and previous_plan is not None and previous_plan.get("scan_id") == context_scan_id:
         blocked = blocked_details(previous_plan, limit=10)
         instructions += (
             " CONTEXTO DO ÚLTIMO PLANO (sem nova varredura): "
@@ -509,7 +516,7 @@ def ask_agent(prompt: str, model: str, db_path: Path = DEFAULT_DB,
         {"role": "user", "content": prompt},
     ]
     message = _ollama_chat({
-        "model": model, "messages": messages, "tools": TOOLS, "stream": False,
+        "model": model, "messages": messages, "tools": ([t for t in TOOLS if t["function"]["name"] in allowed] if catalog_only else TOOLS), "stream": False,
     })
     calls = message.get("tool_calls") or []
     if not isinstance(calls, list) or len(calls) > 3:
@@ -531,6 +538,8 @@ def ask_agent(prompt: str, model: str, db_path: Path = DEFAULT_DB,
             if not isinstance(name, str):
                 raise ValueError("Nome de ferramenta inválido.")
             try:
+                if catalog_only and name not in allowed:
+                    raise ValueError("Ferramenta indisponível no modo de consulta ao catálogo.")
                 value = dispatch_tool(
                     name, args, db_path, context_scan_id=context_scan_id,
                     previous_plan=previous_plan,
