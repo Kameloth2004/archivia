@@ -1,6 +1,7 @@
 """Testes de inventário sem arquivos pessoais."""
 
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from support import temporary_test_directory
@@ -75,6 +76,27 @@ class InventoryTests(unittest.TestCase):
             result = inventory(root)
             self.assertEqual(result["summary"]["media_files"], 1)
             self.assertEqual(result["summary"]["symlinks_skipped"], 1)
+
+    def test_junction_is_excluded_by_shared_validators(self):
+        from archivia.explorer_paths import safe_directory
+        from archivia.planner import _contains_symlink
+        from archivia.duplicates import _is_symlink_component
+        with temporary_test_directory() as tmp:
+            root = tmp / "source"
+            root.mkdir()
+            junction = root / "junction"
+            junction.mkdir()
+            (junction / "outside.txt").write_bytes(b"fixture")
+            (root / "inside.txt").write_bytes(b"fixture")
+            with patch("archivia.explorer_paths._junction", side_effect=lambda p: p == junction):
+                report = inventory(root)
+                self.assertEqual([r["path"] for r in report["files"]], ["inside.txt"])
+                self.assertEqual(report["summary"]["symlinks_skipped"], 1)
+                self.assertTrue(_contains_symlink(junction / "outside.txt"))
+                self.assertTrue(_is_symlink_component(junction / "outside.txt"))
+                self.assertIsNone(safe_directory(junction, junction))
+                with self.assertRaises(ValueError):
+                    inventory(junction)
 
 
 if __name__ == "__main__":

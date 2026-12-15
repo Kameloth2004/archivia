@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from . import explorer_paths
+
 EXTENSIONS = {
     "imagem": {".jpg", ".jpeg", ".jfif", ".png", ".gif", ".webp", ".avif", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".svg", ".raw", ".dng", ".cr2", ".nef", ".arw"},
     "video": {".mp4", ".m4v", ".mov", ".avi", ".mkv", ".webm", ".wmv", ".flv", ".mpeg", ".mpg", ".3gp"},
@@ -49,7 +51,7 @@ def inventory(root: str | Path, *, recursive: bool = True) -> dict[str, Any]:
     """
 
     base = Path(root).expanduser().absolute()
-    if not base.is_dir() or base.is_symlink():
+    if explorer_paths.contains_link(base) or not base.is_dir():
         raise ValueError("A origem deve ser um diretório real e acessível (não um link simbólico).")
 
     files: list[dict[str, Any]] = []
@@ -68,6 +70,9 @@ def inventory(root: str | Path, *, recursive: bool = True) -> dict[str, Any]:
     while pending:
         folder = pending.pop()
         try:
+            if explorer_paths.contains_link(folder):
+                errors.append({"path": str(folder), "error": "Diretório alterado para link ou junção."})
+                continue
             with os.scandir(folder) as iterator:
                 entries = sorted(iterator, key=lambda entry: entry.name.casefold())
         except OSError as exc:
@@ -78,7 +83,7 @@ def inventory(root: str | Path, *, recursive: bool = True) -> dict[str, Any]:
         for entry in entries:
             path = Path(entry.path)
             try:
-                if entry.is_symlink():
+                if entry.is_symlink() or explorer_paths._junction(path):
                     summary["symlinks_skipped"] += 1
                     continue
                 if entry.is_dir(follow_symlinks=False):

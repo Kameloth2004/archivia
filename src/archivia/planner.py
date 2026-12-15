@@ -17,8 +17,9 @@ MAX_PLAN_ITEMS = 100
 
 
 def _contains_symlink(path: Path) -> bool:
-    """Rejeita links simbólicos em qualquer componente existente."""
-    return any(part.is_symlink() for part in (path, *path.parents))
+    """Rejeita links e junções em qualquer componente existente."""
+    from .explorer_paths import contains_link
+    return contains_link(path)
 
 
 def propose_moves(

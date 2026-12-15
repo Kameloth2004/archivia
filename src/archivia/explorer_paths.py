@@ -2,16 +2,33 @@
 from __future__ import annotations
 
 import os
+import stat
 from pathlib import Path
 
 def _junction(path: Path) -> bool:
-    return bool(getattr(os.path, "isjunction", lambda _p: False)(path))
+    check = getattr(os.path, "isjunction", None)
+    if check is not None:
+        return bool(check(path))
+    if os.name != "nt":
+        return False
+    # Windows Python 3.10/3.11: lstat retains the mount-point reparse tag.
+    try:
+        info = path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return getattr(info, "st_reparse_tag", None) == stat.IO_REPARSE_TAG_MOUNT_POINT
+
+
+def contains_link(path: Path) -> bool:
+    """Reject symlinks and junctions in all components, before resolving."""
+    return any(part.is_symlink() or _junction(part)
+               for part in reversed((path, *path.parents)))
 
 
 def safe_directory(root: Path, candidate: Path) -> Path | None:
     """Somente pastas reais dentro da origem, sem symlinks/junctions."""
     try:
-        if root.is_symlink() or _junction(root) or not root.is_dir():
+        if contains_link(root) or not root.is_dir():
             return None
         if candidate.is_symlink() or _junction(candidate) or not candidate.is_dir():
             return None
