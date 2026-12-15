@@ -42,8 +42,19 @@ def configure_fonts(app, directory):
             path = directory / name
             if path.is_file():
                 QFontDatabase.addApplicationFont(str(path))
+    if sys.platform.startswith("linux"):
+        # Fontconfig can expose generic aliases without a usable physical
+        # font in a minimal runner. Register the installed DejaVu faces.
+        import subprocess
+        for pattern in ("DejaVu Sans:style=Book", "DejaVu Sans:style=Bold"):
+            match = subprocess.run(
+                ["fc-match", "-f", "%{file}", pattern],
+                check=True, capture_output=True, text=True, timeout=10,
+            ).stdout.strip()
+            if match and Path(match).is_file():
+                QFontDatabase.addApplicationFont(match)
     available = {family.casefold(): family for family in QFontDatabase.families()}
-    candidates = [app.font().family(), "Arial", "Segoe UI", "DejaVu Sans", "Liberation Sans", "Noto Sans"]
+    candidates = ["DejaVu Sans", "Liberation Sans", "Noto Sans", app.font().family()] if sys.platform.startswith("linux") else [app.font().family(), "Arial", "Segoe UI", "DejaVu Sans", "Liberation Sans", "Noto Sans"]
     for candidate in candidates:
         family = available.get(candidate.casefold())
         if family is None:
