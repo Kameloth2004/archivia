@@ -1,7 +1,7 @@
 # Mapa estrutural do ArchivIA
 
 Gerado por Trail-Code 0.30.5.
-Commit analisado: 3951164b88f5e6c72855902b15204c62f8cbfd43.
+Commit analisado: 391a728c71e84f8c6d628f1ca1f7496e9876ba86.
 
 Consulte primeiro o índice de dependências do módulo relevante.
 O grafo é uma extração estática: confirme as relações no código.
@@ -244,4 +244,4 @@ Compare os arquivos de código com o commit analisado antes de editar.
 - wiring.json: grafo integral (arquivo de referência; não ler por padrão).
 - SOURCE_COMMIT.txt: commit de origem.
 
-Nós: 2240 | Relações: 6104 | Cards copiados: 224
+Nós: 2240 | Relações: 6105 | Cards copiados: 224
