@@ -311,7 +311,7 @@ ApplicationWindow {
                 Image { source: "assets/logo.svg"; Layout.preferredWidth: 44; Layout.preferredHeight: 44 }
                 ColumnLayout {
                     spacing: 0
-                    Label { text: "ArchivIA V3"; color: theme.accent; font.pixelSize: 25; font.bold: true }
+                    Label { objectName: "workspaceTitle"; text: "ArchivIA V3"; color: theme.accent; font.pixelSize: 25; font.bold: true }
                     Label { text: "Bibliotecário digital local"; color: theme.muted; font.pixelSize: 11 }
                 }
                 Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 35; color: theme.border }

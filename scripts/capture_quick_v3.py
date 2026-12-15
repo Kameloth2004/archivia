@@ -1,14 +1,147 @@
-"""Capture the synthetic QML workspace without touching user settings or media."""
+"""Capture QML workspace; fail if real Qt Quick text cannot be rendered."""
 import argparse
+import os
 from pathlib import Path
 import sys
 
-from PySide6.QtGui import QGuiApplication
-from PySide6.QtCore import QEventLoop, QTimer
+from PySide6.QtGui import QGuiApplication, QFont, QFontDatabase, QFontInfo, QFontMetrics
+from PySide6.QtCore import QObject, QEventLoop, QTimer, QUrl
+from PySide6.QtQml import QQmlComponent
 from PySide6.QtQuick import QQuickWindow
 from shiboken6 import getCppPointer, wrapInstance
 
 from archivia.quick import create_engine, TEMPLATES
+
+SAMPLE = "ArchivIA V3 — Organização, Áudio, Vídeos, çãé"
+
+
+def prepare_font_environment():
+    """Qt's Windows offscreen plugin uses FreeType, not the desktop database."""
+    if sys.platform != "win32" or os.environ.get("QT_QPA_PLATFORM", "").split(":")[0] != "offscreen":
+        return None
+    system = os.environ.get("WINDIR") or os.environ.get("SystemRoot")
+    if not system:
+        raise RuntimeError("Windows system directory unavailable")
+    directory = Path(system) / "Fonts"
+    if not directory.is_dir():
+        raise RuntimeError("Windows system fonts unavailable")
+    os.environ.setdefault("QT_QPA_FONTDIR", str(directory))
+    return directory
+
+
+def supports_sample(font):
+    metrics = QFontMetrics(font)
+    return all(metrics.inFont(char) for char in SAMPLE if not char.isspace())
+
+
+def configure_fonts(app, directory):
+    if directory is not None:
+        # Register installed system fonts in this process only; never copy or
+        # upload font files, and do not modify the user's font installation.
+        for name in ("arial.ttf", "arialbd.ttf", "segoeui.ttf", "segoeuib.ttf"):
+            path = directory / name
+            if path.is_file():
+                QFontDatabase.addApplicationFont(str(path))
+    available = {family.casefold(): family for family in QFontDatabase.families()}
+    candidates = [app.font().family(), "Arial", "Segoe UI", "DejaVu Sans", "Liberation Sans", "Noto Sans"]
+    for candidate in candidates:
+        family = available.get(candidate.casefold())
+        if family is None:
+            continue
+        font = QFont(app.font())
+        font.setFamily(family)
+        bold = QFont(font)
+        bold.setBold(True)
+        if supports_sample(font) and supports_sample(bold):
+            app.setFont(font)
+            print("Capture font:", QFontInfo(font).family(), "| platform:", app.platformName())
+            return
+    raise RuntimeError("No usable font for Latin and Portuguese characters")
+
+
+def quick_window(obj):
+    return obj if isinstance(obj, QQuickWindow) else wrapInstance(getCppPointer(obj)[0], QQuickWindow)
+
+
+def settle():
+    loop = QEventLoop()
+    QTimer.singleShot(350, loop.quit)
+    loop.exec()
+
+
+def glyph_mask(image, index):
+    """Normalize glyph position to distinguish shapes, not just placement."""
+    points = []
+    for y in range(8, 88):
+        for x in range(index * 80 + 5, (index + 1) * 80 - 5):
+            if image.pixelColor(x, y).red() > 150:
+                points.append((x, y))
+    if len(points) < 15:
+        raise RuntimeError("Qt Quick text glyph is missing or blank")
+    left = min(x for x, _ in points)
+    top = min(y for _, y in points)
+    return frozenset((x-left, y-top) for x, y in points)
+
+
+def verify_quick_text(engine, font):
+    # Use the actual workspace title font in the same Qt Quick renderer.
+    font = QFont(font)
+    font.setPixelSize(34)
+    if not supports_sample(font):
+        raise RuntimeError("Workspace font lacks required glyphs")
+    component = QQmlComponent(engine)
+    component.setData(b"""
+import QtQuick
+import QtQuick.Window
+Window {
+    id: probe
+    width: 480; height: 96; color: "black"; visible: true
+    property font probeFont
+    Repeater {
+        model: ["A", "B", "\\u00c1", "\\u00e7", "\\u00e3", "\\u00e9"]
+        delegate: Text {
+            required property int index
+            required property string modelData
+            x: index * 80 + 12; y: 12
+            text: modelData
+            color: "white"
+            font: probe.probeFont
+        }
+    }
+}
+""", QUrl())
+    obj = component.createWithInitialProperties({"probeFont": font})
+    if obj is None:
+        raise RuntimeError(component.errorString())
+    window = quick_window(obj)
+    try:
+        settle()
+        image = window.grabWindow()
+        if image.isNull():
+            raise RuntimeError("Qt Quick glyph probe failed to capture")
+        # Coordinates are logical; normalize the image in high DPI environments.
+        if image.width() != 480 or image.height() != 96:
+            image = image.scaled(480, 96)
+        masks = [glyph_mask(image, i) for i in range(6)]
+        if len(set(masks)) != len(masks):
+            raise RuntimeError("Qt Quick rendered identical glyphs (possible missing-font boxes)")
+        print("Qt Quick glyph probe: 6 distinct visible glyphs, including Portuguese accents")
+    finally:
+        window.close()
+        obj.deleteLater()
+        settle()
+
+
+def save_capture(window, target):
+    settle()
+    image = window.grabWindow()
+    if image.isNull():
+        raise RuntimeError(f"Empty capture: {target.name}")
+    sample = image.scaled(64, 64)
+    colors = {sample.pixel(x, y) for x in range(sample.width()) for y in range(sample.height())}
+    if len(colors) < 12 or not image.save(str(target)):
+        raise RuntimeError(f"Invalid capture: {target.name}")
+    print(f"{target}: {image.width()}x{image.height()}")
 
 
 def main():
@@ -16,35 +149,21 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
+    directory = prepare_font_environment()
     app = QGuiApplication([sys.argv[0]])
+    configure_fonts(app, directory)
     engine = create_engine()
-    window = engine.rootObjects()[0]
-    if not isinstance(window, QQuickWindow):
-        window = wrapInstance(getCppPointer(window)[0], QQuickWindow)
+    window = quick_window(engine.rootObjects()[0])
+    title = window.findChild(QObject, "workspaceTitle")
+    if title is None:
+        raise RuntimeError("Workspace title not found")
+    verify_quick_text(engine, title.property("font"))
     window.setProperty("selectedName", "Fotografia 01.jpg")
     for name in TEMPLATES:
         window.setProperty("templateId", name)
-        window.setProperty("currentPage", "Explorador")
-        loop = QEventLoop()
-        QTimer.singleShot(350, loop.quit)
-        loop.exec()
-        image = window.grabWindow()
-        target = args.output / (name + ".png")
-        sample = image.scaled(64, 64)
-        colors = {sample.pixel(x, y) for x in range(sample.width()) for y in range(sample.height())}
-        if image.isNull() or len(colors) < 12 or not image.save(str(target)):
-            raise RuntimeError(f"Failed to capture {name}")
-        print(f"{target}: {image.width()}x{image.height()}")
-        for page, suffix in (("Início", "home"), ("Configurações", "appearance")):
+        for page, suffix in (("Explorador", ""), ("Início", "-home"), ("Configurações", "-appearance")):
             window.setProperty("currentPage", page)
-            loop = QEventLoop()
-            QTimer.singleShot(350, loop.quit)
-            loop.exec()
-            shot = window.grabWindow()
-            target = args.output / (name + "-" + suffix + ".png")
-            if shot.isNull() or not shot.save(str(target)):
-                raise RuntimeError(f"Failed to capture {name} {suffix}")
-            print(f"{target}: {shot.width()}x{shot.height()}")
+            save_capture(window, args.output / (name + suffix + ".png"))
     window.close()
 
 
