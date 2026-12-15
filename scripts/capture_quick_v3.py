@@ -16,8 +16,20 @@ SAMPLE = "ArchivIA V3 — Organização, Áudio, Vídeos, çãé"
 
 
 def prepare_font_environment():
-    """Qt's Windows offscreen plugin uses FreeType, not the desktop database."""
-    if sys.platform != "win32" or os.environ.get("QT_QPA_PLATFORM", "").split(":")[0] != "offscreen":
+    """Resolve installed fonts before initializing an offscreen Qt backend."""
+    if os.environ.get("QT_QPA_PLATFORM", "").split(":")[0] != "offscreen":
+        return None
+    if sys.platform.startswith("linux"):
+        import subprocess
+        match = subprocess.run(
+            ["fc-match", "-f", "%{file}", "DejaVu Sans:style=Book"],
+            check=True, capture_output=True, text=True, timeout=10,
+        ).stdout.strip()
+        if not match or not Path(match).is_file():
+            raise RuntimeError("Fontconfig did not resolve the required face")
+        os.environ.setdefault("QT_QPA_FONTDIR", str(Path(match).parent))
+        return None
+    if sys.platform != "win32":
         return None
     system = os.environ.get("WINDIR") or os.environ.get("SystemRoot")
     if not system:
@@ -44,7 +56,7 @@ def configure_fonts(app, directory):
                 QFontDatabase.addApplicationFont(str(path))
     if sys.platform.startswith("linux"):
         # Resolve real installed faces rather than generic font aliases.
-        # The XCB/Xvfb capture job supplies a conventional font database.
+        # Both Linux capture backends use the installed physical faces.
         import subprocess
         from PySide6.QtGui import QRawFont
         families = []
@@ -56,8 +68,11 @@ def configure_fonts(app, directory):
             if not match or not Path(match).is_file():
                 raise RuntimeError("Fontconfig did not resolve the required face")
             raw = QRawFont(match, 34.0)
-            if not raw.isValid() or not all(raw.supportsCharacter(ord(c)) for c in SAMPLE if not c.isspace()):
-                raise RuntimeError("Installed font face lacks required glyphs")
+            if not raw.isValid():
+                raise RuntimeError("Installed font face could not be opened")
+            missing = sorted({f"U+{ord(c):04X}" for c in SAMPLE if not c.isspace() and not raw.supportsCharacter(ord(c))})
+            if missing:
+                raise RuntimeError(f"Installed font face lacks glyphs: {missing}")
             font_id = QFontDatabase.addApplicationFont(match)
             names = QFontDatabase.applicationFontFamilies(font_id) if font_id >= 0 else []
             if not names:
