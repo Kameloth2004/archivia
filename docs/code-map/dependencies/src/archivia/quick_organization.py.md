@@ -115,7 +115,7 @@
 
 ## Relações de entrada
 
-- src/archivia/quick.py#create_engine [src/archivia/quick.py:L8-L42] --calls (inferred)--> src/archivia/quick_organization.py#QuickOrganization [src/archivia/quick_organization.py:L19-L270]
+- src/archivia/quick.py#create_engine [src/archivia/quick.py:L8-L48] --calls (inferred)--> src/archivia/quick_organization.py#QuickOrganization [src/archivia/quick_organization.py:L19-L270]
 - src/archivia/quick_organization.py [src/archivia/quick_organization.py:L1-L271] --contains (extracted)--> src/archivia/quick_organization.py#QuickOrganization [src/archivia/quick_organization.py:L19-L270]
 - src/archivia/quick_organization.py#QuickOrganization [src/archivia/quick_organization.py:L19-L270] --contains (extracted)--> src/archivia/quick_organization.py#QuickOrganization.__init__ [src/archivia/quick_organization.py:L25-L44]
 - src/archivia/quick_organization.py#QuickOrganization [src/archivia/quick_organization.py:L19-L270] --contains (extracted)--> src/archivia/quick_organization.py#QuickOrganization._clear [src/archivia/quick_organization.py:L111-L118]

@@ -146,7 +146,7 @@
 
 ## Relações de entrada
 
-- src/archivia/quick.py#create_engine [src/archivia/quick.py:L8-L42] --calls (inferred)--> src/archivia/quick_library.py#QuickLibrary [src/archivia/quick_library.py:L40-L307]
+- src/archivia/quick.py#create_engine [src/archivia/quick.py:L8-L48] --calls (inferred)--> src/archivia/quick_library.py#QuickLibrary [src/archivia/quick_library.py:L40-L307]
 - src/archivia/quick_library.py [src/archivia/quick_library.py:L1-L308] --contains (extracted)--> src/archivia/quick_library.py#QuickLibrary [src/archivia/quick_library.py:L40-L307]
 - src/archivia/quick_library.py [src/archivia/quick_library.py:L1-L308] --contains (extracted)--> src/archivia/quick_library.py#_Events [src/archivia/quick_library.py:L24-L25]
 - src/archivia/quick_library.py [src/archivia/quick_library.py:L1-L308] --contains (extracted)--> src/archivia/quick_library.py#_Task [src/archivia/quick_library.py:L28-L37]

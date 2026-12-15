@@ -198,7 +198,7 @@
 - src/archivia/gui_viewer.py#_MetadataLoad [src/archivia/gui_viewer.py:L99-L115] --contains (extracted)--> src/archivia/gui_viewer.py#_MetadataLoad.run [src/archivia/gui_viewer.py:L108-L115]
 - src/archivia/gui_viewer.py#_MetadataLoad.run [src/archivia/gui_viewer.py:L108-L115] --calls (extracted)--> src/archivia/gui_viewer.py#verified_file [src/archivia/gui_viewer.py:L46-L66]
 - src/archivia/gui_viewer.py#verified_file [src/archivia/gui_viewer.py:L46-L66] --calls (extracted)--> src/archivia/gui_viewer.py#_junction [src/archivia/gui_viewer.py:L42-L43]
-- src/archivia/quick_dialogs.py#open_preview [src/archivia/quick_dialogs.py:L20-L36] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog [src/archivia/gui_viewer.py:L206-L555]
+- src/archivia/quick_dialogs.py#open_preview [src/archivia/quick_dialogs.py:L21-L38] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog [src/archivia/gui_viewer.py:L206-L555]
 - tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_switching_audio_to_video_releases_previous_source [tests/test_gui_audio_v2.py:L109-L123] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog [src/archivia/gui_viewer.py:L206-L555]
 - tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_switching_audio_to_video_releases_previous_source [tests/test_gui_audio_v2.py:L109-L123] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog._next_file [src/archivia/gui_viewer.py:L397-L398]
 - tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_switching_audio_to_video_releases_previous_source [tests/test_gui_audio_v2.py:L109-L123] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog.reject [src/archivia/gui_viewer.py:L551-L555]

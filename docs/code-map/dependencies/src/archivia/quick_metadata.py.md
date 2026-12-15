@@ -23,7 +23,7 @@
 
 ## Relações de entrada
 
-- src/archivia/quick_catalog.py#QuickCatalog.readMetadata [src/archivia/quick_catalog.py:L234-L245] --calls (inferred)--> src/archivia/quick_metadata.py#MetadataTask [src/archivia/quick_metadata.py:L9-L23]
+- src/archivia/quick_catalog.py#QuickCatalog.readMetadata [src/archivia/quick_catalog.py:L239-L250] --calls (inferred)--> src/archivia/quick_metadata.py#MetadataTask [src/archivia/quick_metadata.py:L9-L23]
 - src/archivia/quick_metadata.py [src/archivia/quick_metadata.py:L1-L24] --contains (extracted)--> src/archivia/quick_metadata.py#MetadataTask [src/archivia/quick_metadata.py:L9-L23]
 - src/archivia/quick_metadata.py#MetadataTask [src/archivia/quick_metadata.py:L9-L23] --contains (extracted)--> src/archivia/quick_metadata.py#MetadataTask.__init__ [src/archivia/quick_metadata.py:L10-L12]
 - src/archivia/quick_metadata.py#MetadataTask [src/archivia/quick_metadata.py:L9-L23] --contains (extracted)--> src/archivia/quick_metadata.py#MetadataTask.run [src/archivia/quick_metadata.py:L14-L23]
