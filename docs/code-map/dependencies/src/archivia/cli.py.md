@@ -16,7 +16,7 @@
 - src/archivia/cli.py [src/archivia/cli.py:L1-L77] --imports (extracted)--> argparse [referência não resolvida]
 - src/archivia/cli.py [src/archivia/cli.py:L1-L77] --imports (extracted)--> json [referência não resolvida]
 - src/archivia/cli.py [src/archivia/cli.py:L1-L77] --imports (extracted)--> sys [referência não resolvida]
-- src/archivia/cli.py#main [src/archivia/cli.py:L15-L72] --calls (inferred)--> src/archivia/agent.py#ask_agent [src/archivia/agent.py:L483-L551]
+- src/archivia/cli.py#main [src/archivia/cli.py:L15-L72] --calls (inferred)--> src/archivia/agent.py#ask_agent [src/archivia/agent.py:L483-L560]
 - src/archivia/cli.py#main [src/archivia/cli.py:L15-L72] --calls (inferred)--> src/archivia/catalog.py#catalog_summary [src/archivia/catalog.py:L165-L209]
 - src/archivia/cli.py#main [src/archivia/cli.py:L15-L72] --calls (inferred)--> src/archivia/catalog.py#query_catalog [src/archivia/catalog.py:L118-L162]
 - src/archivia/cli.py#main [src/archivia/cli.py:L15-L72] --calls (inferred)--> src/archivia/catalog.py#store_inventory [src/archivia/catalog.py:L41-L85]

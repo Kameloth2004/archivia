@@ -15,8 +15,8 @@
 
 ## Relações de entrada
 
-- src/archivia/agent.py#ask_agent [src/archivia/agent.py:L483-L551] --calls (inferred)--> src/archivia/plan_memory.py#blocked_details [src/archivia/plan_memory.py:L44-L87]
-- src/archivia/agent.py#ask_agent [src/archivia/agent.py:L483-L551] --calls (inferred)--> src/archivia/plan_memory.py#latest_recursive_plan [src/archivia/plan_memory.py:L23-L41]
+- src/archivia/agent.py#ask_agent [src/archivia/agent.py:L483-L560] --calls (inferred)--> src/archivia/plan_memory.py#blocked_details [src/archivia/plan_memory.py:L44-L87]
+- src/archivia/agent.py#ask_agent [src/archivia/agent.py:L483-L560] --calls (inferred)--> src/archivia/plan_memory.py#latest_recursive_plan [src/archivia/plan_memory.py:L23-L41]
 - src/archivia/agent.py#dispatch_tool [src/archivia/agent.py:L293-L463] --calls (inferred)--> src/archivia/plan_memory.py#blocked_details [src/archivia/plan_memory.py:L44-L87]
 - src/archivia/plan_memory.py [src/archivia/plan_memory.py:L1-L88] --contains (extracted)--> src/archivia/plan_memory.py#blocked_details [src/archivia/plan_memory.py:L44-L87]
 - src/archivia/plan_memory.py [src/archivia/plan_memory.py:L1-L88] --contains (extracted)--> src/archivia/plan_memory.py#latest_recursive_plan [src/archivia/plan_memory.py:L23-L41]

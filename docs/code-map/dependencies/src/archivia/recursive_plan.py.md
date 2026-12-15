@@ -19,7 +19,7 @@
 
 ## Relações de entrada
 
-- src/archivia/agent.py#FolderCatalogSession.prepare_recursive_plan [src/archivia/agent.py:L610-L625] --calls (inferred)--> src/archivia/recursive_plan.py#propose_recursive_consolidation [src/archivia/recursive_plan.py:L22-L173]
+- src/archivia/agent.py#FolderCatalogSession.prepare_recursive_plan [src/archivia/agent.py:L619-L634] --calls (inferred)--> src/archivia/recursive_plan.py#propose_recursive_consolidation [src/archivia/recursive_plan.py:L22-L173]
 - src/archivia/agent.py#dispatch_tool [src/archivia/agent.py:L293-L463] --calls (inferred)--> src/archivia/recursive_plan.py#propose_recursive_consolidation [src/archivia/recursive_plan.py:L22-L173]
 - src/archivia/recursive_plan.py [src/archivia/recursive_plan.py:L1-L174] --contains (extracted)--> src/archivia/recursive_plan.py#propose_recursive_consolidation [src/archivia/recursive_plan.py:L22-L173]
 - tests/test_recursive_plan.py#RecursivePlanningTests.test_existing_destination_blocks_without_replacement [tests/test_recursive_plan.py:L60-L66] --calls (inferred)--> src/archivia/recursive_plan.py#propose_recursive_consolidation [src/archivia/recursive_plan.py:L22-L173]

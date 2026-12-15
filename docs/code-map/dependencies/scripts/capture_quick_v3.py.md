@@ -17,7 +17,7 @@
 - scripts/capture_quick_v3.py [scripts/capture_quick_v3.py:L1-L42] --imports (extracted)--> pathlib [referência não resolvida]
 - scripts/capture_quick_v3.py [scripts/capture_quick_v3.py:L1-L42] --imports (extracted)--> shiboken6 [referência não resolvida]
 - scripts/capture_quick_v3.py [scripts/capture_quick_v3.py:L1-L42] --imports (extracted)--> sys [referência não resolvida]
-- scripts/capture_quick_v3.py#main [scripts/capture_quick_v3.py:L14-L37] --calls (inferred)--> src/archivia/quick.py#create_engine [src/archivia/quick.py:L8-L36]
+- scripts/capture_quick_v3.py#main [scripts/capture_quick_v3.py:L14-L37] --calls (inferred)--> src/archivia/quick.py#create_engine [src/archivia/quick.py:L8-L39]
 
 ## Relações de entrada
 

@@ -19,6 +19,7 @@
 
 - src/archivia/cataloging.py [src/archivia/cataloging.py:L1-L39] --contains (extracted)--> src/archivia/cataloging.py#catalog_verified_preview [src/archivia/cataloging.py:L14-L38]
 - src/archivia/gui_worker.py#QueryWorker.run [src/archivia/gui_worker.py:L81-L210] --calls (inferred)--> src/archivia/cataloging.py#catalog_verified_preview [src/archivia/cataloging.py:L14-L38]
+- src/archivia/quick_library.py#QuickLibrary.save.operation [src/archivia/quick_library.py:L152-L158] --calls (inferred)--> src/archivia/cataloging.py#catalog_verified_preview [src/archivia/cataloging.py:L14-L38]
 - tests/test_cataloging.py#CatalogingTests.test_added_file_rejects_without_creating_db [tests/test_cataloging.py:L38-L48] --calls (inferred)--> src/archivia/cataloging.py#catalog_verified_preview [src/archivia/cataloging.py:L14-L38]
 - tests/test_cataloging.py#CatalogingTests.test_incomplete_or_invalid_preview_rejected [tests/test_cataloging.py:L50-L61] --calls (inferred)--> src/archivia/cataloging.py#catalog_verified_preview [src/archivia/cataloging.py:L14-L38]
 - tests/test_cataloging.py#CatalogingTests.test_modified_file_rejects_without_creating_db [tests/test_cataloging.py:L25-L36] --calls (inferred)--> src/archivia/cataloging.py#catalog_verified_preview [src/archivia/cataloging.py:L14-L38]

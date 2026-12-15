@@ -25,7 +25,7 @@
 - src/archivia/gui_worker.py#QueryWorker [src/archivia/gui_worker.py:L24-L210] --contains (extracted)--> src/archivia/gui_worker.py#QueryWorker.__init__ [src/archivia/gui_worker.py:L31-L79]
 - src/archivia/gui_worker.py#QueryWorker [src/archivia/gui_worker.py:L24-L210] --contains (extracted)--> src/archivia/gui_worker.py#QueryWorker.run [src/archivia/gui_worker.py:L81-L210]
 - src/archivia/gui_worker.py#QueryWorker [src/archivia/gui_worker.py:L24-L210] --extends (inferred)--> QThread [referência não resolvida]
-- src/archivia/gui_worker.py#QueryWorker.run [src/archivia/gui_worker.py:L81-L210] --calls (inferred)--> src/archivia/agent.py#ask_agent [src/archivia/agent.py:L483-L551]
+- src/archivia/gui_worker.py#QueryWorker.run [src/archivia/gui_worker.py:L81-L210] --calls (inferred)--> src/archivia/agent.py#ask_agent [src/archivia/agent.py:L483-L560]
 - src/archivia/gui_worker.py#QueryWorker.run [src/archivia/gui_worker.py:L81-L210] --calls (inferred)--> src/archivia/batch_move.py#move_batch_approved [src/archivia/batch_move.py:L17-L84]
 - src/archivia/gui_worker.py#QueryWorker.run [src/archivia/gui_worker.py:L81-L210] --calls (inferred)--> src/archivia/catalog.py#catalog_origins_summary [src/archivia/catalog.py:L374-L427]
 - src/archivia/gui_worker.py#QueryWorker.run [src/archivia/gui_worker.py:L81-L210] --calls (inferred)--> src/archivia/catalog.py#catalog_summary [src/archivia/catalog.py:L165-L209]

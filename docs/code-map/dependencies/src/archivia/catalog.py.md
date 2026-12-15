@@ -35,10 +35,10 @@
 
 ## Relações de entrada
 
-- src/archivia/agent.py#FolderCatalogSession.analyze_source [src/archivia/agent.py:L600-L608] --calls (inferred)--> src/archivia/catalog.py#catalog_summary [src/archivia/catalog.py:L165-L209]
-- src/archivia/agent.py#FolderCatalogSession.refresh [src/archivia/agent.py:L576-L598] --calls (inferred)--> src/archivia/catalog.py#catalog_summary [src/archivia/catalog.py:L165-L209]
-- src/archivia/agent.py#FolderCatalogSession.refresh [src/archivia/agent.py:L576-L598] --calls (inferred)--> src/archivia/catalog.py#store_inventory [src/archivia/catalog.py:L41-L85]
-- src/archivia/agent.py#ask_agent_for_folder [src/archivia/agent.py:L659-L674] --calls (inferred)--> src/archivia/catalog.py#store_inventory [src/archivia/catalog.py:L41-L85]
+- src/archivia/agent.py#FolderCatalogSession.analyze_source [src/archivia/agent.py:L609-L617] --calls (inferred)--> src/archivia/catalog.py#catalog_summary [src/archivia/catalog.py:L165-L209]
+- src/archivia/agent.py#FolderCatalogSession.refresh [src/archivia/agent.py:L585-L607] --calls (inferred)--> src/archivia/catalog.py#catalog_summary [src/archivia/catalog.py:L165-L209]
+- src/archivia/agent.py#FolderCatalogSession.refresh [src/archivia/agent.py:L585-L607] --calls (inferred)--> src/archivia/catalog.py#store_inventory [src/archivia/catalog.py:L41-L85]
+- src/archivia/agent.py#ask_agent_for_folder [src/archivia/agent.py:L668-L683] --calls (inferred)--> src/archivia/catalog.py#store_inventory [src/archivia/catalog.py:L41-L85]
 - src/archivia/agent.py#dispatch_tool [src/archivia/agent.py:L293-L463] --calls (inferred)--> src/archivia/catalog.py#catalog_summary [src/archivia/catalog.py:L165-L209]
 - src/archivia/agent.py#dispatch_tool [src/archivia/agent.py:L293-L463] --calls (inferred)--> src/archivia/catalog.py#query_catalog_page [src/archivia/catalog.py:L212-L347]
 - src/archivia/catalog.py [src/archivia/catalog.py:L1-L428] --contains (extracted)--> src/archivia/catalog.py#catalog_origins_summary [src/archivia/catalog.py:L374-L427]
@@ -64,6 +64,9 @@
 - src/archivia/planner.py#propose_date_moves [src/archivia/planner.py:L240-L380] --calls (inferred)--> src/archivia/catalog.py#query_catalog_page [src/archivia/catalog.py:L212-L347]
 - src/archivia/planner.py#propose_moves [src/archivia/planner.py:L24-L114] --calls (inferred)--> src/archivia/catalog.py#query_catalog_page [src/archivia/catalog.py:L212-L347]
 - src/archivia/planner.py#summarize_consolidation [src/archivia/planner.py:L118-L237] --calls (inferred)--> src/archivia/catalog.py#query_catalog_page [src/archivia/catalog.py:L212-L347]
+- src/archivia/quick_library.py#QuickLibrary._load_page [src/archivia/quick_library.py:L171-L177] --calls (inferred)--> src/archivia/catalog.py#catalog_summary [src/archivia/catalog.py:L165-L209]
+- src/archivia/quick_library.py#QuickLibrary._load_page [src/archivia/quick_library.py:L171-L177] --calls (inferred)--> src/archivia/catalog.py#query_catalog_page [src/archivia/catalog.py:L212-L347]
+- src/archivia/quick_library.py#QuickLibrary.loadHistory.operation [src/archivia/quick_library.py:L163-L168] --calls (inferred)--> src/archivia/catalog.py#list_catalog_scans [src/archivia/catalog.py:L350-L371]
 - src/archivia/recursive_plan.py#propose_recursive_consolidation [src/archivia/recursive_plan.py:L22-L173] --calls (inferred)--> src/archivia/catalog.py#query_catalog_page [src/archivia/catalog.py:L212-L347]
 - tests/test_active_folder_v2.py#ActiveFolderV2Tests.test_active_catalog_uses_session_not_saved_database [tests/test_active_folder_v2.py:L118-L141] --calls (inferred)--> src/archivia/catalog.py#query_catalog_page [src/archivia/catalog.py:L212-L347]
 - tests/test_agent.py#AgentTests.test_agent_consolidation_preview_uses_selected_origin_and_blocks_collision [tests/test_agent.py:L269-L316] --calls (inferred)--> src/archivia/catalog.py#store_inventory [src/archivia/catalog.py:L41-L85]
