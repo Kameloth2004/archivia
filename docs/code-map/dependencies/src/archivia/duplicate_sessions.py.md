@@ -30,12 +30,12 @@
 - src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession [src/archivia/duplicate_sessions.py:L34-L217] --contains (extracted)--> src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession.summary [src/archivia/duplicate_sessions.py:L178-L217]
 - src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession.__init__ [src/archivia/duplicate_sessions.py:L41-L94] --calls (extracted)--> src/archivia/duplicate_sessions.py#_validate_positive [src/archivia/duplicate_sessions.py:L25-L27]
 - src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession.__init__ [src/archivia/duplicate_sessions.py:L41-L94] --calls (extracted)--> src/archivia/duplicate_sessions.py#_where [src/archivia/duplicate_sessions.py:L30-L31]
-- src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession.__init__ [src/archivia/duplicate_sessions.py:L41-L94] --calls (inferred)--> src/archivia/duplicates.py#_is_symlink_component [src/archivia/duplicates.py:L23-L27]
+- src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession.__init__ [src/archivia/duplicate_sessions.py:L41-L94] --calls (inferred)--> src/archivia/duplicates.py#_is_symlink_component [src/archivia/duplicates.py:L23-L25]
 - src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession.next_batch [src/archivia/duplicate_sessions.py:L100-L176] --calls (extracted)--> src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession.summary [src/archivia/duplicate_sessions.py:L178-L217]
 - src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession.next_batch [src/archivia/duplicate_sessions.py:L100-L176] --calls (extracted)--> src/archivia/duplicate_sessions.py#_validate_positive [src/archivia/duplicate_sessions.py:L25-L27]
 - src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession.next_batch [src/archivia/duplicate_sessions.py:L100-L176] --calls (extracted)--> src/archivia/duplicate_sessions.py#_where [src/archivia/duplicate_sessions.py:L30-L31]
-- src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession.next_batch [src/archivia/duplicate_sessions.py:L100-L176] --calls (inferred)--> src/archivia/duplicates.py#_candidate_path [src/archivia/duplicates.py:L30-L42]
-- src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession.next_batch [src/archivia/duplicate_sessions.py:L100-L176] --calls (inferred)--> src/archivia/duplicates.py#_sha256_checked [src/archivia/duplicates.py:L45-L76]
+- src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession.next_batch [src/archivia/duplicate_sessions.py:L100-L176] --calls (inferred)--> src/archivia/duplicates.py#_candidate_path [src/archivia/duplicates.py:L28-L40]
+- src/archivia/duplicate_sessions.py#ProgressiveDuplicateSession.next_batch [src/archivia/duplicate_sessions.py:L100-L176] --calls (inferred)--> src/archivia/duplicates.py#_sha256_checked [src/archivia/duplicates.py:L43-L74]
 
 ## Relações de entrada
 

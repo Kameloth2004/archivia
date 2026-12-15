@@ -37,7 +37,7 @@
 - src/archivia/executor.py#_execute_test_move_unlocked [src/archivia/executor.py:L109-L224] --calls (extracted)--> src/archivia/executor.py#_inside_runtime [src/archivia/executor.py:L34-L43]
 - src/archivia/executor.py#_execute_test_move_unlocked [src/archivia/executor.py:L109-L224] --calls (extracted)--> src/archivia/executor.py#_record [src/archivia/executor.py:L46-L56]
 - src/archivia/executor.py#_execute_test_move_unlocked [src/archivia/executor.py:L109-L224] --calls (extracted)--> src/archivia/executor.py#_safe_path [src/archivia/executor.py:L23-L31]
-- src/archivia/executor.py#_execute_test_move_unlocked [src/archivia/executor.py:L109-L224] --calls (inferred)--> src/archivia/planner.py#propose_moves [src/archivia/planner.py:L24-L114]
+- src/archivia/executor.py#_execute_test_move_unlocked [src/archivia/executor.py:L109-L224] --calls (inferred)--> src/archivia/planner.py#propose_moves [src/archivia/planner.py:L25-L115]
 - src/archivia/executor.py#_inside_runtime [src/archivia/executor.py:L34-L43] --calls (extracted)--> src/archivia/executor.py#_safe_path [src/archivia/executor.py:L23-L31]
 - src/archivia/executor.py#_rollback_interrupted_test_move_unlocked [src/archivia/executor.py:L310-L361] --calls (extracted)--> src/archivia/executor.py#_inside_runtime [src/archivia/executor.py:L34-L43]
 - src/archivia/executor.py#_rollback_interrupted_test_move_unlocked [src/archivia/executor.py:L310-L361] --calls (extracted)--> src/archivia/executor.py#_record [src/archivia/executor.py:L46-L56]

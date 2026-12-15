@@ -27,12 +27,12 @@
 - src/archivia/move_executor.py#MoveSkippedError [src/archivia/move_executor.py:L28-L33] --extends (inferred)--> ValueError [referência não resolvida]
 - src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282] --calls (extracted)--> src/archivia/move_executor.py#MoveSkippedError [src/archivia/move_executor.py:L28-L33]
 - src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282] --calls (extracted)--> src/archivia/move_executor.py#preview_conflict_move [src/archivia/move_executor.py:L37-L80]
-- src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282] --calls (inferred)--> src/archivia/duplicates.py#_candidate_path [src/archivia/duplicates.py:L30-L42]
-- src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282] --calls (inferred)--> src/archivia/duplicates.py#_is_symlink_component [src/archivia/duplicates.py:L23-L27]
-- src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282] --calls (inferred)--> src/archivia/duplicates.py#_sha256_checked [src/archivia/duplicates.py:L45-L76]
+- src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282] --calls (inferred)--> src/archivia/duplicates.py#_candidate_path [src/archivia/duplicates.py:L28-L40]
+- src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282] --calls (inferred)--> src/archivia/duplicates.py#_is_symlink_component [src/archivia/duplicates.py:L23-L25]
+- src/archivia/move_executor.py#move_one_approved [src/archivia/move_executor.py:L83-L282] --calls (inferred)--> src/archivia/duplicates.py#_sha256_checked [src/archivia/duplicates.py:L43-L74]
 - src/archivia/move_executor.py#preview_conflict_move [src/archivia/move_executor.py:L37-L80] --calls (inferred)--> src/archivia/conflict_hash.py#verify_plan_conflict [src/archivia/conflict_hash.py:L14-L101]
 - src/archivia/move_executor.py#preview_conflict_move [src/archivia/move_executor.py:L37-L80] --calls (inferred)--> src/archivia/conflict_report.py#_suggest_unused_name [src/archivia/conflict_report.py:L14-L22]
-- src/archivia/move_executor.py#preview_conflict_move [src/archivia/move_executor.py:L37-L80] --calls (inferred)--> src/archivia/duplicates.py#_is_symlink_component [src/archivia/duplicates.py:L23-L27]
+- src/archivia/move_executor.py#preview_conflict_move [src/archivia/move_executor.py:L37-L80] --calls (inferred)--> src/archivia/duplicates.py#_is_symlink_component [src/archivia/duplicates.py:L23-L25]
 
 ## Relações de entrada
 

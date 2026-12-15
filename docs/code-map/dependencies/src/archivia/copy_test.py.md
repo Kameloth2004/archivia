@@ -22,7 +22,7 @@
 - src/archivia/copy_test.py [src/archivia/copy_test.py:L1-L162] --imports (extracted)--> typing [referência não resolvida]
 - src/archivia/copy_test.py [src/archivia/copy_test.py:L1-L162] --imports (extracted)--> uuid [referência não resolvida]
 - src/archivia/copy_test.py#_copy_locked [src/archivia/copy_test.py:L68-L161] --calls (extracted)--> src/archivia/copy_test.py#_hash_descriptor [src/archivia/copy_test.py:L25-L30]
-- src/archivia/copy_test.py#_copy_locked [src/archivia/copy_test.py:L68-L161] --calls (inferred)--> src/archivia/planner.py#propose_moves [src/archivia/planner.py:L24-L114]
+- src/archivia/copy_test.py#_copy_locked [src/archivia/copy_test.py:L68-L161] --calls (inferred)--> src/archivia/planner.py#propose_moves [src/archivia/planner.py:L25-L115]
 - src/archivia/copy_test.py#copy_verified_fixture [src/archivia/copy_test.py:L33-L65] --calls (extracted)--> src/archivia/copy_test.py#_copy_locked [src/archivia/copy_test.py:L68-L161]
 - src/archivia/copy_test.py#copy_verified_fixture [src/archivia/copy_test.py:L33-L65] --calls (inferred)--> src/archivia/executor.py#_exclusive_fixture_lock [src/archivia/executor.py:L60-L87]
 - src/archivia/copy_test.py#copy_verified_fixture [src/archivia/copy_test.py:L33-L65] --calls (inferred)--> src/archivia/executor.py#_inside_runtime [src/archivia/executor.py:L34-L43]

@@ -29,7 +29,7 @@
 - src/archivia/move_pipeline.py#_digest [src/archivia/move_pipeline.py:L41-L60] --calls (inferred)--> src/archivia/file_identity.py#file_identity [src/archivia/file_identity.py:L11-L13]
 - src/archivia/move_pipeline.py#_verify_plan [src/archivia/move_pipeline.py:L63-L104] --calls (inferred)--> src/archivia/executor.py#_inside_runtime [src/archivia/executor.py:L34-L43]
 - src/archivia/move_pipeline.py#_verify_plan [src/archivia/move_pipeline.py:L63-L104] --calls (inferred)--> src/archivia/executor.py#_safe_path [src/archivia/executor.py:L23-L31]
-- src/archivia/move_pipeline.py#_verify_plan [src/archivia/move_pipeline.py:L63-L104] --calls (inferred)--> src/archivia/planner.py#propose_moves [src/archivia/planner.py:L24-L114]
+- src/archivia/move_pipeline.py#_verify_plan [src/archivia/move_pipeline.py:L63-L104] --calls (inferred)--> src/archivia/planner.py#propose_moves [src/archivia/planner.py:L25-L115]
 - src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (extracted)--> src/archivia/move_pipeline.py#_digest [src/archivia/move_pipeline.py:L41-L60]
 - src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (extracted)--> src/archivia/move_pipeline.py#_event [src/archivia/move_pipeline.py:L27-L38]
 - src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (extracted)--> src/archivia/move_pipeline.py#_verify_plan [src/archivia/move_pipeline.py:L63-L104]

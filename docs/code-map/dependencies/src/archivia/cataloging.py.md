@@ -13,7 +13,7 @@
 - src/archivia/cataloging.py [src/archivia/cataloging.py:L1-L39] --imports (extracted)--> pathlib [referência não resolvida]
 - src/archivia/cataloging.py [src/archivia/cataloging.py:L1-L39] --imports (extracted)--> typing [referência não resolvida]
 - src/archivia/cataloging.py#catalog_verified_preview [src/archivia/cataloging.py:L14-L38] --calls (inferred)--> src/archivia/catalog.py#store_inventory [src/archivia/catalog.py:L41-L85]
-- src/archivia/cataloging.py#catalog_verified_preview [src/archivia/cataloging.py:L14-L38] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L42-L115]
+- src/archivia/cataloging.py#catalog_verified_preview [src/archivia/cataloging.py:L14-L38] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L44-L120]
 
 ## Relações de entrada
 

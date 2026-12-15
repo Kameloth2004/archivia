@@ -130,9 +130,9 @@
 - src/archivia/quick_catalog.py#_ScanTask [src/archivia/quick_catalog.py:L99-L111] --extends (inferred)--> QRunnable [referência não resolvida]
 - src/archivia/quick_catalog.py#_ScanTask.run [src/archivia/quick_catalog.py:L106-L111] --calls (extracted)--> src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L43-L91]
 - src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L43-L91] --calls (extracted)--> src/archivia/quick_catalog.py#_format_size [src/archivia/quick_catalog.py:L33-L40]
-- src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L43-L91] --calls (inferred)--> src/archivia/explorer_paths.py#safe_directory [src/archivia/explorer_paths.py:L11-L35]
+- src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L43-L91] --calls (inferred)--> src/archivia/explorer_paths.py#safe_directory [src/archivia/explorer_paths.py:L28-L52]
 - src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L43-L91] --calls (inferred)--> src/archivia/file_identity.py#file_identity [src/archivia/file_identity.py:L11-L13]
-- src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L43-L91] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L42-L115]
+- src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L43-L91] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L44-L120]
 
 ## Relações de entrada
 

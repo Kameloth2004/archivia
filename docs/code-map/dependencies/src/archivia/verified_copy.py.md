@@ -34,7 +34,7 @@
 - src/archivia/verified_copy.py [src/archivia/verified_copy.py:L1-L418] --imports (extracted)--> typing [referência não resolvida]
 - src/archivia/verified_copy.py#_validate_plan [src/archivia/verified_copy.py:L79-L123] --calls (inferred)--> src/archivia/executor.py#_inside_runtime [src/archivia/executor.py:L34-L43]
 - src/archivia/verified_copy.py#_validate_plan [src/archivia/verified_copy.py:L79-L123] --calls (inferred)--> src/archivia/executor.py#_safe_path [src/archivia/executor.py:L23-L31]
-- src/archivia/verified_copy.py#_validate_plan [src/archivia/verified_copy.py:L79-L123] --calls (inferred)--> src/archivia/planner.py#propose_moves [src/archivia/planner.py:L24-L114]
+- src/archivia/verified_copy.py#_validate_plan [src/archivia/verified_copy.py:L79-L123] --calls (inferred)--> src/archivia/planner.py#propose_moves [src/archivia/planner.py:L25-L115]
 - src/archivia/verified_copy.py#copy_verified_test_file [src/archivia/verified_copy.py:L126-L209] --calls (extracted)--> src/archivia/verified_copy.py#_fingerprint [src/archivia/verified_copy.py:L38-L76]
 - src/archivia/verified_copy.py#copy_verified_test_file [src/archivia/verified_copy.py:L126-L209] --calls (extracted)--> src/archivia/verified_copy.py#_journal [src/archivia/verified_copy.py:L24-L35]
 - src/archivia/verified_copy.py#copy_verified_test_file [src/archivia/verified_copy.py:L126-L209] --calls (extracted)--> src/archivia/verified_copy.py#_validate_plan [src/archivia/verified_copy.py:L79-L123]

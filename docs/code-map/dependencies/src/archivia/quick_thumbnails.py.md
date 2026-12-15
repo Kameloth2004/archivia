@@ -36,7 +36,7 @@
 - src/archivia/quick_thumbnails.py#QuickThumbnails.requestImage [src/archivia/quick_thumbnails.py:L67-L90] --calls (extracted)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
 - src/archivia/quick_thumbnails.py#QuickThumbnails.requestImage [src/archivia/quick_thumbnails.py:L67-L90] --calls (inferred)--> src/archivia/audio_thumbnails.py#generate_audio_thumbnail [src/archivia/audio_thumbnails.py:L44-L47]
 - src/archivia/quick_thumbnails.py#QuickThumbnails.requestImage [src/archivia/quick_thumbnails.py:L67-L90] --calls (inferred)--> src/archivia/image_decode.py#decode_preview [src/archivia/image_decode.py:L15-L45]
-- src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36] --calls (inferred)--> src/archivia/explorer_paths.py#safe_directory [src/archivia/explorer_paths.py:L11-L35]
+- src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36] --calls (inferred)--> src/archivia/explorer_paths.py#safe_directory [src/archivia/explorer_paths.py:L28-L52]
 - src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36] --calls (inferred)--> src/archivia/file_identity.py#file_identity [src/archivia/file_identity.py:L11-L13]
 
 ## Relações de entrada

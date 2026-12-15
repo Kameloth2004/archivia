@@ -15,7 +15,7 @@
 - src/archivia/recursive_plan.py [src/archivia/recursive_plan.py:L1-L174] --imports (extracted)--> pathlib [referência não resolvida]
 - src/archivia/recursive_plan.py [src/archivia/recursive_plan.py:L1-L174] --imports (extracted)--> typing [referência não resolvida]
 - src/archivia/recursive_plan.py#propose_recursive_consolidation [src/archivia/recursive_plan.py:L22-L173] --calls (inferred)--> src/archivia/catalog.py#query_catalog_page [src/archivia/catalog.py:L212-L347]
-- src/archivia/recursive_plan.py#propose_recursive_consolidation [src/archivia/recursive_plan.py:L22-L173] --calls (inferred)--> src/archivia/planner.py#_contains_symlink [src/archivia/planner.py:L19-L21]
+- src/archivia/recursive_plan.py#propose_recursive_consolidation [src/archivia/recursive_plan.py:L22-L173] --calls (inferred)--> src/archivia/planner.py#_contains_symlink [src/archivia/planner.py:L19-L22]
 
 ## Relações de entrada
 

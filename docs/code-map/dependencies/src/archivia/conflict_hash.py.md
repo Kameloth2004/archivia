@@ -17,9 +17,9 @@
 - src/archivia/conflict_hash.py [src/archivia/conflict_hash.py:L1-L102] --imports (extracted)--> sqlite3 [referência não resolvida]
 - src/archivia/conflict_hash.py [src/archivia/conflict_hash.py:L1-L102] --imports (extracted)--> typing [referência não resolvida]
 - src/archivia/conflict_hash.py#verify_plan_conflict [src/archivia/conflict_hash.py:L14-L101] --calls (extracted)--> src/archivia/conflict_hash.py#verify_plan_conflict.inconclusive [src/archivia/conflict_hash.py:L51-L53]
-- src/archivia/conflict_hash.py#verify_plan_conflict [src/archivia/conflict_hash.py:L14-L101] --calls (inferred)--> src/archivia/duplicates.py#_candidate_path [src/archivia/duplicates.py:L30-L42]
-- src/archivia/conflict_hash.py#verify_plan_conflict [src/archivia/conflict_hash.py:L14-L101] --calls (inferred)--> src/archivia/duplicates.py#_is_symlink_component [src/archivia/duplicates.py:L23-L27]
-- src/archivia/conflict_hash.py#verify_plan_conflict [src/archivia/conflict_hash.py:L14-L101] --calls (inferred)--> src/archivia/duplicates.py#_sha256_checked [src/archivia/duplicates.py:L45-L76]
+- src/archivia/conflict_hash.py#verify_plan_conflict [src/archivia/conflict_hash.py:L14-L101] --calls (inferred)--> src/archivia/duplicates.py#_candidate_path [src/archivia/duplicates.py:L28-L40]
+- src/archivia/conflict_hash.py#verify_plan_conflict [src/archivia/conflict_hash.py:L14-L101] --calls (inferred)--> src/archivia/duplicates.py#_is_symlink_component [src/archivia/duplicates.py:L23-L25]
+- src/archivia/conflict_hash.py#verify_plan_conflict [src/archivia/conflict_hash.py:L14-L101] --calls (inferred)--> src/archivia/duplicates.py#_sha256_checked [src/archivia/duplicates.py:L43-L74]
 - src/archivia/conflict_hash.py#verify_plan_conflict [src/archivia/conflict_hash.py:L14-L101] --contains (extracted)--> src/archivia/conflict_hash.py#verify_plan_conflict.inconclusive [src/archivia/conflict_hash.py:L51-L53]
 
 ## Relações de entrada
