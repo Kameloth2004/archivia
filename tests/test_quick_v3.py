@@ -9,7 +9,7 @@ class QuickV3Tests(unittest.TestCase):
     def test_load_and_switch_templates(self):
         code = """
 from PySide6.QtGui import QGuiApplication, QImage
-from PySide6.QtCore import QObject, QSettings, QUrl, QEventLoop, QTimer
+from PySide6.QtCore import QObject, QSettings, QUrl, QEventLoop, QTimer, QSize
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from archivia.quick import create_engine
@@ -64,11 +64,38 @@ assert controller.property('directories') == ['nested']
 assert not controller.property('canGoUp')
 assert root.property('realFolder')
 assert (folder / 'exemplo.jpg').read_bytes() == original
+root.setProperty('selectedName', 'exemplo.jpg')
+app.processEvents()
+row = next(r for r in controller.files if r['name'] == 'exemplo.jpg')
+provider = controller._thumbnails
+preview = provider.requestImage(row['ref'], QSize(), QSize(64, 64))
+assert not preview.isNull()
+assert max(preview.width(), preview.height()) <= 64
+controller.readMetadata()
+meta_loop = QEventLoop()
+timer = QTimer()
+timer.setSingleShot(True)
+timer.timeout.connect(meta_loop.quit)
+def meta_done():
+    if not controller.property('metadataBusy'):
+        meta_loop.quit()
+controller.metadataChanged.connect(meta_done)
+timer.start(10000)
+if controller.property('metadataBusy'):
+    meta_loop.exec()
+timer.stop()
+assert not controller.property('metadataBusy')
+assert 'Fonte:' in controller.property('metadataText')
+root.setProperty('selectedName', 'manual.pdf')
+app.processEvents()
+assert controller.property('metadataText') == ''
+assert (folder / 'exemplo.jpg').read_bytes() == original
 controller.enterFolder('nested')
 if controller.property('busy'):
     loop.exec()
 assert controller.property('canGoUp')
 assert controller.property('total') == 1
+assert provider.requestImage(row['ref'], QSize(), QSize(64, 64)).isNull()
 controller.goUp()
 if controller.property('busy'):
     loop.exec()

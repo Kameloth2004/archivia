@@ -6,6 +6,12 @@ SectionPanel {
     id: panel
     property var file: null
     property bool realFolder: false
+    property string metadataText: ""
+    property bool metadataBusy: false
+    property bool scanBusy: false
+    property string videoMessage: ""
+    signal metadataRequested()
+    signal videoRequested()
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 12
@@ -42,8 +48,38 @@ SectionPanel {
         }
         Rectangle { Layout.fillWidth: true; height: 1; color: panel.paletteModel.border }
         Label { text: "METADADOS"; color: panel.paletteModel.accent; font.bold: true; font.pixelSize: 10 }
-        Label { text: panel.realFolder ? "Apenas nome, tamanho e formato. Conteúdo e metadados internos não consultados." : "Prévia sintética. Nenhum arquivo real foi consultado."; color: panel.paletteModel.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-        Item { Layout.fillHeight: true }
-        CommandButton { paletteModel: panel.paletteModel; text: "Verificar metadados"; glyph: "search"; enabled: false; Layout.fillWidth: true }
+        CommandButton {
+            paletteModel: panel.paletteModel
+            text: "Gerar prévia de vídeo"
+            glyph: "video"
+            visible: panel.realFolder && !!panel.file && panel.file.category === "Vídeos"
+            enabled: visible && !panel.scanBusy
+            Layout.fillWidth: true
+            onClicked: panel.videoRequested()
+        }
+        Label { visible: panel.videoMessage !== ""; text: panel.videoMessage; color: panel.paletteModel.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize: 10 }
+        ScrollView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            TextArea {
+                readOnly: true
+                selectByMouse: true
+                textFormat: TextEdit.PlainText
+                wrapMode: TextEdit.Wrap
+                font.pixelSize: 11
+                color: panel.paletteModel.foreground
+                text: panel.metadataText || (panel.realFolder ? "Metadados internos sob demanda. Nenhuma leitura automática de tags." : "Prévia sintética.")
+                background: Rectangle { color: panel.paletteModel.canvas; radius: 5 }
+            }
+        }
+        CommandButton {
+            paletteModel: panel.paletteModel
+            text: panel.metadataBusy ? "Consultando..." : "Verificar metadados"
+            glyph: "search"
+            enabled: panel.realFolder && !!panel.file && panel.file.kind !== "PASTA" && !panel.metadataBusy && !panel.scanBusy
+            Layout.fillWidth: true
+            onClicked: panel.metadataRequested()
+        }
     }
 }

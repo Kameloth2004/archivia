@@ -249,6 +249,7 @@ ApplicationWindow {
     })
     readonly property var selectedFile: filteredFiles.find(function(f) { return f.name === win.selectedName }) || null
     readonly property string selectedType: selectedFile ? selectedFile.kind : ""
+    onSelectedNameChanged: catalogController.selectFile(realFolder ? selectedName : "")
     onFilteredFilesChanged: {
         if (selectedName && !filteredFiles.some(function(f) { return f.name === selectedName }))
             selectedName = ""
@@ -489,6 +490,12 @@ ApplicationWindow {
                         paletteModel: theme
                         file: win.selectedFile
                         realFolder: win.realFolder
+                        metadataText: catalogController.metadataText
+                        metadataBusy: catalogController.metadataBusy
+                        videoMessage: catalogController.videoMessage
+                        scanBusy: catalogController.busy
+                        onMetadataRequested: catalogController.readMetadata()
+                        onVideoRequested: catalogController.requestVideo()
                         Layout.preferredWidth: 256
                         Layout.fillHeight: true
                     }

@@ -14,7 +14,8 @@ from PySide6.QtCore import QObject, Property, QRunnable, QThreadPool, QUrl, Sign
 from .inventory import inventory
 from .explorer_paths import _junction, safe_directory
 from .file_identity import file_identity
-from .quick_thumbnails import IMAGE_EXTENSIONS, MAX_BYTES
+from .quick_thumbnails import IMAGE_EXTENSIONS, MAX_BYTES, valid_item
+from .quick_metadata import MetadataTask
 
 PAGE_SIZE = 120
 _STYLE = {
@@ -65,16 +66,18 @@ def read_folder(path: Path, root: Path | None = None):
         category, icon, tone = _STYLE.get(record["category"], _DEFAULT_STYLE)
         source = path / record["path"]
         thumbnail = ""
-        if record["extension"] in IMAGE_EXTENSIONS and record["size_bytes"] <= MAX_BYTES:
-            try:
-                if not source.is_symlink() and not _junction(source) and source.is_file():
-                    key = generation + "-" + str(len(thumbnails))
-                    thumbnails[key] = (root, source, file_identity(source.stat(follow_symlinks=False)))
+        key = ""
+        try:
+            if not source.is_symlink() and not _junction(source) and source.is_file():
+                key = generation + "-" + str(len(thumbnails))
+                thumbnails[key] = (root, source, file_identity(source.stat(follow_symlinks=False)))
+                if record["size_bytes"] <= MAX_BYTES and (record["extension"] in IMAGE_EXTENSIONS or record["category"] == "audio"):
                     thumbnail = "image://quickthumb/" + key
-            except OSError:
-                errors += 1
+        except OSError:
+            errors += 1
         rows.append({
             "thumbnail": thumbnail,
+            "ref": key,
             "name": record["path"],
             "kind": record["extension"].lstrip(".").upper() or "ARQUIVO",
             "category": category,
@@ -89,6 +92,7 @@ def read_folder(path: Path, root: Path | None = None):
 
 class _ScanEvents(QObject):
     finished = Signal(object, str)
+    metadataFinished = Signal(object, str)
 
 
 class _ScanTask(QRunnable):
@@ -113,6 +117,8 @@ class QuickCatalog(QObject):
     folderChanged = Signal()
     busyChanged = Signal()
     messageChanged = Signal()
+    metadataChanged = Signal()
+    videoChanged = Signal()
 
     def __init__(self, parent=None, thumbnails=None):
         super().__init__(parent)
@@ -127,6 +133,109 @@ class QuickCatalog(QObject):
         self._pool.setMaxThreadCount(1)
         self._events = _ScanEvents(self)
         self._events.finished.connect(self._finished)
+        self._events.metadataFinished.connect(self._metadata_finished)
+        self._selected = ""
+        self._metadata_token = 0
+        self._metadata_busy = False
+        self._metadata_text = ""
+        self._video = None
+        self._video_generation = 0
+        self._video_request = None
+        self._video_message = ""
+
+    @Property(bool, notify=metadataChanged)
+    def metadataBusy(self):
+        return self._metadata_busy
+
+    @Property(str, notify=metadataChanged)
+    def metadataText(self):
+        return self._metadata_text
+
+    @Property(str, notify=videoChanged)
+    def videoMessage(self):
+        return self._video_message
+
+    def _selected_row(self):
+        return next((r for r in self.files if r["name"] == self._selected and r.get("ref")), None)
+
+    @Slot(str)
+    def selectFile(self, name):
+        if self._selected == name:
+            return
+        self._selected = name
+        self._metadata_token += 1
+        self._metadata_text = ""
+        self.metadataChanged.emit()
+        self._reset_video()
+
+    def _reset_video(self):
+        self._video_generation += 1
+        self._video_request = None
+        self._video_message = ""
+        if self._video is not None:
+            self._video.reset(self._video_generation)
+        self.videoChanged.emit()
+
+    @Slot()
+    def readMetadata(self):
+        if self._busy or self._metadata_busy or self._thumbnails is None:
+            return
+        row = self._selected_row()
+        item = self._thumbnails.item(row["ref"]) if row else None
+        if not valid_item(item):
+            return
+        self._metadata_token += 1
+        self._metadata_busy = True
+        self._metadata_text = "Consultando metadados..."
+        self.metadataChanged.emit()
+        self._pool.start(MetadataTask(self._metadata_token, item, self._events))
+
+    @Slot(object, str)
+    def _metadata_finished(self, token, report):
+        self._metadata_busy = False
+        if token == self._metadata_token:
+            self._metadata_text = report
+        self.metadataChanged.emit()
+
+    @Slot()
+    def requestVideo(self):
+        if self._busy or self._thumbnails is None:
+            return
+        row = self._selected_row()
+        if not row or row["category"] != "Vídeos":
+            return
+        key = row["ref"]
+        item = self._thumbnails.item(key)
+        if not valid_item(item):
+            return
+        if self._video is None:
+            from .video_thumbnails import VideoThumbnailService
+            self._video = VideoThumbnailService(self)
+            self._video.ready.connect(self._video_ready)
+        self._reset_video()
+        self._video_request = (key, item)
+        self._video_message = "Solicitando primeiro quadro; se o codec falhar, o ícone será mantido."
+        self.videoChanged.emit()
+        _, path, identity = item
+        self._video.request(str(path), identity[2], identity[3], self._video_generation)
+
+    @Slot(str, object, object, int, object)
+    def _video_ready(self, path, size, modified_ns, generation, image):
+        if generation != self._video_generation or self._video_request is None:
+            return
+        key, item = self._video_request
+        if (path, size, modified_ns) != (str(item[1]), item[2][2], item[2][3]):
+            return
+        if not self._thumbnails.publish_video(key, item, image):
+            return
+        for row in self._rows:
+            if row.get("ref") == key:
+                row["thumbnail"] = "image://quickthumb/" + key
+                break
+        self._video_request = None
+        self._video_message = "Prévia de vídeo disponível."
+        self.changed.emit()
+        self.videoChanged.emit()
 
     @Property(str, notify=folderChanged)
     def folder(self):
@@ -177,6 +286,7 @@ class QuickCatalog(QObject):
     def _start(self, folder, root):
         if self._busy:
             return
+        self.selectFile("")
         self._busy = True
         self.busyChanged.emit()
         self._set_message("Lendo metadados da pasta...")
@@ -202,6 +312,7 @@ class QuickCatalog(QObject):
     def showDemo(self):
         if self._busy:
             return
+        self.selectFile("")
         self._folder = ""
         self._root = ""
         if self._thumbnails is not None:
