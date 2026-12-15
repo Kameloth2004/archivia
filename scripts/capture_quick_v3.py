@@ -24,6 +24,7 @@ def main():
     window.setProperty("selectedName", "Fotografia 01.jpg")
     for name in TEMPLATES:
         window.setProperty("templateId", name)
+        window.setProperty("currentPage", "Explorador")
         loop = QEventLoop()
         QTimer.singleShot(350, loop.quit)
         loop.exec()
@@ -34,6 +35,16 @@ def main():
         if image.isNull() or len(colors) < 12 or not image.save(str(target)):
             raise RuntimeError(f"Failed to capture {name}")
         print(f"{target}: {image.width()}x{image.height()}")
+        for page, suffix in (("Início", "home"), ("Configurações", "appearance")):
+            window.setProperty("currentPage", page)
+            loop = QEventLoop()
+            QTimer.singleShot(350, loop.quit)
+            loop.exec()
+            shot = window.grabWindow()
+            target = args.output / (name + "-" + suffix + ".png")
+            if shot.isNull() or not shot.save(str(target)):
+                raise RuntimeError(f"Failed to capture {name} {suffix}")
+            print(f"{target}: {shot.width()}x{shot.height()}")
     window.close()
 
 

@@ -7,6 +7,10 @@ Button {
     required property QtObject paletteModel
     property bool highlightedAction: false
     property bool navigation: false
+    property bool compact: false
+    Accessible.name: text
+    ToolTip.visible: compact && hovered
+    ToolTip.text: text
     property string glyph: ""
     implicitHeight: navigation ? 39 : 34
     padding: 9
@@ -21,6 +25,7 @@ Button {
             Layout.preferredHeight: 18
         }
         Text {
+            visible: !control.compact
             Layout.fillWidth: true
             text: control.text
             color: control.enabled ? control.paletteModel.foreground : control.paletteModel.muted
@@ -31,7 +36,7 @@ Button {
         }
     }
     background: Rectangle {
-        radius: control.paletteModel.light ? 9 : 5
+        radius: control.paletteModel.corner
         color: control.down || control.hovered || control.highlightedAction
                ? control.paletteModel.selected : control.navigation ? "transparent" : control.paletteModel.raised
         border.color: control.activeFocus || control.highlightedAction
@@ -39,7 +44,7 @@ Button {
         opacity: control.enabled ? 1 : .65
         Rectangle {
             visible: control.navigation && control.highlightedAction
-            width: 3; height: parent.height - 12; radius: 1
+            width: control.paletteModel.cyber ? 4 : 3; height: parent.height - 12; radius: 1
             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
             color: control.paletteModel.accent
         }

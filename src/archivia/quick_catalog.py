@@ -145,6 +145,11 @@ class QuickCatalog(QObject):
         self._video_request = None
         self._video_message = ""
         self._dialog_busy = False
+        self._template_id = 'graphite'
+
+    def setTemplate(self, value):
+        if value in ('graphite', 'cyber', 'glass'):
+            self._template_id = value
 
     @Property(bool, notify=dialogChanged)
     def dialogBusy(self):
@@ -178,10 +183,10 @@ class QuickCatalog(QObject):
                     candidate = self._item_for_name(entry)
                     if candidate is not None:
                         items.append(candidate)
-                quick_dialogs.open_preview(item, items)
+                quick_dialogs.open_preview(item, items, template_id=self._template_id)
                 self._set_message("")
             else:
-                quick_dialogs.open_restoration(item)
+                quick_dialogs.open_restoration(item, template_id=self._template_id)
                 self._set_message("Se exportou uma imagem ou projeto, atualize a pasta para exibir o novo arquivo.")
         except Exception as exc:
             self._set_message("Não foi possível abrir a janela: " + str(exc))

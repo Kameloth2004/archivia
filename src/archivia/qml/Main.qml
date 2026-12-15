@@ -13,6 +13,11 @@ ApplicationWindow {
     visible: true
     title: "ArchivIA V3 — Protótipo visual"
     color: theme.canvas
+    background: WorkspaceBackdrop { paletteModel: theme }
+    readonly property bool compactNavigation: width < 1140
+    property bool inspectorEnabled: true
+    property bool foldersEnabled: true
+    property bool denseList: false
     onClosing: function(close) {
         if (libraryController.busy || organizationController.busy || catalogController.busy || catalogController.metadataBusy || catalogController.dialogBusy) close.accepted = false
         else organizationController.shutdown()
@@ -243,7 +248,7 @@ ApplicationWindow {
 ]
     readonly property bool realFolder: catalogController.folder !== ""
     readonly property var activeFiles: realFolder ? catalogController.files : demoFiles
-    property int tileSize: 108
+    property int tileSize: theme.tile
     property bool reverseOrder: false
     readonly property var filteredFiles: activeFiles.filter(function(f) {
         return (win.category === "Tudo" || f.category === win.category)
@@ -272,6 +277,16 @@ ApplicationWindow {
             win.category = "Tudo"
         }
     }
+    palette.window: theme.canvas
+    palette.windowText: theme.foreground
+    palette.base: theme.panel
+    palette.alternateBase: theme.raised
+    palette.text: theme.foreground
+    palette.button: theme.raised
+    palette.buttonText: theme.foreground
+    palette.highlight: theme.selected
+    palette.highlightedText: theme.foreground
+    palette.placeholderText: theme.muted
     function chooseTemplate(value) {
         if (["graphite","cyber","glass"].indexOf(value) !== -1)
             templateId = value
@@ -282,12 +297,13 @@ ApplicationWindow {
     }
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 10
-        spacing: 8
+        anchors.margins: theme.gap
+        spacing: theme.gap
         SectionPanel {
             paletteModel: theme
             Layout.fillWidth: true
-            Layout.preferredHeight: 65
+            emphasis: theme.cyber
+            Layout.preferredHeight: theme.headerHeight
             RowLayout {
                 anchors.fill: parent
                 anchors.margins: 12
@@ -301,7 +317,7 @@ ApplicationWindow {
                 Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 35; color: theme.border }
                 Label { text: "Organize, catalogue e encontre seus arquivos"; visible: win.width > 1200; color: theme.foreground; font.pixelSize: 12 }
                 Item { Layout.fillWidth: true }
-                Label { text: "●  PROTÓTIPO"; color: theme.accent; font.pixelSize: 11 }
+                Label { text: organizationController.busy || libraryController.busy || catalogController.busy ? "●  PROCESSANDO" : win.realFolder ? "●  SESSÃO LOCAL" : "●  DEMONSTRAÇÃO"; color: theme.accent; font.pixelSize: 11 }
                 CommandButton { paletteModel: theme; glyph: "settings"; text: win.templateId === "cyber" ? "Cyber Neon" : win.templateId === "glass" ? "Glass Light" : "Graphite Pro"; enabled: !organizationController.busy; onClicked: win.currentPage = "Configurações" }
             }
         }
@@ -311,13 +327,14 @@ ApplicationWindow {
             spacing: 8
             SectionPanel {
                 paletteModel: theme
-                Layout.preferredWidth: 170
+                objectName: "navigationRail"
+                Layout.preferredWidth: win.compactNavigation ? 62 : theme.navigationWidth
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 10
                     spacing: 5
-                    Label { text: "ESPAÇO DE TRABALHO"; color: theme.muted; font.pixelSize: 10 }
+                    Label { visible: !win.compactNavigation; text: "ESPAÇO DE TRABALHO"; color: theme.muted; font.pixelSize: 10 }
                     Repeater {
                         model: [{label:"Início",icon:"home"},{label:"Explorador",icon:"folder"},{label:"Biblioteca",icon:"layers"},{label:"Documentos",icon:"doc"},{label:"Inventário",icon:"chart"},{label:"Análises",icon:"chart"},{label:"Organização",icon:"layers"},{label:"Agente IA",icon:"spark"},{label:"Configurações",icon:"settings"}]
                         delegate: CommandButton {
@@ -326,6 +343,7 @@ ApplicationWindow {
                             glyph: modelData.icon
                             text: modelData.label
                             navigation: true
+                            compact: win.compactNavigation
                             highlightedAction: win.currentPage === modelData.label
                             Layout.fillWidth: true
                             enabled: !organizationController.busy
@@ -336,6 +354,7 @@ ApplicationWindow {
                     SectionPanel {
                         paletteModel: theme
                         Layout.fillWidth: true
+                        visible: !win.compactNavigation
                         Layout.preferredHeight: 96
                         ColumnLayout {
                             anchors.fill: parent; anchors.margins: 10; spacing: 6
@@ -349,7 +368,7 @@ ApplicationWindow {
                         }
                     }
                     Item { Layout.fillHeight: true }
-                    Label { text: win.realFolder ? "Somente leitura da pasta escolhida" : "Sem acesso à biblioteca real"; color: theme.muted; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Label { visible: !win.compactNavigation; text: win.realFolder ? "Somente leitura da pasta escolhida" : "Sem acesso à biblioteca real"; color: theme.muted; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 }
             }
             ColumnLayout {
@@ -398,13 +417,14 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     spacing: 8
                     FolderTree {
-                        visible: win.width >= 1200
+                        objectName: "folderPanel"
+                        visible: win.foldersEnabled && win.width >= 1200
                         paletteModel: theme
                         activeCategory: win.category
                         realFolder: win.realFolder
                         directories: catalogController.directories
                         onFolderChosen: function(name) { if (!organizationController.busy) catalogController.enterFolder(name) }
-                        Layout.preferredWidth: 164
+                        Layout.preferredWidth: theme.light ? 180 : 164
                         Layout.fillHeight: true
                         onCategoryChosen: function(value) { win.chooseCategory(value) }
                     }
@@ -440,16 +460,19 @@ ApplicationWindow {
                             Rectangle { Layout.fillWidth: true; height: 1; color: theme.border }
                             RowLayout {
                                 Layout.fillWidth: true
-                                Label { text: "Ordenar por nome"; color: theme.muted; font.pixelSize: 11 }
+                                CommandButton { paletteModel: theme; glyph: "folder"; text: "Pastas"; visible: win.width >= 1200; highlightedAction: win.foldersEnabled; onClicked: win.foldersEnabled = !win.foldersEnabled }
+                                CommandButton { paletteModel: theme; glyph: "info"; text: "Detalhes"; highlightedAction: win.inspectorEnabled; onClicked: win.inspectorEnabled = !win.inspectorEnabled }
+                                Label { visible: win.width >= 1280; text: "Ordenar por nome"; color: theme.muted; font.pixelSize: 11 }
                                 CommandButton { paletteModel: theme; text: win.reverseOrder ? "Z–A" : "A–Z"; onClicked: win.reverseOrder = !win.reverseOrder }
                                 Item { Layout.fillWidth: true }
-                                IconGlyph { glyph: "grid"; paletteModel: theme }
+                                CommandButton { paletteModel: theme; glyph: "grid"; text: win.denseList ? "Lista" : "Grade"; highlightedAction: win.denseList; onClicked: win.denseList = !win.denseList }
                                 Slider {
                                     objectName: "tileSlider"
                                     from: 90; to: 170; stepSize: 10
                                     value: win.tileSize
                                     onMoved: win.tileSize = Math.round(value)
-                                    Layout.preferredWidth: 105
+                                    visible: !win.denseList && win.width >= 1220
+                                    Layout.preferredWidth: 90
                                 }
                             }
                             Label {
@@ -465,12 +488,13 @@ ApplicationWindow {
                                 Layout.fillHeight: true
                                 clip: true
                                 model: win.filteredFiles
-                                cellWidth: Math.floor(width / Math.max(1,Math.floor(width / win.tileSize)))
-                                cellHeight: win.tileSize + 24
+                                cellWidth: win.denseList ? Math.max(1, width) : Math.max(1, Math.floor(width / Math.max(1,Math.floor(width / win.tileSize))))
+                                cellHeight: win.denseList ? 56 : win.tileSize + 24
                                 ScrollBar.vertical: ScrollBar {}
                                 delegate: FileCard {
                                     required property var modelData
                                     file: modelData
+                                    listMode: win.denseList
                                     paletteModel: theme
                                     width: GridView.view.cellWidth - 4
                                     height: GridView.view.cellHeight - 4
@@ -498,6 +522,8 @@ ApplicationWindow {
                         }
                     }
                     Inspector {
+                        objectName: "inspectorPanel"
+                        visible: win.inspectorEnabled
                         paletteModel: theme
                         file: win.selectedFile
                         realFolder: win.realFolder
@@ -509,7 +535,7 @@ ApplicationWindow {
                         onRestorationRequested: catalogController.openRestoration(win.selectedName)
                         onMetadataRequested: catalogController.readMetadata()
                         onVideoRequested: catalogController.requestVideo()
-                        Layout.preferredWidth: 256
+                        Layout.preferredWidth: win.width < 1200 ? 220 : theme.light ? 272 : 256
                         Layout.fillHeight: true
                     }
                 }
@@ -560,12 +586,16 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                 }
-                SectionPanel {
+                HomePage {
                     visible: win.currentPage === "Início"
                     paletteModel: theme
+                    catalog: catalogController
+                    library: libraryController
+                    organization: organizationController
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Label { anchors.centerIn: parent; text: "Módulo em preparação — integração pendente"; color: theme.muted }
+                    onNavigate: function(target) { win.currentPage = target }
+                    onChooseFolder: { win.currentPage = "Explorador"; folderPicker.open() }
                 }
             }
         }

@@ -17,7 +17,7 @@ SectionPanel {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 12
-        spacing: 10
+        spacing: 7
         RowLayout {
             IconGlyph { glyph: "info"; paletteModel: panel.paletteModel }
             Label { text: "Detalhes e metadados"; color: panel.paletteModel.foreground; font.bold: true; font.pixelSize: 15; Layout.fillWidth: true }
@@ -26,10 +26,13 @@ SectionPanel {
             file: panel.file
             paletteModel: panel.paletteModel
             Layout.fillWidth: true
-            Layout.preferredHeight: 160
+            Layout.preferredHeight: Math.min(170, Math.max(74, panel.height * .23))
         }
         Label {
             text: panel.file ? panel.file.name : "Selecione um item"
+            textFormat: Text.PlainText
+            maximumLineCount: 2
+            elide: Text.ElideRight
             color: panel.paletteModel.foreground
             font.bold: true
             wrapMode: Text.Wrap

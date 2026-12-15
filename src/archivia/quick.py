@@ -12,8 +12,10 @@ def create_engine(settings=None, database=None):
     from .quick_library import QuickLibrary
     from .quick_organization import QuickOrganization
     from .quick_thumbnails import QuickThumbnails
+    from .quick_theme import THEMES
 
     engine = QQmlApplicationEngine()
+    engine.rootContext().setContextProperty('themeTokens', THEMES)
     thumbnails = QuickThumbnails()
     engine.addImageProvider('quickthumb', thumbnails)
     controller = QuickCatalog(engine, thumbnails)
@@ -27,8 +29,8 @@ def create_engine(settings=None, database=None):
     engine.load(str(Path(__file__).parent / "qml" / "Main.qml"))
     if not engine.rootObjects():
         raise RuntimeError("Não foi possível carregar a interface QML.\n" + "\n".join(warnings))
+    root = engine.rootObjects()[0]
     if settings is not None:
-        root = engine.rootObjects()[0]
         initial = settings.value("appearance/template", "graphite", type=str)
         root.setProperty("templateId", initial if initial in TEMPLATES else "graphite")
 
@@ -39,6 +41,10 @@ def create_engine(settings=None, database=None):
                 settings.sync()
 
         root.templateIdChanged.connect(save_template)
+    def sync_dialog_theme():
+        controller.setTemplate(root.property('templateId'))
+    root.templateIdChanged.connect(sync_dialog_theme)
+    sync_dialog_theme()
     return engine
 
 

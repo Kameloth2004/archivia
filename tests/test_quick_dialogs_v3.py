@@ -47,22 +47,28 @@ with TemporaryDirectory() as temp:
     with patch('archivia.quick_dialogs.open_preview') as preview:
         controller.openPreview('test.png', ['notes.txt', 'test.png', '../outside', 'test.png'])
         item, sequence = preview.call_args.args
+        assert preview.call_args.kwargs['template_id'] == 'graphite'
         assert item[1] == picture
         assert [entry[1].name for entry in sequence] == ['notes.txt', 'test.png']
         assert not controller.dialogBusy
         controller.openPreview('../outside', [])
         assert preview.call_count == 1
+    root.setProperty('templateId', 'glass')
+    app.processEvents()
     with patch('archivia.quick_dialogs.open_restoration') as restoration:
         controller.openRestoration('test.png')
         assert restoration.call_args.args[0][1] == picture
+        assert restoration.call_args.kwargs['template_id'] == 'glass'
         assert not controller.dialogBusy
-    with patch('archivia.gui_viewer.FilePreviewDialog') as factory:
-        quick_dialogs.open_preview(item, sequence)
+    with patch('archivia.gui_viewer.FilePreviewDialog') as factory, patch('archivia.quick_dialogs.apply_dialog_theme') as style:
+        quick_dialogs.open_preview(item, sequence, template_id='cyber')
+        style.assert_called_once_with(factory.return_value, 'cyber')
         assert factory.call_args.args[:2] == (folder, picture)
         factory.return_value.exec.assert_called_once()
         factory.return_value.deleteLater.assert_called_once()
-    with patch('archivia.gui_restoration.RestorationDialog') as factory:
-        quick_dialogs.open_restoration(item)
+    with patch('archivia.gui_restoration.RestorationDialog') as factory, patch('archivia.quick_dialogs.apply_dialog_theme') as style:
+        quick_dialogs.open_restoration(item, template_id='glass')
+        style.assert_called_once_with(factory.return_value, 'glass')
         assert factory.call_args.args[:2] == (folder, picture)
         factory.return_value.exec.assert_called_once()
         factory.return_value.deleteLater.assert_called_once()

@@ -6,28 +6,34 @@ SectionPanel {
     id: page
     required property string templateId
     signal templateChosen(string value)
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 22
-        spacing: 12
-        Label { text: "Aparência"; color: page.paletteModel.foreground; font.pixelSize: 24; font.bold: true }
-        Label { text: "A preferência é salva automaticamente."; color: page.paletteModel.muted }
-        Repeater {
-            model: [{id:"graphite",label:"Graphite Pro",desc:"Grafite e turquesa — estação de trabalho",swatch:"#101820"},
-                    {id:"cyber",label:"Cyber Neon",desc:"Escuro e ciano — visual tecnológico",swatch:"#06131b"},
-                    {id:"glass",label:"Glass Light",desc:"Claro e azul — visual leve",swatch:"#e2edf4"}]
-            delegate: CommandButton {
-                required property var modelData
-                paletteModel: page.paletteModel
-                glyph: "grid"
-                navigation: true
-                text: modelData.label + "   /   " + modelData.desc
-                highlightedAction: page.templateId === modelData.id
-                Layout.fillWidth: true
-                Layout.preferredHeight: 56
-                onClicked: page.templateChosen(modelData.id)
+    ScrollView {
+        anchors.fill: parent; anchors.margins: 18; clip: true; contentWidth: availableWidth
+        ColumnLayout {
+            width: page.width - 42; spacing: 14
+            Label { text: "Aparência"; color: page.paletteModel.foreground; font.pixelSize: 25; font.bold: true }
+            Label { text: "A escolha é salva automaticamente e aplicada às janelas de trabalho."; color: page.paletteModel.muted; wrapMode: Text.Wrap; Layout.fillWidth: true }
+            GridLayout {
+                Layout.fillWidth: true; columns: width >= 830 ? 3 : width >= 550 ? 2 : 1
+                columnSpacing: 12; rowSpacing: 12
+                Repeater {
+                    model: [{key:"graphite",label:"Graphite Pro",desc:"Estação profissional, compacta e modular."},{key:"cyber",label:"Cyber Neon",desc:"Ciano elétrico, geometria angular e âmbar."},{key:"glass",label:"Glass Light",desc:"Superfícies claras, suaves e espaçadas."}]
+                    delegate: SectionPanel {
+                        required property var modelData
+                        paletteModel: page.paletteModel
+                        emphasis: page.templateId === modelData.key
+                        Layout.fillWidth: true; Layout.preferredHeight: 228
+                        ColumnLayout {
+                            anchors.fill: parent; anchors.margins: 10; spacing: 7
+                            TemplatePreview { colors: themeTokens[modelData.key]; Layout.fillWidth: true; Layout.preferredHeight: 100 }
+                            Label { text: modelData.label; color: page.paletteModel.foreground; font.bold: true; font.pixelSize: 16 }
+                            Label { text: modelData.desc; color: page.paletteModel.muted; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 11 }
+                            Item { Layout.fillHeight: true }
+                            CommandButton { paletteModel: page.paletteModel; text: page.templateId === modelData.key ? "Tema ativo" : "Aplicar tema"; highlightedAction: page.templateId === modelData.key; glyph: page.templateId === modelData.key ? "check" : "grid"; Layout.fillWidth: true; onClicked: page.templateChosen(modelData.key) }
+                        }
+                    }
+                }
             }
+            Label { text: "As prévias acima são esquemas do layout, não capturas reais."; color: page.paletteModel.muted; font.pixelSize: 11; wrapMode: Text.Wrap; Layout.fillWidth: true }
         }
-        Item { Layout.fillHeight: true }
     }
 }
