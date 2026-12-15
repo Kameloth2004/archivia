@@ -4,7 +4,9 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Property, QRunnable, QThreadPool, QStandardPaths, Signal, Slot
 
 from .agent import ask_agent
-from .catalog import catalog_summary, list_catalog_scans, query_catalog_page
+from .duplicates import verify_snapshot_duplicate_candidates
+from .quick_ollama import list_models
+from .catalog import catalog_summary, list_catalog_scans, query_catalog_page, catalog_origins_summary
 from .cataloging import catalog_verified_preview
 from .explorer_paths import safe_directory
 from .gui_helpers import validate_gui_result
@@ -50,7 +52,11 @@ class QuickLibrary(QObject):
         self._page = {}
         self._summary = {}
         self._answer = ""
-        self._filters = ("", "", "")
+        self._filters = ("", "", "", "", "", "name", "path")
+        self._recursive = False
+        self._origins = {}
+        self._models = []
+        self._duplicates = {}
         self._pool = QThreadPool(self)
         self._pool.setMaxThreadCount(1)
         self._events = _Events(self)
@@ -130,16 +136,57 @@ class QuickLibrary(QObject):
         self.changed.emit()
         self._pool.start(_Task(mode, operation, self._events))
 
+    @Property("QVariantMap", notify=changed)
+    def origins(self):
+        return self._origins
+
+    @Property("QStringList", notify=changed)
+    def models(self):
+        return self._models
+
+    @Property("QVariantMap", notify=changed)
+    def duplicates(self):
+        return self._duplicates
+
+    @Property(bool, notify=changed)
+    def previewRecursive(self):
+        return self._recursive
+
+    @Slot()
+    def loadOrigins(self):
+        if not self._busy:
+            self._origins = {}
+            self._start("origins", lambda: catalog_origins_summary(self._db))
+
+    @Slot()
+    def discoverModels(self):
+        if not self._busy:
+            self._models = []
+            self._start("models", list_models)
+
+    @Slot(str, int, int, int)
+    def findDuplicates(self, category, candidates, file_mib, total_mib):
+        if self._busy or not self._scan:
+            return
+        scan = self._scan
+        self._duplicates = {}
+        self._start("duplicates", lambda: verify_snapshot_duplicate_candidates(
+            db_path=self._db, scan_id=scan, category=category or None,
+            max_candidates=candidates, max_file_bytes=file_mib * 1024 * 1024,
+            max_total_bytes=total_mib * 1024 * 1024))
+
     @Slot(str)
-    def examine(self, folder):
+    @Slot(str, bool)
+    def examine(self, folder, recursive=False):
         if self._busy:
             return
         self._preview = None
+        self._recursive = recursive
         def operation():
             path = Path(folder).absolute()
             if not folder or safe_directory(path, path) is None:
                 raise ValueError("Selecione uma pasta real no Explorador.")
-            result = inventory(path, recursive=False)
+            result = inventory(path, recursive=recursive)
             validate_gui_result("inventory_preview", result)
             return result
         self._start("preview", operation)
@@ -149,13 +196,14 @@ class QuickLibrary(QObject):
         if self._busy or not self.canSave or current_folder != self.previewRoot:
             return
         preview = self._preview
+        recursive = self._recursive
         def operation():
             path = Path(preview["root"])
             if safe_directory(path, path) is None:
                 raise ValueError("A origem não está mais disponível.")
-            if self._db.resolve().parent == path.resolve():
+            if self._db.resolve().parent == path.resolve() or (recursive and path.resolve() in self._db.resolve().parents):
                 raise ValueError("Escolha uma origem diferente da pasta do banco.")
-            return catalog_verified_preview(preview, self._db, recursive=False)
+            return catalog_verified_preview(preview, self._db, recursive=recursive)
         self._start("save", operation)
 
     @Slot()
@@ -168,13 +216,14 @@ class QuickLibrary(QObject):
             return rows
         self._start("history", operation)
 
-    def _load_page(self, scan, page, name, category, extension):
+    def _load_page(self, scan, page, name, category, extension, date_from="", date_to="", sort="name", scope="path"):
         result = query_catalog_page(self._db, scan_id=scan, page=page, page_size=50,
                                     name_contains=name, category=category or None,
-                                    extension=extension)
+                                    extension=extension, date_from=date_from, date_to=date_to,
+                                    sort_by=sort, search_scope=scope)
         validate_gui_result("catalog_page", result)
         summary = catalog_summary(self._db, scan_id=scan)
-        return result, summary, (name, category, extension)
+        return result, summary, (name, category, extension, date_from, date_to, sort, scope)
 
     @Slot(int, str)
     def selectScan(self, scan, category):
@@ -188,6 +237,14 @@ class QuickLibrary(QObject):
             return
         scan = self._scan
         self._start("page", lambda: self._load_page(scan, 1, name, category, extension))
+
+    @Slot(str, str, str, str, str, str, str)
+    def searchAdvanced(self, name, category, extension, date_from, date_to, sort, scope):
+        if self._busy or not self._scan:
+            return
+        scan = self._scan
+        self._start("page", lambda: self._load_page(scan, 1, name, category, extension,
+                                                    date_from, date_to, sort, scope))
 
     @Slot(int)
     def turnPage(self, delta):
@@ -234,9 +291,17 @@ class QuickLibrary(QObject):
             page, summary, filters = result
             if self._scan != page["scan_id"]:
                 self._answer = ""
+                self._duplicates = {}
             self._page, self._summary, self._filters = page, summary, filters
             self._scan = page["scan_id"]
         elif mode == "agent":
             self._answer = result["answer"]
+        elif mode == "origins":
+            self._origins = result
+        elif mode == "models":
+            self._models = result
+            self._message = f"{len(result)} modelos locais."
+        elif mode == "duplicates":
+            self._duplicates = result
         self.busyChanged.emit()
         self.changed.emit()

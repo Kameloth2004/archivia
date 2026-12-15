@@ -13,6 +13,10 @@ ApplicationWindow {
     visible: true
     title: "ArchivIA V3 — Protótipo visual"
     color: theme.canvas
+    onClosing: function(close) {
+        if (libraryController.busy || organizationController.busy || catalogController.busy || catalogController.metadataBusy || catalogController.dialogBusy) close.accepted = false
+        else organizationController.shutdown()
+    }
     property alias templateId: theme.templateId
     property string currentPage: "Explorador"
     property string selectedName: ""
@@ -298,7 +302,7 @@ ApplicationWindow {
                 Label { text: "Organize, catalogue e encontre seus arquivos"; visible: win.width > 1200; color: theme.foreground; font.pixelSize: 12 }
                 Item { Layout.fillWidth: true }
                 Label { text: "●  PROTÓTIPO"; color: theme.accent; font.pixelSize: 11 }
-                CommandButton { paletteModel: theme; glyph: "settings"; text: win.templateId === "cyber" ? "Cyber Neon" : win.templateId === "glass" ? "Glass Light" : "Graphite Pro"; onClicked: win.currentPage = "Configurações" }
+                CommandButton { paletteModel: theme; glyph: "settings"; text: win.templateId === "cyber" ? "Cyber Neon" : win.templateId === "glass" ? "Glass Light" : "Graphite Pro"; enabled: !organizationController.busy; onClicked: win.currentPage = "Configurações" }
             }
         }
         RowLayout {
@@ -315,7 +319,7 @@ ApplicationWindow {
                     spacing: 5
                     Label { text: "ESPAÇO DE TRABALHO"; color: theme.muted; font.pixelSize: 10 }
                     Repeater {
-                        model: [{label:"Início",icon:"home"},{label:"Explorador",icon:"folder"},{label:"Biblioteca",icon:"layers"},{label:"Documentos",icon:"doc"},{label:"Inventário",icon:"chart"},{label:"Agente IA",icon:"spark"},{label:"Configurações",icon:"settings"}]
+                        model: [{label:"Início",icon:"home"},{label:"Explorador",icon:"folder"},{label:"Biblioteca",icon:"layers"},{label:"Documentos",icon:"doc"},{label:"Inventário",icon:"chart"},{label:"Análises",icon:"chart"},{label:"Organização",icon:"layers"},{label:"Agente IA",icon:"spark"},{label:"Configurações",icon:"settings"}]
                         delegate: CommandButton {
                             required property var modelData
                             paletteModel: theme
@@ -324,6 +328,7 @@ ApplicationWindow {
                             navigation: true
                             highlightedAction: win.currentPage === modelData.label
                             Layout.fillWidth: true
+                            enabled: !organizationController.busy
                             onClicked: win.currentPage = modelData.label
                         }
                     }
@@ -362,13 +367,13 @@ ApplicationWindow {
                         RowLayout {
                             Label { text: win.currentPage; color: theme.foreground; font.pixelSize: 20; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            CommandButton { paletteModel: theme; glyph: "folder"; text: "Escolher pasta"; enabled: !catalogController.busy; onClicked: folderPicker.open() }
-                            CommandButton { paletteModel: theme; glyph: "grid"; text: "Analisar"; enabled: win.realFolder && !catalogController.busy && !libraryController.busy; onClicked: win.currentPage = "Inventário" }
-                            CommandButton { paletteModel: theme; glyph: "layers"; text: "Organizar"; enabled: false }
+                            CommandButton { paletteModel: theme; glyph: "folder"; text: "Escolher pasta"; enabled: !catalogController.busy && !organizationController.busy; onClicked: folderPicker.open() }
+                            CommandButton { paletteModel: theme; glyph: "grid"; text: "Analisar"; enabled: win.realFolder && !catalogController.busy && !libraryController.busy && !organizationController.busy; onClicked: win.currentPage = "Inventário" }
+                            CommandButton { paletteModel: theme; glyph: "layers"; text: "Organizar"; enabled: win.realFolder && !organizationController.busy; onClicked: win.currentPage = "Organização" }
                         }
                         RowLayout {
-                            CommandButton { paletteModel: theme; text: "↑"; visible: win.realFolder; enabled: catalogController.canGoUp && !catalogController.busy; onClicked: catalogController.goUp() }
-                            CommandButton { paletteModel: theme; text: "Atualizar"; visible: win.realFolder; enabled: !catalogController.busy; onClicked: catalogController.refresh() }
+                            CommandButton { paletteModel: theme; text: "↑"; visible: win.realFolder; enabled: catalogController.canGoUp && !organizationController.busy && !catalogController.busy; onClicked: catalogController.goUp() }
+                            CommandButton { paletteModel: theme; text: "Atualizar"; visible: win.realFolder; enabled: !organizationController.busy && !catalogController.busy; onClicked: catalogController.refresh() }
                             IconGlyph { glyph: "folder"; paletteModel: theme }
                             Label { text: (win.realFolder ? catalogController.folder : "Acervo  ›  Demonstração") + "  ›  " + win.category; color: theme.muted; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
                             IconGlyph { glyph: "search"; paletteModel: theme }
@@ -398,7 +403,7 @@ ApplicationWindow {
                         activeCategory: win.category
                         realFolder: win.realFolder
                         directories: catalogController.directories
-                        onFolderChosen: function(name) { catalogController.enterFolder(name) }
+                        onFolderChosen: function(name) { if (!organizationController.busy) catalogController.enterFolder(name) }
                         Layout.preferredWidth: 164
                         Layout.fillHeight: true
                         onCategoryChosen: function(value) { win.chooseCategory(value) }
@@ -472,7 +477,7 @@ ApplicationWindow {
                                     chosen: win.selectedName === modelData.name
                                     onClicked: win.selectedName = modelData.name
                                     onDoubleClicked: {
-                                        if (!win.realFolder) return
+                                        if (!win.realFolder || organizationController.busy) return
                                         if (modelData.kind === "PASTA")
                                             catalogController.enterFolder(modelData.name)
                                         else
@@ -488,7 +493,7 @@ ApplicationWindow {
                                     Layout.fillWidth: true; elide: Text.ElideRight
                                 }
                                 CommandButton { paletteModel: theme; text: "Carregar mais"; visible: win.realFolder && catalogController.hasMore; enabled: !catalogController.busy; onClicked: catalogController.loadMore() }
-                                CommandButton { paletteModel: theme; text: "Demonstração"; visible: win.realFolder; enabled: !catalogController.busy; onClicked: catalogController.showDemo() }
+                                CommandButton { paletteModel: theme; text: "Demonstração"; visible: win.realFolder; enabled: !organizationController.busy && !catalogController.busy; onClicked: catalogController.showDemo() }
                             }
                         }
                     }
@@ -499,7 +504,7 @@ ApplicationWindow {
                         metadataText: catalogController.metadataText
                         metadataBusy: catalogController.metadataBusy
                         videoMessage: catalogController.videoMessage
-                        scanBusy: catalogController.busy || catalogController.dialogBusy
+                        scanBusy: catalogController.busy || catalogController.dialogBusy || organizationController.busy
                         onPreviewRequested: catalogController.openPreview(win.selectedName, win.filteredFiles.map(function(f) { return f.name }))
                         onRestorationRequested: catalogController.openRestoration(win.selectedName)
                         onMetadataRequested: catalogController.readMetadata()
@@ -531,6 +536,23 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                 }
+                AnalysisPage {
+                    visible: win.currentPage === "Análises"
+                    paletteModel: theme
+                    controller: libraryController
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                }
+                OrganizationPage {
+                    visible: win.currentPage === "Organização"
+                    paletteModel: theme
+                    controller: organizationController
+                    library: libraryController
+                    explorerBusy: catalogController.busy || catalogController.metadataBusy || catalogController.dialogBusy
+                    sourceFolder: catalogController.folder
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                }
                 AgentPage {
                     visible: win.currentPage === "Agente IA"
                     paletteModel: theme
@@ -554,7 +576,7 @@ ApplicationWindow {
             RowLayout {
                 anchors.fill: parent
                 anchors.margins: 7
-                Label { text: win.realFolder ? "●  Leitura local — movimentações desativadas" : "●  Modo visual — operações reais desativadas"; color: theme.accent; font.pixelSize: 11 }
+                Label { text: organizationController.moving ? "●  Movimentação supervisionada em curso" : win.realFolder ? "●  Explorador em leitura — organização exige autorização" : "●  Modo demonstração"; color: theme.accent; font.pixelSize: 11 }
                 Item { Layout.fillWidth: true }
                 Label { text: "ArchivIA V3  ·  Desenvolvimento"; color: theme.muted; font.pixelSize: 11 }
             }

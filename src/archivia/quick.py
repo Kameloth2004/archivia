@@ -10,6 +10,7 @@ def create_engine(settings=None, database=None):
 
     from .quick_catalog import QuickCatalog
     from .quick_library import QuickLibrary
+    from .quick_organization import QuickOrganization
     from .quick_thumbnails import QuickThumbnails
 
     engine = QQmlApplicationEngine()
@@ -19,6 +20,8 @@ def create_engine(settings=None, database=None):
     engine.rootContext().setContextProperty("catalogController", controller)
     library = QuickLibrary(engine, database)
     engine.rootContext().setContextProperty("libraryController", library)
+    organization = QuickOrganization(engine, library.database)
+    engine.rootContext().setContextProperty("organizationController", organization)
     warnings = []
     engine.warnings.connect(lambda messages: warnings.extend(m.toString() for m in messages))
     engine.load(str(Path(__file__).parent / "qml" / "Main.qml"))
