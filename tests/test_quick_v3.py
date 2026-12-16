@@ -117,7 +117,9 @@ tmp.cleanup()
         result = subprocess.run(
             [sys.executable, "-c", code],
             env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software"},
-            capture_output=True, text=True, timeout=45,
+            # Native Qt diagnostics may use a Windows code page even in UTF-8 mode.
+            # Preserve undecodable bytes as escapes instead of losing the entire pipe.
+            capture_output=True, encoding="utf-8", errors="backslashreplace", timeout=45,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn("ReferenceError", result.stderr)
