@@ -19,18 +19,19 @@
 - _report_zoom · method · L186-L187 — def _report_zoom(self) -> None
 - wheelEvent · method · L189-L198 — def wheelEvent(self, event) -> None
 - resizeEvent · method · L200-L203 — def resizeEvent(self, event) -> None
-- FilePreviewDialog · class · L206-L555 — class FilePreviewDialog(QDialog)
-- __init__ · method · L209-L380 — def __init__( self, root: Path, file: Path, expected: tuple[int, int], parent=None, *, sequence: list[tuple[Path, tuple[int, int]]] | None = None, load_more: Callable[[], list[tuple[Path, tuple[int, int]]]] | None = None, has_more: Callable[[], bool] | None = None, ) -> None
-- _update_navigation_buttons · method · L382-L392 — def _update_navigation_buttons(self) -> None
-- _previous_file · method · L394-L395 — def _previous_file(self) -> None
-- _next_file · method · L397-L398 — def _next_file(self) -> None
-- _navigate · method · L400-L442 — def _navigate(self, direction: int) -> None
-- _basic_properties · method · L444-L459 — def _basic_properties(self) -> str
-- _start_preview_if_image · method · L461-L487 — def _start_preview_if_image(self) -> None
-- _submit_image · method · L489-L490 — def _submit_image(self, task: _ImageLoad) -> None
-- _image_loaded_result · method · L492-L512 — def _image_loaded_result(self, generation: int, payload: object) -> None
-- _show_raw_metadata · method · L514-L516 — def _show_raw_metadata(self) -> None
-- _request_metadata · method · L518-L529 — def _request_metadata(self) -> None
-- _submit_metadata · method · L531-L532 — def _submit_metadata(self, task: _MetadataLoad) -> None
-- _metadata_loaded_result · method · L534-L549 — def _metadata_loaded_result(self, generation: int, payload: object) -> None
-- reject · method · L551-L555 — def reject(self) -> None
+- FilePreviewDialog · class · L206-L575 — class FilePreviewDialog(QDialog)
+- __init__ · method · L209-L388 — def __init__( self, root: Path, file: Path, expected: tuple[int, int], parent=None, *, sequence: list[tuple[Path, tuple[int, int]]] | None = None, load_more: Callable[[], list[tuple[Path, tuple[int, int]]]] | None = None, has_more: Callable[[], bool] | None = None, edit_image: Callable[[Path, tuple[int, int]], None] | None = None, ) -> None
+- _update_navigation_buttons · method · L390-L400 — def _update_navigation_buttons(self) -> None
+- _previous_file · method · L402-L403 — def _previous_file(self) -> None
+- _next_file · method · L405-L406 — def _next_file(self) -> None
+- _navigate · method · L408-L450 — def _navigate(self, direction: int) -> None
+- _basic_properties · method · L452-L467 — def _basic_properties(self) -> str
+- _request_edit_image · method · L469-L476 — def _request_edit_image(self) -> None
+- _start_preview_if_image · method · L478-L506 — def _start_preview_if_image(self) -> None
+- _submit_image · method · L508-L509 — def _submit_image(self, task: _ImageLoad) -> None
+- _image_loaded_result · method · L511-L532 — def _image_loaded_result(self, generation: int, payload: object) -> None
+- _show_raw_metadata · method · L534-L536 — def _show_raw_metadata(self) -> None
+- _request_metadata · method · L538-L549 — def _request_metadata(self) -> None
+- _submit_metadata · method · L551-L552 — def _submit_metadata(self, task: _MetadataLoad) -> None
+- _metadata_loaded_result · method · L554-L569 — def _metadata_loaded_result(self, generation: int, payload: object) -> None
+- reject · method · L571-L575 — def reject(self) -> None

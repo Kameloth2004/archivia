@@ -48,12 +48,12 @@
 - tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_switch_audio_to_video_does_not_keep_cover [tests/test_gui_audio_v2.py:L71-L82] --calls (inferred)--> src/archivia/gui_video.py#LocalVideoPlayer._show_cover [src/archivia/gui_video.py:L252-L262]
 - tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_switch_audio_to_video_does_not_keep_cover [tests/test_gui_audio_v2.py:L71-L82] --calls (inferred)--> src/archivia/gui_video.py#LocalVideoPlayer.open_local [src/archivia/gui_video.py:L281-L297]
 - tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_switching_audio_to_video_releases_previous_source [tests/test_gui_audio_v2.py:L109-L123] --calls (extracted)--> tests/test_gui_audio_v2.py#AudioPlayerV2Tests.expected [tests/test_gui_audio_v2.py:L49-L51]
-- tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_switching_audio_to_video_releases_previous_source [tests/test_gui_audio_v2.py:L109-L123] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog [src/archivia/gui_viewer.py:L206-L555]
-- tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_switching_audio_to_video_releases_previous_source [tests/test_gui_audio_v2.py:L109-L123] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog._next_file [src/archivia/gui_viewer.py:L397-L398]
-- tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_switching_audio_to_video_releases_previous_source [tests/test_gui_audio_v2.py:L109-L123] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog.reject [src/archivia/gui_viewer.py:L551-L555]
+- tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_switching_audio_to_video_releases_previous_source [tests/test_gui_audio_v2.py:L109-L123] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog [src/archivia/gui_viewer.py:L206-L575]
+- tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_switching_audio_to_video_releases_previous_source [tests/test_gui_audio_v2.py:L109-L123] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog._next_file [src/archivia/gui_viewer.py:L405-L406]
+- tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_switching_audio_to_video_releases_previous_source [tests/test_gui_audio_v2.py:L109-L123] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog.reject [src/archivia/gui_viewer.py:L571-L575]
 - tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_uses_same_player_for_audio [tests/test_gui_audio_v2.py:L98-L107] --calls (extracted)--> tests/test_gui_audio_v2.py#AudioPlayerV2Tests.expected [tests/test_gui_audio_v2.py:L49-L51]
-- tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_uses_same_player_for_audio [tests/test_gui_audio_v2.py:L98-L107] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog [src/archivia/gui_viewer.py:L206-L555]
-- tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_uses_same_player_for_audio [tests/test_gui_audio_v2.py:L98-L107] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog.reject [src/archivia/gui_viewer.py:L551-L555]
+- tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_uses_same_player_for_audio [tests/test_gui_audio_v2.py:L98-L107] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog [src/archivia/gui_viewer.py:L206-L575]
+- tests/test_gui_audio_v2.py#AudioPlayerV2Tests.test_viewer_uses_same_player_for_audio [tests/test_gui_audio_v2.py:L98-L107] --calls (inferred)--> src/archivia/gui_viewer.py#FilePreviewDialog.reject [src/archivia/gui_viewer.py:L571-L575]
 
 ## Relações de entrada
 

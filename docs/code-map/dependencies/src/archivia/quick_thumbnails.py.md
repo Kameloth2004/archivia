@@ -44,12 +44,13 @@
 ## Relações de entrada
 
 - src/archivia/quick.py#create_engine [src/archivia/quick.py:L8-L48] --calls (inferred)--> src/archivia/quick_thumbnails.py#QuickThumbnails [src/archivia/quick_thumbnails.py:L39-L97]
-- src/archivia/quick_catalog.py#QuickCatalog._pump_video [src/archivia/quick_catalog.py:L309-L346] --calls (inferred)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
-- src/archivia/quick_catalog.py#QuickCatalog._run_dialog [src/archivia/quick_catalog.py:L171-L202] --calls (inferred)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
-- src/archivia/quick_catalog.py#QuickCatalog.readMetadata [src/archivia/quick_catalog.py:L252-L263] --calls (inferred)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
-- src/archivia/quick_catalog.py#QuickCatalog.requestVideoThumbnail [src/archivia/quick_catalog.py:L273-L293] --calls (inferred)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
+- src/archivia/quick_catalog.py#QuickCatalog._pump_video [src/archivia/quick_catalog.py:L311-L348] --calls (inferred)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
+- src/archivia/quick_catalog.py#QuickCatalog._run_dialog [src/archivia/quick_catalog.py:L173-L204] --calls (inferred)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
+- src/archivia/quick_catalog.py#QuickCatalog.readMetadata [src/archivia/quick_catalog.py:L254-L265] --calls (inferred)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
+- src/archivia/quick_catalog.py#QuickCatalog.requestVideoThumbnail [src/archivia/quick_catalog.py:L275-L295] --calls (inferred)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
 - src/archivia/quick_dialogs.py#_verified [src/archivia/quick_dialogs.py:L14-L18] --calls (inferred)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
-- src/archivia/quick_dialogs.py#open_preview [src/archivia/quick_dialogs.py:L21-L38] --calls (inferred)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
+- src/archivia/quick_dialogs.py#open_preview [src/archivia/quick_dialogs.py:L21-L47] --calls (inferred)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
+- src/archivia/quick_dialogs.py#open_preview.edit_image [src/archivia/quick_dialogs.py:L34-L38] --calls (inferred)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
 - src/archivia/quick_metadata.py#MetadataTask.run [src/archivia/quick_metadata.py:L14-L23] --calls (inferred)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
 - src/archivia/quick_thumbnails.py [src/archivia/quick_thumbnails.py:L1-L98] --contains (extracted)--> src/archivia/quick_thumbnails.py#QuickThumbnails [src/archivia/quick_thumbnails.py:L39-L97]
 - src/archivia/quick_thumbnails.py [src/archivia/quick_thumbnails.py:L1-L98] --contains (extracted)--> src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36]
