@@ -53,6 +53,10 @@ class VideoThumbnailService(QObject):
         self._player.errorOccurred.connect(self._on_media_error)
         self._sink.videoFrameChanged.connect(self._frame_ready)
 
+    def is_idle(self) -> bool:
+        """Whether a caller may submit the next serial request."""
+        return self._current is None and not self._queue
+
     def reset(self, generation: int) -> None:
         """Esquece pedidos antigos; interrompe a fonte sem descartar o cache."""
         self._generation = generation

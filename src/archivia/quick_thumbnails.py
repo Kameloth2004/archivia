@@ -52,6 +52,13 @@ class QuickThumbnails(QQuickImageProvider):
         with self._lock:
             return self._items.get(identifier)
 
+    def has_video(self, identifier):
+        with self._lock:
+            if identifier not in self._video:
+                return False
+            self._video.move_to_end(identifier)
+            return True
+
     def publish_video(self, identifier, item, image):
         if image.isNull() or not valid_item(item):
             return False

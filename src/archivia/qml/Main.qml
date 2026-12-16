@@ -20,7 +20,10 @@ ApplicationWindow {
     property bool denseList: false
     onClosing: function(close) {
         if (libraryController.busy || organizationController.busy || catalogController.busy || catalogController.metadataBusy || catalogController.dialogBusy) close.accepted = false
-        else organizationController.shutdown()
+        else {
+            catalogController.stopVideoThumbnails()
+            organizationController.shutdown()
+        }
     }
     property alias templateId: theme.templateId
     property string currentPage: "Explorador"

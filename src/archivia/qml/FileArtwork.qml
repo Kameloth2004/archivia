@@ -5,6 +5,35 @@ Item {
     id: art
     required property QtObject paletteModel
     property var file: null
+    readonly property string videoRef: file && file.category === "Vídeos" && file.ref ? file.ref : ""
+    property string videoSource: ""
+    function refreshVideo() {
+        if (!videoRef) {
+            videoSource = ""
+            return
+        }
+        if (visible && catalogController && !catalogController.busy && !catalogController.dialogBusy)
+            videoSource = catalogController.requestVideoThumbnail(videoRef)
+    }
+    onVideoRefChanged: {
+        videoSource = ""
+        refreshVideo()
+    }
+    onVisibleChanged: if (visible) refreshVideo()
+    Component.onCompleted: refreshVideo()
+    Connections {
+        target: catalogController
+        function onVideoThumbnailReady(ref) {
+            if (ref === art.videoRef)
+                art.videoSource = "image://quickthumb/" + ref
+        }
+        function onBusyChanged() {
+            if (!catalogController.busy) art.refreshVideo()
+        }
+        function onDialogChanged() {
+            if (!catalogController.dialogBusy) art.refreshVideo()
+        }
+    }
     Rectangle {
         anchors.fill: parent
         radius: 5
@@ -19,8 +48,9 @@ Item {
     }
     Image {
         id: realPreview
+        objectName: "fileArtworkPreview"
         anchors.fill: parent
-        source: art.file && art.file.thumbnail ? art.file.thumbnail : ""
+        source: art.videoRef ? art.videoSource : (art.file && art.file.thumbnail ? art.file.thumbnail : "")
         asynchronous: true
         cache: false
         sourceSize.width: 320

@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 from uuid import uuid4
 
-from PySide6.QtCore import QObject, Property, QRunnable, QThreadPool, QUrl, Signal, Slot
+from PySide6.QtCore import QObject, Property, QRunnable, QThreadPool, QTimer, QUrl, Signal, Slot
 
 from .inventory import inventory
 from .explorer_paths import _junction, safe_directory
@@ -18,6 +18,7 @@ from .quick_thumbnails import IMAGE_EXTENSIONS, MAX_BYTES, valid_item
 from .quick_metadata import MetadataTask
 
 PAGE_SIZE = 120
+MAX_VIDEO_PENDING = 256
 _STYLE = {
     "imagem": ("Imagens", "photo", "#456c7a"),
     "video": ("Vídeos", "video", "#46618d"),
@@ -120,6 +121,7 @@ class QuickCatalog(QObject):
     messageChanged = Signal()
     metadataChanged = Signal()
     videoChanged = Signal()
+    videoThumbnailReady = Signal(str)
     dialogChanged = Signal()
 
     def __init__(self, parent=None, thumbnails=None):
@@ -143,6 +145,11 @@ class QuickCatalog(QObject):
         self._video = None
         self._video_generation = 0
         self._video_request = None
+        self._video_pending = {}
+        self._video_manual_ref = ""
+        self._video_timer = QTimer(self)
+        self._video_timer.setInterval(50)
+        self._video_timer.timeout.connect(self._pump_video)
         self._video_message = ""
         self._dialog_busy = False
         self._template_id = 'graphite'
@@ -225,11 +232,17 @@ class QuickCatalog(QObject):
         self._metadata_token += 1
         self._metadata_text = ""
         self.metadataChanged.emit()
-        self._reset_video()
+        # Selection must not cancel the grid's independent thumbnail queue.
+        self._video_manual_ref = ""
+        self._video_message = ""
+        self.videoChanged.emit()
 
     def _reset_video(self):
         self._video_generation += 1
         self._video_request = None
+        self._video_pending.clear()
+        self._video_manual_ref = ""
+        self._video_timer.stop()
         self._video_message = ""
         if self._video is not None:
             self._video.reset(self._video_generation)
@@ -256,25 +269,79 @@ class QuickCatalog(QObject):
             self._metadata_text = report
         self.metadataChanged.emit()
 
-    @Slot()
-    def requestVideo(self):
-        if self._busy or self._dialog_busy or self._thumbnails is None:
-            return
-        row = self._selected_row()
-        if not row or row["category"] != "Vídeos":
-            return
-        key = row["ref"]
+    @Slot(str, result=str)
+    def requestVideoThumbnail(self, key):
+        """Request only registered file references, never arbitrary QML paths."""
+        if self._busy or self._dialog_busy or not key or self._thumbnails is None:
+            return ""
         item = self._thumbnails.item(key)
         if not valid_item(item):
+            return ""
+        from .inventory import CATEGORY_BY_EXTENSION
+        if CATEGORY_BY_EXTENSION.get(item[1].suffix.lower()) != "video":
+            return ""
+        if self._thumbnails.has_video(key):
+            return "image://quickthumb/" + key
+        if self._video_request is not None and self._video_request[0] == key:
+            return ""
+        if key not in self._video_pending:
+            if len(self._video_pending) >= MAX_VIDEO_PENDING:
+                self._video_pending.pop(next(iter(self._video_pending)))
+            self._video_pending[key] = item
+        if not self._video_timer.isActive():
+            self._video_timer.start()
+        return ""
+
+    @Slot()
+    def requestVideo(self):
+        row = self._selected_row()
+        if self._busy or self._dialog_busy or not row or row["category"] != "Vídeos":
+            return
+        key = row["ref"]
+        self._video_manual_ref = key
+        if self.requestVideoThumbnail(key):
+            self._video_message = "Prévia de vídeo disponível."
+            self._video_manual_ref = ""
+        else:
+            self._video_message = "Solicitando primeiro quadro; se o codec falhar, o ícone será mantido."
+        self.videoChanged.emit()
+
+    def _pump_video(self):
+        if self._busy or self._dialog_busy:
+            return
+        if self._video is not None and not self._video.is_idle():
+            return
+        if self._video_request is not None:
+            key, _ = self._video_request
+            self._video_request = None
+            if key == self._video_manual_ref:
+                self._video_manual_ref = ""
+                self._video_message = ("Prévia de vídeo disponível." if self._thumbnails.has_video(key)
+                                       else "Não foi possível obter um quadro; o ícone foi mantido.")
+                self.videoChanged.emit()
+        if not self._video_pending:
+            self._video_timer.stop()
             return
         if self._video is None:
-            from .video_thumbnails import VideoThumbnailService
-            self._video = VideoThumbnailService(self)
-            self._video.ready.connect(self._video_ready)
-        self._reset_video()
+            try:
+                from .video_thumbnails import VideoThumbnailService
+                self._video = VideoThumbnailService(self)
+                self._video.ready.connect(self._video_ready)
+                self._video.reset(self._video_generation)
+            except (ImportError, RuntimeError):
+                self._reset_video()
+                self._video_message = "Decodificador de miniaturas indisponível."
+                self.videoChanged.emit()
+                return
+        key = (self._video_manual_ref if self._video_manual_ref in self._video_pending
+               else next(iter(self._video_pending)))
+        item = self._video_pending.pop(key)
+        if not valid_item(item) or self._thumbnails.item(key) != item:
+            return
+        if self._thumbnails.has_video(key):
+            self.videoThumbnailReady.emit(key)
+            return
         self._video_request = (key, item)
-        self._video_message = "Solicitando primeiro quadro; se o codec falhar, o ícone será mantido."
-        self.videoChanged.emit()
         _, path, identity = item
         self._video.request(str(path), identity[2], identity[3], self._video_generation)
 
@@ -285,16 +352,13 @@ class QuickCatalog(QObject):
         key, item = self._video_request
         if (path, size, modified_ns) != (str(item[1]), item[2][2], item[2][3]):
             return
-        if not self._thumbnails.publish_video(key, item, image):
-            return
-        for row in self._rows:
-            if row.get("ref") == key:
-                row["thumbnail"] = "image://quickthumb/" + key
-                break
-        self._video_request = None
-        self._video_message = "Prévia de vídeo disponível."
-        self.changed.emit()
-        self.videoChanged.emit()
+        if self._thumbnails.publish_video(key, item, image):
+            # A QVariantList reset would recreate the whole grid for each frame.
+            self.videoThumbnailReady.emit(key)
+
+    @Slot()
+    def stopVideoThumbnails(self):
+        self._reset_video()
 
     @Property(str, notify=folderChanged)
     def folder(self):
@@ -346,6 +410,7 @@ class QuickCatalog(QObject):
         if self._busy or self._dialog_busy:
             return
         self.selectFile("")
+        self._reset_video()
         self._busy = True
         self.busyChanged.emit()
         self._set_message("Lendo metadados da pasta...")
@@ -372,6 +437,7 @@ class QuickCatalog(QObject):
         if self._busy:
             return
         self.selectFile("")
+        self._reset_video()
         self._folder = ""
         self._root = ""
         if self._thumbnails is not None:
