@@ -22,7 +22,7 @@
 - src/archivia/cli.py#main [src/archivia/cli.py:L15-L72] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L44-L120]
 - src/archivia/gui_worker.py#QueryWorker.run [src/archivia/gui_worker.py:L81-L210] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L44-L120]
 - src/archivia/inventory.py [src/archivia/inventory.py:L1-L121] --contains (extracted)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L44-L120]
-- src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L43-L91] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L44-L120]
+- src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L44-L92] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L44-L120]
 - src/archivia/quick_library.py#QuickLibrary.examine.operation [src/archivia/quick_library.py:L185-L191] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L44-L120]
 - tests/test_agent.py#AgentTests.test_agent_consolidation_preview_uses_selected_origin_and_blocks_collision [tests/test_agent.py:L269-L316] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L44-L120]
 - tests/test_agent.py#AgentTests.test_agent_logs_real_tool_arguments_and_missing_limit_uses_default [tests/test_agent.py:L535-L566] --calls (inferred)--> src/archivia/inventory.py#inventory [src/archivia/inventory.py:L44-L120]

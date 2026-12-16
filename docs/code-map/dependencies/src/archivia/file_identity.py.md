@@ -19,6 +19,6 @@
 - src/archivia/manual_pilot.py#prepare_manual_copy [src/archivia/manual_pilot.py:L105-L194] --calls (inferred)--> src/archivia/file_identity.py#file_identity [src/archivia/file_identity.py:L11-L13]
 - src/archivia/move_pipeline.py#_digest [src/archivia/move_pipeline.py:L41-L60] --calls (inferred)--> src/archivia/file_identity.py#file_identity [src/archivia/file_identity.py:L11-L13]
 - src/archivia/move_pipeline.py#move_verified_test_file [src/archivia/move_pipeline.py:L107-L215] --calls (inferred)--> src/archivia/file_identity.py#file_identity [src/archivia/file_identity.py:L11-L13]
-- src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L43-L91] --calls (inferred)--> src/archivia/file_identity.py#file_identity [src/archivia/file_identity.py:L11-L13]
+- src/archivia/quick_catalog.py#read_folder [src/archivia/quick_catalog.py:L44-L92] --calls (inferred)--> src/archivia/file_identity.py#file_identity [src/archivia/file_identity.py:L11-L13]
 - src/archivia/quick_thumbnails.py#valid_item [src/archivia/quick_thumbnails.py:L24-L36] --calls (inferred)--> src/archivia/file_identity.py#file_identity [src/archivia/file_identity.py:L11-L13]
 - tests/test_file_identity.py#FileIdentityAndRecursionTests.test_identity_matches_previous_contract [tests/test_file_identity.py:L15-L24] --calls (inferred)--> src/archivia/file_identity.py#file_identity [src/archivia/file_identity.py:L11-L13]
