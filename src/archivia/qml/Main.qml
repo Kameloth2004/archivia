@@ -290,6 +290,17 @@ ApplicationWindow {
     palette.highlight: theme.selected
     palette.highlightedText: theme.foreground
     palette.placeholderText: theme.muted
+    readonly property bool canGoBack: category !== "Tudo" || query !== "" || catalogController.canGoUp
+    function goBack() {
+        if (catalogController.busy || catalogController.dialogBusy || organizationController.busy) return
+        if (category !== "Tudo" || query !== "") {
+            category = "Tudo"
+            query = ""
+            selectedName = ""
+        } else {
+            catalogController.goUp()
+        }
+    }
     function chooseTemplate(value) {
         if (["graphite","cyber","glass"].indexOf(value) !== -1)
             templateId = value
@@ -394,7 +405,7 @@ ApplicationWindow {
                             CommandButton { paletteModel: theme; glyph: "layers"; text: "Organizar"; enabled: win.realFolder && !organizationController.busy; onClicked: win.currentPage = "Organização" }
                         }
                         RowLayout {
-                            CommandButton { paletteModel: theme; text: "↑"; visible: win.realFolder; enabled: catalogController.canGoUp && !organizationController.busy && !catalogController.busy; onClicked: catalogController.goUp() }
+                            CommandButton { objectName: "explorerBackButton"; paletteModel: theme; text: "↑"; visible: win.currentPage === "Explorador"; enabled: win.canGoBack && !organizationController.busy && !catalogController.busy && !catalogController.dialogBusy; onClicked: win.goBack(); Accessible.name: "Voltar à pasta ou listagem anterior"; ToolTip.visible: hovered; ToolTip.text: "Voltar à pasta ou listagem anterior" }
                             CommandButton { paletteModel: theme; text: "Atualizar"; visible: win.realFolder; enabled: !organizationController.busy && !catalogController.busy; onClicked: catalogController.refresh() }
                             IconGlyph { glyph: "folder"; paletteModel: theme }
                             Label { text: (win.realFolder ? catalogController.folder : "Acervo  ›  Demonstração") + "  ›  " + win.category; color: theme.muted; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
@@ -502,6 +513,9 @@ ApplicationWindow {
                                     width: GridView.view.cellWidth - 4
                                     height: GridView.view.cellHeight - 4
                                     chosen: win.selectedName === modelData.name
+                                    canEditImage: win.realFolder && !!modelData.canRestore && !catalogController.busy && !catalogController.dialogBusy && !organizationController.busy
+                                    onContextRequested: win.selectedName = modelData.name
+                                    onEditRequested: catalogController.openRestoration(modelData.name)
                                     onClicked: win.selectedName = modelData.name
                                     onDoubleClicked: {
                                         if (!win.realFolder || organizationController.busy) return

@@ -66,6 +66,15 @@ with TemporaryDirectory() as temp:
         assert factory.call_args.args[:2] == (folder, picture)
         factory.return_value.exec.assert_called_once()
         factory.return_value.deleteLater.assert_called_once()
+        edit = factory.call_args.kwargs['edit_image']
+        with patch('archivia.quick_dialogs.open_restoration') as nested:
+            edit(picture, (item[2][2], item[2][3]))
+            nested.assert_called_once_with(item, template_id='cyber', parent=factory.return_value)
+            try:
+                edit(folder / 'unregistered.png', (0, 0))
+                raise AssertionError('unregistered image accepted')
+            except ValueError:
+                pass
     with patch('archivia.gui_restoration.RestorationDialog') as factory, patch('archivia.quick_dialogs.apply_dialog_theme') as style:
         quick_dialogs.open_restoration(item, template_id='glass')
         style.assert_called_once_with(factory.return_value, 'glass')
@@ -77,6 +86,23 @@ with TemporaryDirectory() as temp:
             raise AssertionError('non-image accepted')
         except ValueError:
             pass
+    from archivia.gui_viewer import FilePreviewDialog
+    with patch.object(FilePreviewDialog, '_submit_image'):
+        viewer = FilePreviewDialog(folder, picture, (item[2][2], item[2][3]),
+                                   sequence=[(picture, (item[2][2], item[2][3])),
+                                             (sequence[0][1], (sequence[0][2][2], sequence[0][2][3]))],
+                                   edit_image=lambda path, identity: edited.append((path, identity)))
+        edited = []
+        assert not viewer.edit_image_button.isHidden()
+        assert not viewer.edit_image_button.isEnabled()
+        viewer._image_loaded_result(viewer._generation, {'image': image, 'original': (32, 24)})
+        assert viewer.edit_image_button.isEnabled()
+        viewer.edit_image_button.click()
+        assert edited == [(picture, (item[2][2], item[2][3]))]
+        viewer._next_file()
+        assert viewer.edit_image_button.isHidden()
+        assert not viewer.edit_image_button.isEnabled()
+        viewer.reject()
     assert picture.read_bytes() == original
     picture.write_bytes(b'changed')
     with patch('archivia.quick_dialogs.open_preview') as preview:

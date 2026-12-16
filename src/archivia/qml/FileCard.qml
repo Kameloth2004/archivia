@@ -8,6 +8,9 @@ Button {
     required property QtObject paletteModel
     property bool chosen: false
     property bool listMode: false
+    property bool canEditImage: false
+    signal contextRequested()
+    signal editRequested()
     Accessible.name: file.name
     padding: 6
     background: Rectangle {
@@ -44,6 +47,25 @@ Button {
             elide: Text.ElideRight
             font.pixelSize: 10
             horizontalAlignment: card.listMode ? Text.AlignRight : Text.AlignHCenter
+        }
+    }
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        enabled: card.canEditImage
+        onClicked: function(mouse) {
+            card.contextRequested()
+            imageMenu.popup(mouse.x, mouse.y)
+        }
+    }
+    Menu {
+        id: imageMenu
+        objectName: "imageContextMenu"
+        MenuItem {
+            objectName: "editImageMenuItem"
+            text: "Editar imagem"
+            enabled: card.canEditImage
+            onTriggered: card.editRequested()
         }
     }
     ToolTip.visible: hovered

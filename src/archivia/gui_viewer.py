@@ -21,7 +21,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QDialog, QFrame, QGraphicsPixmapItem, QGraphicsScene, QGraphicsView,
     QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QSplitter, QStackedWidget,
-    QVBoxLayout, QWidget, QSizePolicy,
+    QVBoxLayout, QWidget, QSizePolicy, QMessageBox,
 )
 
 from .metadata import read_file_metadata
@@ -212,6 +212,7 @@ class FilePreviewDialog(QDialog):
         sequence: list[tuple[Path, tuple[int, int]]] | None = None,
         load_more: Callable[[], list[tuple[Path, tuple[int, int]]]] | None = None,
         has_more: Callable[[], bool] | None = None,
+        edit_image: Callable[[Path, tuple[int, int]], None] | None = None,
     ) -> None:
         super().__init__(parent)
         self.root, self.file, self.expected = root, file, expected
@@ -227,6 +228,7 @@ class FilePreviewDialog(QDialog):
             self._position = 0
         self._load_more = load_more
         self._has_more = has_more
+        self._edit_image = edit_image
         self.setWindowTitle(f"ArchivIA — {file.name}")
         self.setWindowFlags(
             Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint,
@@ -253,6 +255,12 @@ class FilePreviewDialog(QDialog):
         self.title_label.setObjectName("archiviaPreviewTitle")
         self.title_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         header.addWidget(self.title_label, 1)
+        self.edit_image_button = QPushButton("Editar imagem")
+        self.edit_image_button.setObjectName("archiviaPreviewEditImage")
+        self.edit_image_button.clicked.connect(self._request_edit_image)
+        self.edit_image_button.setVisible(False)
+        self.edit_image_button.setEnabled(False)
+        header.addWidget(self.edit_image_button)
         self.close_button = QPushButton("✕")
         self.close_button.setAccessibleName("Fechar visualização")
         self.close_button.setObjectName("archiviaPreviewClose")
@@ -458,7 +466,18 @@ class FilePreviewDialog(QDialog):
             f"Caminho:\n{self.file}\n\nSomente leitura."
         )
 
+    def _request_edit_image(self) -> None:
+        if self._closed or not self._image_loaded or self._edit_image is None or self.file.suffix.lower() not in IMAGE_EXTENSIONS:
+            return
+        try:
+            verified_file(self.root, self.file, self.expected)
+            self._edit_image(self.file, self.expected)
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Editar imagem", str(exc))
+
     def _start_preview_if_image(self) -> None:
+        self.edit_image_button.setVisible(self._edit_image is not None and self.file.suffix.lower() in IMAGE_EXTENSIONS)
+        self.edit_image_button.setEnabled(False)
         if self.file.suffix.lower() in MEDIA_EXTENSIONS:
             try:
                 verified_file(self.root, self.file, self.expected)
@@ -497,6 +516,7 @@ class FilePreviewDialog(QDialog):
             self.placeholder.setText(message)
             return
         self._image_loaded = True
+        self.edit_image_button.setEnabled(self._edit_image is not None)
         self.zoom_view.set_image(payload["image"])
         self.display.setCurrentWidget(self.zoom_view)
         for button in (

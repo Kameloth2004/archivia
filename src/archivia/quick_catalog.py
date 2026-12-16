@@ -128,6 +128,8 @@ class QuickCatalog(QObject):
         super().__init__(parent)
         self._folder = ""
         self._root = ""
+        self._previous_origins = []
+        self._scan_navigation = ""
         self._thumbnails = thumbnails
         self._rows = []
         self._limit = PAGE_SIZE
@@ -366,7 +368,7 @@ class QuickCatalog(QObject):
 
     @Property(bool, notify=folderChanged)
     def canGoUp(self):
-        return bool(self._folder and self._root and self._folder != self._root)
+        return bool(self._folder and self._root and (self._folder != self._root or self._previous_origins))
 
     @Property("QVariantList", notify=changed)
     def directories(self):
@@ -404,9 +406,9 @@ class QuickCatalog(QObject):
             self._set_message("Selecione uma pasta local válida.")
             return
         folder = Path(url.toLocalFile()).absolute()
-        self._start(folder, folder)
+        self._start(folder, folder, navigation="origin")
 
-    def _start(self, folder, root):
+    def _start(self, folder, root, *, navigation=""):
         if self._busy or self._dialog_busy:
             return
         self.selectFile("")
@@ -414,6 +416,7 @@ class QuickCatalog(QObject):
         self._busy = True
         self.busyChanged.emit()
         self._set_message("Lendo metadados da pasta...")
+        self._scan_navigation = navigation
         self._pool.start(_ScanTask(folder, root, self._events))
 
     @Slot(str)
@@ -424,8 +427,13 @@ class QuickCatalog(QObject):
 
     @Slot()
     def goUp(self):
-        if self.canGoUp:
+        if not self.canGoUp:
+            return
+        if self._folder != self._root:
             self._start(Path(self._folder).parent, Path(self._root))
+        elif self._previous_origins:
+            folder, root = self._previous_origins[-1]
+            self._start(Path(folder), Path(root), navigation="return")
 
     @Slot()
     def refresh(self):
@@ -440,6 +448,7 @@ class QuickCatalog(QObject):
         self._reset_video()
         self._folder = ""
         self._root = ""
+        self._previous_origins.clear()
         if self._thumbnails is not None:
             self._thumbnails.replace({})
         self._rows = []
@@ -459,6 +468,12 @@ class QuickCatalog(QObject):
         if result is None:
             self._set_message("Não foi possível ler a pasta: " + error)
         else:
+            previous = (self._folder, self._root)
+            if self._scan_navigation == "origin" and all(previous) and previous != result[:2]:
+                self._previous_origins.append(previous)
+                self._previous_origins = self._previous_origins[-32:]
+            elif self._scan_navigation == "return" and self._previous_origins:
+                self._previous_origins.pop()
             self._folder, self._root, self._rows, errors, thumbnails = result
             if self._thumbnails is not None:
                 self._thumbnails.replace(thumbnails)
@@ -466,5 +481,6 @@ class QuickCatalog(QObject):
             self.folderChanged.emit()
             self.changed.emit()
             self._set_message(f"Leitura parcial: {errors} erro(s)." if errors else "")
+        self._scan_navigation = ""
         self._busy = False
         self.busyChanged.emit()
