@@ -104,9 +104,8 @@ def preview_items(item):
 def ready_sources(grid):
     sources = set()
     for item in preview_items(as_quick_item(grid.property('contentItem'))):
-        status = item.property('status')
-        # QML Image.Ready == 1; bindings may expose an enum or integer.
-        if getattr(status, 'value', status) == 1:
+        # Evaluate the private Qt enum in QML, not through PySide.
+        if item.property('previewReady') is True:
             sources.add(item.property('source').toString())
     return sources
 

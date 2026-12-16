@@ -49,6 +49,7 @@ Item {
     Image {
         id: realPreview
         objectName: "fileArtworkPreview"
+        readonly property bool previewReady: status === Image.Ready
         anchors.fill: parent
         source: art.videoRef ? art.videoSource : (art.file && art.file.thumbnail ? art.file.thumbnail : "")
         asynchronous: true
@@ -56,10 +57,10 @@ Item {
         sourceSize.width: 320
         sourceSize.height: 320
         fillMode: Image.PreserveAspectFit
-        visible: status === Image.Ready
+        visible: previewReady
     }
     Rectangle {
-        visible: (!art.file || !art.file.art) && realPreview.status !== Image.Ready
+        visible: (!art.file || !art.file.art) && !realPreview.previewReady
         anchors.centerIn: parent
         width: Math.min(parent.width * .67, parent.height * .78)
         height: Math.min(parent.height * .85, width * 1.22)
