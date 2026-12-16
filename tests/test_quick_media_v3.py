@@ -57,6 +57,8 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from PySide6.QtCore import QObject, QEventLoop, QTimer, QUrl, QSize, Signal
 from PySide6.QtGui import QGuiApplication, QImage
+from PySide6.QtQuick import QQuickItem
+from shiboken6 import getCppPointer, wrapInstance
 from archivia.quick import create_engine
 
 app = QGuiApplication([])
@@ -76,14 +78,37 @@ class FakeService(QObject):
         frame.fill(0xff335577)
         self.ready.emit(path, size, modified, generation, frame)
 
-def wait_until(predicate):
+def wait_until(predicate, label):
     for _ in range(100):
         if predicate():
             return
         loop = QEventLoop()
         QTimer.singleShot(50, loop.quit)
         loop.exec()
-    assert predicate(), "Timed out"
+    assert predicate(), "Timed out: " + label
+
+def as_quick_item(obj):
+    if isinstance(obj, QQuickItem):
+        return obj
+    assert obj is not None
+    return wrapInstance(getCppPointer(obj)[0], QQuickItem)
+
+def preview_items(item):
+    # GridView delegates are visually parented to contentItem, not necessarily
+    # QObject children of the window. Inspect actual rendered delegate items.
+    if item.objectName() == 'fileArtworkPreview':
+        yield item
+    for child in item.childItems():
+        yield from preview_items(child)
+
+def ready_sources(grid):
+    sources = set()
+    for item in preview_items(as_quick_item(grid.property('contentItem'))):
+        status = item.property('status')
+        # QML Image.Ready == 1; bindings may expose an enum or integer.
+        if getattr(status, 'value', status) == 1:
+            sources.add(item.property('source').toString())
+    return sources
 
 with TemporaryDirectory() as directory:
     folder = Path(directory)
@@ -94,15 +119,15 @@ with TemporaryDirectory() as directory:
         root = engine.rootObjects()[0]
         controller = engine.rootContext().contextProperty('catalogController')
         controller.openFolder(QUrl.fromLocalFile(str(folder)))
-        wait_until(lambda: not controller.busy)
+        wait_until(lambda: not controller.busy, 'folder scan')
         refs = [row['ref'] for row in controller.files]
         assert len(refs) == 2
         assert root.property('selectedName') == ''
-        wait_until(lambda: all(controller._thumbnails.has_video(ref) for ref in refs))
+        wait_until(lambda: all(controller._thumbnails.has_video(ref) for ref in refs), 'video cache')
         assert len(controller._video.calls) == 2
-        wait_until(lambda: all(any(ref in obj.property('source').toString()
-                                   for obj in root.findChildren(QObject, 'fileArtworkPreview'))
-                               for ref in refs))
+        grid = as_quick_item(root.findChild(QObject, 'fileGrid'))
+        expected = {'image://quickthumb/' + ref for ref in refs}
+        wait_until(lambda: expected.issubset(ready_sources(grid)), 'visible delegate images ready')
         root.setProperty('selectedName', 'first.mp4')
         app.processEvents()
         assert len(controller._video.calls) == 2
