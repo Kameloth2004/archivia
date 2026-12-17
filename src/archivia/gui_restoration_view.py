@@ -267,11 +267,13 @@ class RestorationView(ZoomImageView):
         super().mouseMoveEvent(event)
 
     def mousePressEvent(self, event):
-        if self.mask_editing and event.button() == Qt.MouseButton.LeftButton:
+        button = event.button()
+        clone_right_click = self.clone_mode and button == Qt.MouseButton.RightButton
+        if self.mask_editing and (button == Qt.MouseButton.LeftButton or clone_right_click):
             point = self._image_position(event)
-            if point is not None:
+            if point is not None and not (clone_right_click and self._stroke_active):
                 self.finish_stroke()
-                if self.clone_mode and (self._selecting_clone_source()
+                if self.clone_mode and (clone_right_click or self._selecting_clone_source()
                                         or event.modifiers() & Qt.KeyboardModifier.AltModifier):
                     self.clone_source_selected.emit(point.x(), point.y())
                     event.accept()
@@ -306,6 +308,9 @@ class RestorationView(ZoomImageView):
                        max(bounds.top(),min(point.y(),bounds.bottom()-1e-6)))
 
     def mouseReleaseEvent(self, event):
+        if self.mask_editing and self.clone_mode and event.button() == Qt.MouseButton.RightButton:
+            event.accept()
+            return
         if self.mask_editing and event.button() == Qt.MouseButton.LeftButton:
             if self._shape_start is not None:
                 a,b = self._shape_start,self._clamped_image_position(event)

@@ -716,7 +716,7 @@ class RestorationDialog(QDialog):
         clone_row.setContentsMargins(0,0,0,0)
         self.clone_pick_source = QPushButton("Selecionar origem")
         self.clone_pick_source.setCheckable(True)
-        self.clone_pick_source.setToolTip("Também é possível trocar a origem com Alt + clique na prévia.")
+        self.clone_pick_source.setToolTip("Na prévia, use o botão direito ou Alt + clique para selecionar a origem.")
         self.clone_pick_source.toggled.connect(self._pick_clone_source)
         self.clone_show_area = QCheckBox("Destacar último traçado")
         self.clone_show_area.setChecked(True)
@@ -2097,7 +2097,7 @@ class RestorationDialog(QDialog):
             hint = "Clique na origem na prévia. Depois, pinte sobre a área a corrigir."
         else:
             x, y = self.after.clone_source
-            hint = f"Origem ({x}, {y}). Pinte sobre a área a corrigir."
+            hint = f"Origem ({x}, {y}). Clique com o botão direito na prévia para trocá-la."
         self.clone_hint.setText(hint)
         self.after.viewport().update()
 

@@ -115,6 +115,27 @@ class CloneGuiTests(unittest.TestCase):
         }
         self.assertIn((0, 229, 255), marker_colors)
 
+    def test_right_click_replaces_source_without_changing_applied_strokes(self):
+        viewport = self.view.viewport()
+        session = self.dialog._session
+        QTest.mouseClick(viewport, Qt.MouseButton.RightButton, pos=self.point(20, 40))
+        self.assertEqual(self.view.clone_source, (20, 40))
+        self.assertFalse(session.can_undo)
+        self.click_image(88, 40)
+        first_result = session.current.copy()
+
+        QTest.mouseClick(viewport, Qt.MouseButton.RightButton, pos=self.point(62, 40))
+        self.assertEqual(self.view.clone_source, (62, 40))
+        self.assertEqual(len(session.history), 2)
+        np.testing.assert_array_equal(session.current, first_result)
+
+        QTest.mouseClick(viewport, Qt.MouseButton.RightButton, pos=self.point(-2, 40))
+        self.assertEqual(self.view.clone_source, (62, 40))
+        self.click_image(20, 40)
+        np.testing.assert_array_equal(session.current[40, 20], (0, 0, 0, 255))
+        np.testing.assert_array_equal(session.current[40, 88], (220, 100, 50, 255))
+        self.assertEqual(len(session.history), 3)
+
     def test_drag_commits_once_and_flushes_the_final_point(self):
         self.click_image(20, 40)
         viewport = self.view.viewport()
