@@ -451,7 +451,7 @@ class RestorationDialog(QDialog):
         self.after.zoom_changed.connect(lambda value: self.zoom_label.setText(f'{value}%'))
         zoom.addWidget(self.zoom_label)
         zoom.addStretch()
-        self.clone_show_area = QCheckBox("Destacar último traçado")
+        self.clone_show_area = QCheckBox("Ver traçado")
         self.clone_show_area.setToolTip("Exibe uma marca ciano na prévia para localizar os pixels do último retoque.")
         self.clone_show_area.toggled.connect(self._refresh_clone_highlight)
         self.clone_show_area.hide()
