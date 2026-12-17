@@ -1,6 +1,7 @@
 """Exercise clone mode through the restoration navigator and Qt events."""
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -9,7 +10,7 @@ try:
     import numpy as np
     from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QDialog
+    from PySide6.QtWidgets import QApplication, QDialog, QFileDialog
     from archivia.gui_restoration import RestorationDialog
 except ImportError:
     QApplication = None
@@ -71,6 +72,11 @@ class CloneGuiTests(unittest.TestCase):
         np.testing.assert_array_equal(applied[protected], self.image[protected])
         np.testing.assert_array_equal(applied[40, 90], (220, 100, 50, 255))
         self.assertEqual(len(dialog._session.history), 2)
+        self.assertFalse(dialog.clone_show_area.isChecked())
+        self.assertIsNone(self.view._clone_area)
+        dialog.inspector_tabs.setCurrentIndex(1)
+        self.assertTrue(dialog.clone_show_area.isVisible())
+        dialog.clone_show_area.click()
         overlay = self.view._clone_area
         self.assertTrue(overlay.isVisible())
         QApplication.sendEvent(self.view.viewport(), QEvent(QEvent.Type.Leave))
@@ -96,6 +102,32 @@ class CloneGuiTests(unittest.TestCase):
         QTest.keyClick(self.view, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
         self.assertIsNone(dialog._protection)
         np.testing.assert_array_equal(dialog._session.current, applied)
+
+    def test_export_saves_cloned_pixels_without_highlight(self):
+        from PIL import Image
+
+        dialog = self.dialog
+        self.click_image(20, 40)
+        self.click_image(88, 40)
+        expected = dialog._session.current.copy()
+        self.assertTrue(dialog.save_button.isEnabled())
+        self.assertIsNone(self.view._clone_area)
+        QApplication.sendEvent(self.view.viewport(), QEvent(QEvent.Type.Leave))
+        rendered = self.view.viewport().grab().toImage()
+        self.assertEqual(rendered.pixelColor(self.point(88, 40)).getRgb(), (220, 100, 50, 255))
+
+        dialog.clone_show_area.click()
+        self.assertTrue(self.view._clone_area.isVisible())
+        with TemporaryDirectory() as folder:
+            destination = Path(folder) / "clonagem.png"
+            with (
+                patch.object(QFileDialog, "exec", return_value=QDialog.DialogCode.Accepted),
+                patch.object(QFileDialog, "selectedFiles", return_value=[str(destination)]),
+                patch.object(dialog, "_start", side_effect=lambda operation, done: done(operation())),
+            ):
+                dialog.save_button.click()
+            with Image.open(destination) as exported:
+                np.testing.assert_array_equal(np.asarray(exported), expected)
 
     def test_first_click_and_alt_select_source_without_creating_history(self):
         self.click_image(20, 40)
