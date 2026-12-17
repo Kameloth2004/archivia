@@ -12,7 +12,8 @@ from .restoration_ai import AiJobResult, ImageData, JobCancelled
 from .restoration_ai_diagnostics import inspect_bundle
 
 
-def read_execution_report(path, *, width, height, creativity, device, factor=1, overlap=25, tile_batch_size=1):
+def read_execution_report(path, *, width, height, creativity, device, factor=1,
+                          overlap=25, tile_batch_size=1, variant="bf16"):
     if path.stat().st_size > 16384:
         raise ValueError("Relatório de inferência excede o limite.")
     report = json.loads(path.read_text(encoding="utf-8"))
@@ -20,7 +21,8 @@ def read_execution_report(path, *, width, height, creativity, device, factor=1, 
         raise ValueError("Relatório de inferência inválido.")
     expected = {"schema": 1, "ok": True, "model": "kandinsky-imagesr",
                 "factor": factor, "width": width, "height": height,
-                "creativity": creativity, "overlap": overlap, "tile_batch_size": tile_batch_size}
+                "creativity": creativity, "overlap": overlap, "tile_batch_size": tile_batch_size,
+                "variant": variant}
     if any(type(report.get(k)) is not type(v) or report[k] != v for k,v in expected.items()):
         raise ValueError("Relatório incompatível com a solicitação.")
     if report.get("device") not in ("cpu","cuda") or (device != "auto" and report["device"] != device):
@@ -102,10 +104,14 @@ class KandinskyProvider:
         executable = Path(self.preference.python_executable or sys.executable)
         if not executable.is_absolute() or not executable.is_file():
             return False, "Executável Python não encontrado."
-        report = inspect_bundle(str(model_dir))
+        report = self._inspect_bundle(model_dir)
         if not report["ok"] or 1 not in report["factors"]:
             return False, "Modelo incompatível ou incompleto: " + "; ".join(report["errors"])
         return True, "Arquivos locais validados; inferência ainda não verificada."
+
+    def _inspect_bundle(self, model_dir):
+        weights = self.preference.gguf_weights if self.preference.variant == "gguf" else None
+        return inspect_bundle(str(model_dir), gguf_weights=weights)
 
     def run(self, request, model_dir, cancel, progress):
         from PIL import Image
@@ -113,7 +119,10 @@ class KandinskyProvider:
         if request.model_id != "kandinsky-imagesr" or request.task not in ("smart_cleanup","image_upscale") or request.mask is not None:
             raise ValueError("Solicitação Kandinsky incompatível.")
         factor = request.factor
-        if factor not in inspect_bundle(str(model_dir))["factors"]:
+        bundle = self._inspect_bundle(model_dir)
+        if not bundle["ok"]:
+            raise ValueError("Modelo incompatível ou incompleto: " + "; ".join(bundle["errors"]))
+        if factor not in bundle["factors"]:
             raise ValueError("Fator indisponível nos pesos locais.")
         if cancel.is_set():
             raise JobCancelled("AI job cancelled")
@@ -134,6 +143,8 @@ class KandinskyProvider:
                        self.preference.device,"--creativity",str(self.creativity),
                        "--factor",str(factor),"--overlap",str(self.overlap),
                        "--tile-batch-size",str(self.tile_batch_size)]
+            if self.preference.variant == "gguf":
+                command.extend(("--gguf-weights", self.preference.gguf_weights))
             env = os.environ.copy()
             env.update(HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",
                        HF_HUB_DISABLE_TELEMETRY="1",PYTHONUNBUFFERED="1")
@@ -165,7 +176,8 @@ class KandinskyProvider:
             self._mark("receive")
             metadata = read_execution_report(report_path, width=size[0], height=size[1],
                                              creativity=self.creativity, device=self.preference.device,
-                                             factor=factor, overlap=self.overlap, tile_batch_size=self.tile_batch_size)
+                                             factor=factor, overlap=self.overlap, tile_batch_size=self.tile_batch_size,
+                                             variant=self.preference.variant)
             with Image.open(target) as output:
                 if output.size != size or output.format != "PNG":
                     raise ValueError("Unexpected output format or dimensions")

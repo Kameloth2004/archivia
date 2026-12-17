@@ -5,6 +5,7 @@ from pathlib import Path
 from .restoration_ai import MODELS, ModelRegistry
 
 DEVICES = ("auto", "cuda", "cpu")
+KANDINSKY_VARIANTS = {"bf16": "BF16", "gguf": "GGUF Q8_0"}
 MODEL_IDS = frozenset(model.identifier for model in MODELS)
 
 
@@ -14,6 +15,8 @@ class ModelPreference:
     directory: str = ""
     python_executable: str = ""
     device: str = "auto"
+    variant: str = "bf16"
+    gguf_weights: str = ""
 
 
 def _settings(settings):
@@ -35,11 +38,15 @@ def load_preference(identifier, settings=None):
     settings = _settings(settings)
     enabled = settings.value(prefix+"enabled", False)
     device = settings.value(prefix+"device","auto")
+    variant = settings.value(prefix+"variant", "bf16") if identifier == "kandinsky-imagesr" else "bf16"
     return ModelPreference(
         enabled=enabled is True or str(enabled).lower() in ("true","1"),
         directory=str(settings.value(prefix+"directory","") or ""),
         python_executable=str(settings.value(prefix+"python_executable","") or ""),
-        device=device if device in DEVICES else "auto")
+        device=device if device in DEVICES else "auto",
+        variant=variant if isinstance(variant, str) and variant in KANDINSKY_VARIANTS else "bf16",
+        gguf_weights=str(settings.value(prefix+"gguf_weights", "") or "") if identifier == "kandinsky-imagesr" else "",
+    )
 
 
 def save_preference(identifier, preference, settings=None):
@@ -48,13 +55,22 @@ def save_preference(identifier, preference, settings=None):
         raise ValueError("Preferência inválida.")
     if preference.device not in DEVICES:
         raise ValueError("Dispositivo inválido.")
-    for path in (preference.directory,preference.python_executable):
+    if not isinstance(preference.variant, str) or preference.variant not in KANDINSKY_VARIANTS:
+        raise ValueError("Variante do Kandinsky inválida.")
+    if preference.variant == "gguf" and identifier != "kandinsky-imagesr":
+        raise ValueError("A variante GGUF pertence ao Kandinsky.")
+    if preference.enabled and preference.variant == "gguf" and not preference.gguf_weights:
+        raise ValueError("Selecione o arquivo GGUF Q8_0 antes de habilitar a variante.")
+    for path in (preference.directory, preference.python_executable, preference.gguf_weights):
         if not isinstance(path,str) or (path and not Path(path).is_absolute()):
             raise ValueError("Informe caminhos absolutos.")
     if preference.enabled and not preference.directory:
         raise ValueError("Informe a pasta do modelo antes de habilitá-lo.")
     settings = _settings(settings)
-    for key in ("enabled","directory","python_executable","device"):
+    keys = ("enabled", "directory", "python_executable", "device")
+    if identifier == "kandinsky-imagesr":
+        keys += ("variant", "gguf_weights")
+    for key in keys:
         settings.setValue(prefix+key,getattr(preference,key))
     settings.sync()
     if settings.status() != settings.Status.NoError:

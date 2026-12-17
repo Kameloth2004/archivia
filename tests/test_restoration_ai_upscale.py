@@ -1,12 +1,16 @@
 """CPU-only checks for independent Kandinsky output."""
 import json
+import os
 import tempfile
+from threading import Event
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from archivia.restoration_ai import AiJobRequest, ImageData
-from archivia.restoration_ai_kandinsky_provider import read_execution_report
+from archivia.restoration_ai_kandinsky_provider import KandinskyProvider, read_execution_report
+from archivia.restoration_ai_preferences import ModelPreference
 from archivia.restoration_ai_kandinsky_runner import pipeline_options
 from archivia.restoration_ai_upscale import prepare_upscale
 from archivia.restoration_session import RestorationSession
@@ -44,16 +48,16 @@ class ContractTests(unittest.TestCase):
     def test_report_validation(self):
         report = dict(schema=1, ok=True, model="kandinsky-imagesr", factor=4,
                       width=8, height=12, creativity=4, overlap=25,
-                      tile_batch_size=1, device="cuda", load_seconds=1,
+                      tile_batch_size=1, device="cuda", variant="gguf", load_seconds=1,
                       inference_seconds=2, elapsed_seconds=3)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/"report.json"
-            kwargs = dict(width=8, height=12, creativity=4, device="cuda", factor=4)
+            kwargs = dict(width=8, height=12, creativity=4, device="cuda", factor=4, variant="gguf")
             path.write_text(json.dumps(report), encoding="utf-8")
             self.assertEqual(read_execution_report(path, **kwargs), report)
             for key, value in (("width",9), ("factor",2), ("overlap",50),
                                ("tile_batch_size",2), ("device","cpu"),
-                               ("elapsed_seconds",1)):
+                               ("elapsed_seconds",1), ("variant","bf16")):
                 path.write_text(json.dumps(dict(report, **{key:value})), encoding="utf-8")
                 with self.subTest(key=key), self.assertRaises(ValueError):
                     read_execution_report(path, **kwargs)
@@ -70,6 +74,65 @@ class ContractTests(unittest.TestCase):
 
 @unittest.skipIf(np is None, "Optional restoration dependencies unavailable")
 class UpscaleTests(unittest.TestCase):
+    def test_gguf_runs_using_local_base_without_bf16_transformer_weights(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            model = root / "base"
+            for component in ("transformer", "vae"):
+                (model / component).mkdir(parents=True)
+                (model / component / "config.json").write_text("{}", encoding="utf-8")
+            (model / "model_index.json").write_text(json.dumps({
+                "_class_name": "KandinskyImageSRPipeline", "upscale_factors": [1, 2, 4],
+            }), encoding="utf-8")
+            header = b'{"test":{"data_offsets":[0,1]}}'
+            (model / "vae" / "diffusion_pytorch_model.safetensors").write_bytes(
+                len(header).to_bytes(8, "little") + header + b"1"
+            )
+            weights = root / "weights with spaces-Q8_0.gguf"
+            weights.write_bytes(b"GGUF" + bytes(30))
+            bf16 = KandinskyProvider(ModelPreference(True, str(model)))
+            self.assertFalse(bf16.check(model)[0])
+            provider = KandinskyProvider(ModelPreference(
+                True, str(model), variant="gguf", gguf_weights=str(weights),
+            ))
+            self.assertTrue(provider.check(model)[0])
+
+            # Invoke the real worker script using a minimal stand-in for the external runtime.
+            (root / "torch.py").write_text(
+                "from contextlib import nullcontext as inference_mode\n"
+                "bfloat16 = float32 = None\n"
+                "class cuda:\n"
+                "    is_available = staticmethod(lambda: True)\n"
+                "    is_bf16_supported = staticmethod(lambda: True)\n"
+                "    synchronize = staticmethod(lambda: None)\n",
+                encoding="utf-8",
+            )
+            package = root / "kandinsky_image_sr"
+            package.mkdir()
+            (package / "__init__.py").touch()
+            (package / "quantization.py").write_text(
+                "import os\nfrom pathlib import Path\nfrom types import SimpleNamespace as NS\n"
+                "class Pipeline:\n"
+                "    config = NS(upscale_factors=[1, 2, 4])\n"
+                "    transformer = NS(config=NS(baked_visual_modulation=True))\n"
+                "    def __call__(self, image, upscale_factor, creativity, overlap, tile_batch_size):\n"
+                "        return NS(images=[image.resize((image.width * upscale_factor, image.height * upscale_factor))])\n"
+                "def load_quantized_pipeline(model, weights, device):\n"
+                "    assert Path(model).is_absolute() and weights.is_file() and device == 'cuda'\n"
+                "    assert os.environ['HF_HUB_OFFLINE'] == '1'\n"
+                "    return Pipeline()\n",
+                encoding="utf-8",
+            )
+            image = ImageData(2, 3, 3, bytes(18))
+            request = AiJobRequest("kandinsky-imagesr", "image_upscale", image, 2)
+            with patch.dict(os.environ, {"PYTHONPATH": str(root)}):
+                result = provider.run(request, model, Event(), lambda *_args: None)
+            self.assertEqual((result.image.width, result.image.height), (4, 6))
+            self.assertEqual(result.metadata["variant"], "gguf")
+            self.assertEqual(result.metadata["device"], "cuda")
+            weights.write_bytes(b"not gguf")
+            self.assertFalse(provider.check(model)[0])
+
     def test_protection_alpha_and_independent_session(self):
         source = np.array([[[1,2,3,255],[4,5,6,0]],
                            [[7,8,9,128],[10,11,12,255]]], dtype=np.uint8)

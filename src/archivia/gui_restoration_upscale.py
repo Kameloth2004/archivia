@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel,
                                QPushButton, QFileDialog, QMessageBox, QInputDialog)
 
 from .gui_restoration_view import RestorationView
+from .restoration_ai_preferences import KANDINSKY_VARIANTS
 from .restoration_export import export_restored_image, FORMATS
 
 
@@ -39,7 +40,11 @@ class UpscaleDialog(QDialog):
         self.resize(1200, 800)
         h, w, channels = pixels.shape
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel(f"Kandinsky {metadata['factor']}x — {w} × {h} px — {w*h/1e6:.2f} MP"))
+        variant = KANDINSKY_VARIANTS.get(metadata.get("variant"), "")
+        model = f"Kandinsky {metadata['factor']}x"
+        if variant:
+            model += f" · {variant}"
+        layout.addWidget(QLabel(f"{model} — {w} × {h} px — {w*h/1e6:.2f} MP"))
         layout.addWidget(QLabel("Prévia independente. A sessão de restauração permanece inalterada."))
         self.view = RestorationView(self)
         import numpy as np

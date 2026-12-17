@@ -48,7 +48,7 @@ class AiProgressTests(unittest.TestCase):
             dialog._refresh_ai_trace()
         self.assertFalse(self.panel.isHidden())
         self.assertTrue(dialog.preview_origin.isHidden())
-        self.assertEqual(self.panel.model.text(), "Kandinsky ImageSR 4x")
+        self.assertEqual(self.panel.model.text(), "Kandinsky ImageSR 4x · BF16")
         self.assertIn("Carregando pesos", self.panel.activity.text())
         self.assertIn("00:02:25", self.panel.total.text())
         self.assertIn("00:00:32", self.panel.activity_time.text())
@@ -56,7 +56,9 @@ class AiProgressTests(unittest.TestCase):
         self.assertEqual(self.panel.activity_indicator.maximum(), 0)
 
         trace.mark("infer")
+        dialog._ai_variant = "gguf"
         dialog._refresh_ai_trace()
+        self.assertEqual(self.panel.model.text(), "Kandinsky ImageSR 4x · GGUF Q8_0")
         self.assertEqual(self.phase_states(), ["complete", "complete", "current", "waiting"])
         trace.mark("render")
         dialog._refresh_ai_trace()

@@ -27,10 +27,10 @@ from .gui_restoration_charts import ChannelField, HistogramChart, CurveChart
 from .gui_restoration_layout import DARK_STYLE, ToolNavigator, heading, scroll_page, slider_field
 from .restoration_session import RestorationSession
 from .restoration_preview import PreviewRequests
-from .gui_restoration_ai_settings import RestorationAiOverview
+from .gui_restoration_ai_settings import RestorationAiOverview, RestorationAiSettings
 from .gui_restoration_ai_progress import RestorationAiProgress
 from .restoration_ai import AiJobRequest, ImageData, ModelRegistry, AiJobRunner
-from .restoration_ai_preferences import load_preference
+from .restoration_ai_preferences import KANDINSKY_VARIANTS, load_preference
 from .restoration_ai_kandinsky_provider import KandinskyProvider
 from .restoration_ai_blend import blend_ai_result
 from .restoration_ai_lama_provider import LamaProvider
@@ -289,6 +289,7 @@ class RestorationDialog(QDialog):
         self._ai_cache = None
         self._ai_trace = None
         self._ai_factor = 1
+        self._ai_variant = "bf16"
         self._ai_model = 'kandinsky-imagesr'
         self._upscale_result = None
         self._ai_cancel_requested = False
@@ -871,6 +872,10 @@ class RestorationDialog(QDialog):
         creativity = QSpinBox()
         creativity.setRange(0,8)
         creativity.setValue(0)
+        variant_label = QLabel()
+        kandinsky_layout.addWidget(variant_label)
+        configure_kandinsky = QPushButton("Configurar Kandinsky...")
+        kandinsky_layout.addWidget(configure_kandinsky)
         kandinsky_layout.addWidget(QLabel("Kandinsky — criatividade (0 a 8)"))
         kandinsky_layout.addWidget(creativity)
         factor_box = QComboBox()
@@ -892,9 +897,7 @@ class RestorationDialog(QDialog):
             batch.addItem(str(value), value)
         kandinsky_layout.addWidget(batch)
         run = QPushButton("Gerar prévia Kandinsky")
-        pref = load_preference("kandinsky-imagesr")
-        provider = KandinskyProvider(pref)
-        ready, reason = provider.check(Path(pref.directory)) if pref.directory else (False,"Configure o modelo.")
+        ready, reason = False, ""
         def refresh():
             factor = factor_box.currentData()
             if self._session is None:
@@ -904,9 +907,34 @@ class RestorationDialog(QDialog):
             allowed = w*h*factor**2 <= MAX_OUTPUT_PIXELS
             dimensions.setText(f"Saída: {w*factor} × {h*factor} px — " + ("histórico original" if factor == 1 else "prévia e exportação independentes") + ("" if allowed else " — acima de 32 MP"))
             run.setEnabled(ready and allowed)
+        def update_kandinsky():
+            nonlocal ready, reason
+            pref = load_preference("kandinsky-imagesr")
+            provider = KandinskyProvider(pref)
+            ready, reason = provider.check(Path(pref.directory)) if pref.directory else (False,"Configure o modelo.")
+            variant_label.setText(f"Variante: {KANDINSKY_VARIANTS[pref.variant]}")
+            if pref.variant == "gguf":
+                batch.setCurrentIndex(0)
+            batch.setEnabled(pref.variant != "gguf")
+            run.setToolTip(reason)
+            refresh()
+
+        def open_kandinsky_settings():
+            settings_dialog = QDialog(dialog)
+            settings_dialog.setWindowTitle("IA fotográfica")
+            settings_layout = QVBoxLayout(settings_dialog)
+            settings = RestorationAiSettings(None, settings_dialog)
+            settings_layout.addWidget(settings)
+            close_settings = QPushButton("Voltar")
+            close_settings.clicked.connect(settings_dialog.reject)
+            settings_layout.addWidget(close_settings)
+            settings_dialog.exec()
+            update_kandinsky()
+            select_model(model_selector.currentIndex())
+
         factor_box.currentIndexChanged.connect(refresh)
-        refresh()
-        run.setToolTip(reason)
+        configure_kandinsky.clicked.connect(open_kandinsky_settings)
+        update_kandinsky()
         kandinsky_layout.addWidget(run)
         kandinsky_layout.addStretch(1)
         selected = {"model": "kandinsky-imagesr"}
@@ -1059,6 +1087,7 @@ class RestorationDialog(QDialog):
             return
         request = AiJobRequest("kandinsky-imagesr","smart_cleanup" if factor == 1 else "image_upscale",ImageData(w,h,c,source.tobytes()),factor=factor)
         self._ai_factor = factor
+        self._ai_variant = pref.variant
         self._ai_model = 'kandinsky-imagesr'
         self._upscale_result = None
         trace = self._ai_trace = AiRunTrace()
@@ -1077,7 +1106,7 @@ class RestorationDialog(QDialog):
                 raw_metrics = preview_difference(source,pixels)
                 metadata = result.metadata
                 params = {"source": "ai_local", "creativity": creativity,
-                          "factor": 1, "device": metadata["device"],
+                          "factor": 1, "device": metadata["device"], "variant": metadata["variant"],
                           "overlap": overlap, "tile_batch_size": tile_batch_size,
                           "load_seconds": metadata["load_seconds"],
                           "inference_seconds": metadata["inference_seconds"],
@@ -1102,7 +1131,9 @@ class RestorationDialog(QDialog):
         if stage in TERMINAL:
             self._hide_ai_progress()
             return
-        model = "LaMa" if self._ai_model == "lama" else f"Kandinsky ImageSR {self._ai_factor}x"
+        model = "LaMa" if self._ai_model == "lama" else (
+            f"Kandinsky ImageSR {self._ai_factor}x · {KANDINSKY_VARIANTS[self._ai_variant]}"
+        )
         self.ai_progress.update_run(model, stage, elapsed, stage_elapsed)
         self.preview_origin.hide()
         self.ai_progress.show()
@@ -2693,6 +2724,9 @@ class RestorationDialog(QDialog):
             if params.get("model") == "lama":
                 text += f" | máscara {params['masked_pixels']} px | recorte {params['crop_width']} × {params['crop_height']} px"
             else:
+                variant = KANDINSKY_VARIANTS.get(params.get("variant"))
+                if variant:
+                    text += f" | {variant}"
                 text += f" | criatividade {params.get('creativity', '—')}"
             if "intensity" in params:
                 text += f" | intensidade {params['intensity']}%"

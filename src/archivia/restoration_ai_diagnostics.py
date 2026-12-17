@@ -60,7 +60,7 @@ def inspect_weights(path):
     return size
 
 
-def inspect_bundle(directory):
+def inspect_bundle(directory, *, gguf_weights=None):
     root = Path(directory)
     report = {"ok":False, "factors":[], "files":[], "errors":[]}
     if not root.is_absolute() or not root.is_dir():
@@ -82,12 +82,25 @@ def inspect_bundle(directory):
             read_json(root/component/"config.json")
         except (OSError,ValueError) as exc:
             report["errors"].append(component+"/config.json: "+str(exc))
+        if component == "transformer" and gguf_weights is not None:
+            continue
         relative = component+"/diffusion_pytorch_model.safetensors"
         try:
             size = inspect_weights(root/relative)
             report["files"].append({"name":relative,"bytes":size})
         except (OSError,ValueError,TypeError) as exc:
             report["errors"].append(relative+": "+str(exc))
+    if gguf_weights is not None:
+        weights = Path(gguf_weights)
+        try:
+            if not weights.is_absolute() or weights.suffix.lower() != ".gguf" or not weights.is_file():
+                raise ValueError("Selecione um arquivo GGUF local com caminho absoluto.")
+            with weights.open("rb") as stream:
+                if stream.read(4) != b"GGUF" or os.fstat(stream.fileno()).st_size <= 24:
+                    raise ValueError("Cabeçalho GGUF inválido ou arquivo incompleto.")
+                report["files"].append({"name": weights.name, "bytes": os.fstat(stream.fileno()).st_size})
+        except (OSError, ValueError) as exc:
+            report["errors"].append("Transformer GGUF: " + str(exc))
     report["ok"] = not report["errors"]
     return report
 

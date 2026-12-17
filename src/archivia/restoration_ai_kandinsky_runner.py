@@ -28,9 +28,27 @@ def pipeline_options(pipe, factor, creativity, overlap, tile_batch_size):
     return options
 
 
+def load_pipeline(folder, device, dtype, gguf_weights=None):
+    if gguf_weights is not None:
+        try:
+            from kandinsky_image_sr.quantization import load_quantized_pipeline
+            return load_quantized_pipeline(str(folder), gguf_weights, device)
+        except ImportError as exc:
+            raise RuntimeError(
+                "O Python configurado para o Kandinsky precisa do runtime ImageSR com suporte GGUF "
+                "(kandinsky-image-sr[gguf])."
+            ) from exc
+
+    from kandinsky_image_sr import KandinskyImageSRPipeline
+    return KandinskyImageSRPipeline.from_pretrained(
+        str(folder), dtype=dtype, local_files_only=True
+    ).to(device)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-dir", required=True)
+    parser.add_argument("--gguf-weights", type=Path)
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--report", help="JSON de execução concluída")
@@ -47,7 +65,6 @@ def main():
     mark_stage(args.stages, "imports")
     import torch
     from PIL import Image
-    from kandinsky_image_sr import KandinskyImageSRPipeline
     folder = Path(args.model_dir)
     if not folder.is_absolute() or not folder.is_dir():
         raise ValueError("Local model directory required")
@@ -66,8 +83,7 @@ def main():
     started = time.monotonic()
     mark_stage(args.stages, "load")
     print("Loading model",flush=True)
-    pipe = KandinskyImageSRPipeline.from_pretrained(str(folder), dtype=dtype,
-                                                   local_files_only=True).to(device)
+    pipe = load_pipeline(folder, device, dtype, args.gguf_weights)
     options = pipeline_options(pipe, args.factor, args.creativity,
                                args.overlap, args.tile_batch_size)
     loaded = time.monotonic()
@@ -85,6 +101,7 @@ def main():
     output.convert("RGB").save(args.output,format="PNG")
     report = {"schema": 1, "ok": True, "model": "kandinsky-imagesr",
               "factor": args.factor, "device": device, "creativity": args.creativity,
+              "variant": "gguf" if args.gguf_weights is not None else "bf16",
               "overlap": args.overlap, "tile_batch_size": args.tile_batch_size,
               "width": output.width, "height": output.height,
               "load_seconds": round(loaded-started, 3),
