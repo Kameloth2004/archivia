@@ -1,5 +1,5 @@
 """Specialized restoration view; does not change the normal media viewer."""
-from PySide6.QtCore import Signal, Qt, QRectF, QEvent
+from PySide6.QtCore import Signal, Qt, QPointF, QRectF, QEvent
 from PySide6.QtGui import QColor, QPen, QPixmap
 from PySide6.QtWidgets import QGraphicsView
 from .gui_viewer import ZoomImageView
@@ -32,6 +32,9 @@ class RestorationView(ZoomImageView):
         self.clone_mode = False
         self.clone_source = None
         self.clone_offset = None
+        self.picking_clone_source = False
+        self._clone_area = None
+        self._show_clone_area = False
         self._overlay = None
         self._guides = []
         self.setMouseTracking(True)
@@ -94,7 +97,33 @@ class RestorationView(ZoomImageView):
 
     def set_clone_mode(self, enabled):
         self.clone_mode = enabled
+        self._update_clone_area_visibility()
         self.viewport().update()
+
+    def set_clone_offset(self, offset):
+        self.clone_offset = offset
+        self._update_clone_area_visibility()
+        self.viewport().update()
+
+    def set_clone_area(self, image=None, x=0, y=0):
+        if self._clone_area is not None:
+            self.scene().removeItem(self._clone_area)
+            self._clone_area = None
+        if image is not None:
+            self._clone_area = self.scene().addPixmap(QPixmap.fromImage(image))
+            self._clone_area.setOffset(x, y)
+            self._clone_area.setZValue(0.5)
+            self._update_clone_area_visibility()
+
+    def set_clone_area_visible(self, visible):
+        self._show_clone_area = visible
+        self._update_clone_area_visibility()
+
+    def _update_clone_area_visibility(self):
+        if self._clone_area is not None:
+            self._clone_area.setVisible(
+                self._show_clone_area and self.clone_mode and self.clone_offset is None
+            )
 
     def drawForeground(self, painter, rect):
         super().drawForeground(painter, rect)
@@ -126,11 +155,16 @@ class RestorationView(ZoomImageView):
                     painter.drawEllipse(bounds)
             painter.restore()
             return
-        if self._brush_pos is None:
-            return
-        point = self.mapToScene(self._brush_pos)
         bounds = self._pixmap_item.boundingRect()
-        if not bounds.contains(point):
+        point = self.mapToScene(self._brush_pos) if self._brush_pos is not None else None
+        if self.clone_mode and self.clone_source is not None:
+            self._draw_clone_marker(painter, bounds, *self.clone_source)
+            if self.clone_offset is not None and point is not None:
+                ox, oy = self.clone_offset
+                sx, sy = int(point.x()) + ox, int(point.y()) + oy
+                if (sx, sy) != self.clone_source:
+                    self._draw_clone_marker(painter, bounds, sx, sy)
+        if point is None or not bounds.contains(point) or self._selecting_clone_source():
             return
         x, y, w, h = brush_bounds(point.x(), point.y(), self._brush_width)
         shape = QRectF(x, y, w, h)
@@ -148,16 +182,23 @@ class RestorationView(ZoomImageView):
                 painter.drawRect(shape)
             else:
                 painter.drawEllipse(shape)
-        if self.clone_mode and self.clone_source is not None:
-            sx, sy = self.clone_source
-            if self.clone_offset is not None:
-                sx, sy = int(point.x())+self.clone_offset[0], int(point.y())+self.clone_offset[1]
-            pen = QPen(QColor("#00e5ff"), 2)
-            pen.setCosmetic(True)
-            painter.setPen(pen)
-            sx, sy, sw, sh = brush_bounds(sx,sy,self._brush_width)
-            painter.drawEllipse(QRectF(sx,sy,sw,sh))
         painter.restore()
+
+    def _draw_clone_marker(self, painter, bounds, x, y):
+        painter.save()
+        painter.setClipRect(bounds)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        shape = QRectF(*brush_bounds(x, y, self._brush_width))
+        center = QPointF(x + 0.5, y + 0.5)
+        pen = QPen(QColor("#00e5ff"), 2)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        painter.drawEllipse(shape)
+        painter.drawPoint(center)
+        painter.restore()
+
+    def _selecting_clone_source(self):
+        return self.clone_mode and (self.picking_clone_source or self.clone_source is None)
 
     def show_mask(self, image=None):
         if self._overlay is not None:
@@ -183,14 +224,22 @@ class RestorationView(ZoomImageView):
 
     def _image_position(self, event):
         point = self.mapToScene(event.position().toPoint())
-        return point if self._has_image and self._pixmap_item.boundingRect().contains(point) else None
+        bounds = self._pixmap_item.boundingRect()
+        if (self._has_image and bounds.left() <= point.x() < bounds.right()
+                and bounds.top() <= point.y() < bounds.bottom()):
+            return point
+        return None
 
     def mouseMoveEvent(self, event):
         point = self._image_position(event)
         if self.mask_editing:
             self._brush_pos = event.position().toPoint() if point is not None else None
-            self.viewport().setCursor((Qt.CursorShape.CrossCursor if self._selection_shape == "color" else Qt.CursorShape.BlankCursor) if point is not None
-                                      else Qt.CursorShape.ArrowCursor)
+            cursor = Qt.CursorShape.ArrowCursor
+            if point is not None:
+                cursor = (Qt.CursorShape.CrossCursor
+                          if self._selection_shape == "color" or self._selecting_clone_source()
+                          else Qt.CursorShape.BlankCursor)
+            self.viewport().setCursor(cursor)
             self.viewport().update()
         self.position_changed.emit(f"X: {point.x():.1f}  Y: {point.y():.1f}" if point else "X: —  Y: —")
         if self.mask_editing and self._shape_start is not None:
@@ -222,7 +271,8 @@ class RestorationView(ZoomImageView):
             point = self._image_position(event)
             if point is not None:
                 self.finish_stroke()
-                if self.clone_mode and event.modifiers() & Qt.KeyboardModifier.AltModifier:
+                if self.clone_mode and (self._selecting_clone_source()
+                                        or event.modifiers() & Qt.KeyboardModifier.AltModifier):
                     self.clone_source_selected.emit(point.x(), point.y())
                     event.accept()
                     return
@@ -250,7 +300,6 @@ class RestorationView(ZoomImageView):
         super().mousePressEvent(event)
 
     def _clamped_image_position(self,event):
-        from PySide6.QtCore import QPointF
         point = self.mapToScene(event.position().toPoint())
         bounds = self._pixmap_item.boundingRect()
         return QPointF(max(bounds.left(),min(point.x(),bounds.right()-1e-6)),
@@ -264,6 +313,11 @@ class RestorationView(ZoomImageView):
                 self.finish_stroke()
                 self.mask_shape.emit(a.x(),a.y(),b.x(),b.y(),shape)
             else:
+                if self.clone_mode and self._stroke_active:
+                    point = self._image_position(event)
+                    if point is not None and point != self._last_stroke:
+                        previous = self._last_stroke or point
+                        self.mask_segment.emit(previous.x(), previous.y(), point.x(), point.y())
                 self.finish_stroke()
             event.accept()
             return

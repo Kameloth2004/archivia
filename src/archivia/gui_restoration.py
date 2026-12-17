@@ -277,8 +277,11 @@ class RestorationDialog(QDialog):
         self._protection = None
         self._mask_histories = {key: MaskHistory() for key in ('_mask', '_reference', '_protection')}
         self._stroke_target = None
-        self._clone_source = None
         self._clone_stroke = None
+        self._clone_preview_timer = QTimer(self)
+        self._clone_preview_timer.setSingleShot(True)
+        self._clone_preview_timer.setInterval(33)
+        self._clone_preview_timer.timeout.connect(self._render_clone_preview)
         self._worker = None
         self._live_worker = False
         self._ai_runner = None
@@ -711,9 +714,13 @@ class RestorationDialog(QDialog):
         self.clone_panel = QWidget()
         clone_row = QVBoxLayout(self.clone_panel)
         clone_row.setContentsMargins(0,0,0,0)
-        self.clone_enabled = QPushButton("Pintar com carimbo")
-        self.clone_enabled.setCheckable(True)
-        self.clone_enabled.toggled.connect(self._clone_mode_changed)
+        self.clone_pick_source = QPushButton("Selecionar origem")
+        self.clone_pick_source.setCheckable(True)
+        self.clone_pick_source.setToolTip("Também é possível trocar a origem com Alt + clique na prévia.")
+        self.clone_pick_source.toggled.connect(self._pick_clone_source)
+        self.clone_show_area = QCheckBox("Destacar último traçado")
+        self.clone_show_area.setChecked(True)
+        self.clone_show_area.toggled.connect(self._refresh_clone_highlight)
         self.clone_width = QSpinBox()
         self.clone_width.setRange(1,99)
         self.clone_width.setValue(20)
@@ -724,13 +731,14 @@ class RestorationDialog(QDialog):
             field.setRange(0,1)
             field.setSingleStep(.05)
             field.setValue(value)
-        self.clone_hint = QLabel("Alt + clique: selecionar origem")
+        self.clone_hint = QLabel()
         self.clone_hint.setWordWrap(True)
-        clone_row.addWidget(self.clone_enabled)
+        clone_row.addWidget(self.clone_pick_source)
+        clone_row.addWidget(self.clone_hint)
+        clone_row.addWidget(self.clone_show_area)
         for label, field in (("Diâmetro (px)",self.clone_width),("Opacidade",self.clone_opacity),("Dureza",self.clone_hardness)):
             control, _ = slider_field(label,field)
             clone_row.addWidget(control)
-        clone_row.addWidget(self.clone_hint)
         params_layout.addWidget(self.clone_panel)
         mask_history_row = QVBoxLayout()
         mask_history_row.addWidget(heading('Histórico de máscaras'))
@@ -747,10 +755,10 @@ class RestorationDialog(QDialog):
             mask_history_row.addWidget(widget)
         mask_page.addLayout(mask_history_row)
         mask_page.addStretch(1)
-        self._mask_undo_shortcut = QShortcut(QKeySequence("Ctrl+Z"), self)
-        self._mask_redo_shortcut = QShortcut(QKeySequence("Ctrl+Y"), self)
-        self._mask_undo_shortcut.activated.connect(lambda: self._navigate_mask_history(False))
-        self._mask_redo_shortcut.activated.connect(lambda: self._navigate_mask_history(True))
+        self._undo_shortcut = QShortcut(QKeySequence("Ctrl+Z"), self)
+        self._redo_shortcut = QShortcut(QKeySequence("Ctrl+Y"), self)
+        self._undo_shortcut.activated.connect(lambda: self._navigate_edit_history(False))
+        self._redo_shortcut.activated.connect(lambda: self._navigate_edit_history(True))
         self._mask_render_timer = QTimer(self)
         self._mask_render_timer.setSingleShot(True)
         self._mask_render_timer.timeout.connect(self._render_mask)
@@ -1858,7 +1866,6 @@ class RestorationDialog(QDialog):
         self.tool_heading.setText(name)
         self.inspector_tabs.setCurrentIndex(0)
         self.after.finish_stroke()
-        self.clone_enabled.setChecked(False)
         self._reset_clone_source()
         self.clone_panel.setVisible(name == 'Pincel de clonagem')
         while self.form.rowCount():
@@ -1876,6 +1883,8 @@ class RestorationDialog(QDialog):
         self.threshold_control.setVisible(automatic)
         self.mask_target.setVisible(name == "Manchas cromáticas")
         self._clear_mask()
+        self._mask_mode_changed()
+        self._refresh_clone_highlight()
         self.mask_target.setCurrentIndex(1 if name == "Equilíbrio de branco" else 0)
         for key, label, low, high, default, step in FILTERS.get(name, ('', ()))[1]:
             integer = key in ("strength_percent", "harmonics", "max_width", "tiles", "iterations", "red", "green", "blue") or (key == "radius" and name not in ("Nitidez seletiva", "Desfoque seletivo", "Correção de desfoque")) or (name in ("Níveis RGB", "Curvas RGB") and key != "gamma")
@@ -1915,8 +1924,12 @@ class RestorationDialog(QDialog):
 
     def _mask_mode_changed(self, *_args):
         mode = self.mask_mode.currentIndex()
-        cloning = self.filter.currentText() == 'Pincel de clonagem' and self.clone_enabled.isChecked() and not self.protect_mode.currentIndex()
+        cloning = self.filter.currentText() == "Pincel de clonagem" and not self.protect_mode.currentIndex()
         self.after.set_clone_mode(cloning)
+        if hasattr(self, "clone_hint"):
+            self._update_clone_hint()
+        if hasattr(self, "_undo_shortcut"):
+            self._update_mask_history_buttons()
         if hasattr(self,'color_panel'):
             color_active = not cloning and (self.protect_shape.currentData() == 'color' if self.protect_mode.currentIndex() else mode in (1,2) and self.mask_shape.currentData() == 'color')
             self.color_panel.setVisible(color_active)
@@ -1952,7 +1965,7 @@ class RestorationDialog(QDialog):
     def _protection_mode_changed(self, *_args):
         self.after.finish_stroke()
         if self.protect_mode.currentIndex():
-            self.clone_enabled.setChecked(False)
+            self.clone_pick_source.setChecked(False)
             self.mask_mode.setCurrentIndex(0)
             self._invalidate_pending()
             self._select_mask_history('_protection')
@@ -1967,12 +1980,22 @@ class RestorationDialog(QDialog):
 
     def _update_mask_history_buttons(self, *_args):
         history = self._mask_histories[self._history_key()]
-        ready = self._session is not None and self._worker is None and self._stroke_target is None
+        ready = (self._session is not None and self._worker is None
+                 and self._stroke_target is None and self._clone_stroke is None)
         self.mask_undo.setEnabled(bool(ready and history.can_undo))
         self.mask_redo.setEnabled(bool(ready and history.can_redo))
         self.mask_history_target.setEnabled(bool(ready))
-        self._mask_undo_shortcut.setEnabled(bool(ready and history.can_undo))
-        self._mask_redo_shortcut.setEnabled(bool(ready and history.can_redo))
+        shortcut_history = self._session if self.after.clone_mode else history
+        self._undo_shortcut.setEnabled(bool(ready and shortcut_history.can_undo))
+        self._redo_shortcut.setEnabled(bool(ready and shortcut_history.can_redo))
+        self.mask_undo.setToolTip("" if self.after.clone_mode else "Ctrl+Z")
+        self.mask_redo.setToolTip("" if self.after.clone_mode else "Ctrl+Y")
+
+    def _navigate_edit_history(self, redo):
+        if self.after.clone_mode:
+            (self._redo if redo else self._undo)()
+        else:
+            self._navigate_mask_history(redo)
 
     def _finish_mask_stroke(self):
         if self._clone_stroke is not None:
@@ -2042,6 +2065,7 @@ class RestorationDialog(QDialog):
     def _render_mask(self, *_args):
         self._mask_render_timer.stop()
         pending = self._session is not None and self._session.pending is not None
+        self.after.set_clone_area_visible(self.clone_show_area.isChecked() and not pending)
         damage = None if pending else self._mask
         reference = None if pending else self._reference
         if (not pending and self.filter.currentText() == REGIONAL_FILTER
@@ -2061,54 +2085,96 @@ class RestorationDialog(QDialog):
         self.protect_count.setText(f"Protegido: {protected:.2f}%")
 
     def _reset_clone_source(self):
-        self._clone_source = None
         self.after.clone_source = None
-        self.after.clone_offset = None
-        self.clone_hint.setText("Alt + clique: selecionar origem")
+        self.after.set_clone_offset(None)
+        self.clone_pick_source.setChecked(False)
+        self._update_clone_hint()
+
+    def _update_clone_hint(self):
+        if self.protect_mode.currentIndex():
+            hint = "Desative a edição da proteção para voltar a clonar."
+        elif self.clone_pick_source.isChecked() or self.after.clone_source is None:
+            hint = "Clique na origem na prévia. Depois, pinte sobre a área a corrigir."
+        else:
+            x, y = self.after.clone_source
+            hint = f"Origem ({x}, {y}). Pinte sobre a área a corrigir."
+        self.clone_hint.setText(hint)
         self.after.viewport().update()
 
-    def _clone_mode_changed(self, enabled):
-        self.after.finish_stroke()
+    def _pick_clone_source(self, enabled):
         if enabled:
+            self.after.finish_stroke()
             self.protect_mode.setCurrentIndex(0)
-            self.mask_mode.setCurrentIndex(0)
-        self._mask_mode_changed()
+        self.after.picking_clone_source = enabled
+        self.clone_pick_source.setText("Cancelar seleção" if enabled else "Selecionar origem")
+        self._update_clone_hint()
 
     def _select_clone_source(self, x, y):
         if self._worker is not None or self._session is None or not self.after.clone_mode:
             return
-        self._clone_source = (int(x),int(y))
-        self.after.clone_source = self._clone_source
-        self.clone_hint.setText(f"Origem: {int(x)}, {int(y)}")
-        self.after.viewport().update()
+        self.after.clone_source = (int(x), int(y))
+        self.clone_pick_source.setChecked(False)
+        self._update_clone_hint()
+        self.status.setText("Origem selecionada. Pinte sobre a área a corrigir na prévia.")
 
-    def _begin_clone(self,x,y):
-        if self._clone_source is None:
-            self.status.setText("Selecione a origem com Alt + clique antes de pintar.")
+    def _begin_clone(self, x, y):
+        if self.after.clone_source is None:
             return
         self._invalidate_pending()
-        self._clone_stroke = CloneStroke(self._session.current, self._clone_source,(x,y),
-            width=self.clone_width.value(),opacity=self.clone_opacity.value(),
-            hardness=self.clone_hardness.value(),protected_mask=self._protection)
-        self.after.clone_offset = self._clone_stroke.offset
-        self.after.replace_image(array_to_image(self._clone_stroke.result))
+        self._clone_stroke = CloneStroke(
+            self._session.current, self.after.clone_source, (x, y),
+            width=self.clone_width.value(), opacity=self.clone_opacity.value(),
+            hardness=self.clone_hardness.value(), protected_mask=self._protection,
+        )
+        self.after.set_clone_offset(self._clone_stroke.offset)
+        self._clone_preview_timer.start()
         self._update_history_buttons()
+
+    def _render_clone_preview(self):
+        if self._clone_stroke is not None:
+            self.after.replace_image(array_to_image(self._clone_stroke.result))
+
+    def _refresh_clone_highlight(self):
+        import numpy as np
+
+        self.after.set_clone_area()
+        if (self._session is None or self.filter.currentText() != "Pincel de clonagem"
+                or not self.clone_show_area.isChecked() or not self._session.can_undo
+                or self._session.history[-1][0] != "Pincel de clonagem"):
+            return
+        changed = np.any(self._session.current != self._session.previous, axis=2)
+        rows = np.flatnonzero(changed.any(axis=1))
+        cols = np.flatnonzero(changed.any(axis=0))
+        if rows.size:
+            x, y = int(cols[0]), int(rows[0])
+            region = changed[y:rows[-1] + 1, x:cols[-1] + 1]
+            overlay = np.zeros((*region.shape, 4), dtype=np.uint8)
+            overlay[region] = (0, 229, 255, 112)
+            self.after.set_clone_area(array_to_image(overlay), x, y)
+        self.after.set_clone_area_visible(self._session.pending is None)
 
     def _finish_clone(self):
         import numpy as np
+
+        if self._clone_preview_timer.isActive():
+            self._clone_preview_timer.stop()
+            self._render_clone_preview()
         stroke, self._clone_stroke = self._clone_stroke, None
-        self.after.clone_offset = None
-        if stroke is None:
-            return
-        if not np.array_equal(stroke.base,stroke.result):
+        self.after.set_clone_offset(None)
+        if not np.array_equal(stroke.base, stroke.result):
+            source_x, source_y = self.after.clone_source
             self._session.stage(stroke.result, "Pincel de clonagem", {
-                "width":stroke.width, "opacity":stroke.opacity,
-                "hardness":self.clone_hardness.value(),
-                "source_x":self._clone_source[0], "source_y":self._clone_source[1]})
+                "width": stroke.width, "opacity": stroke.opacity,
+                "hardness": self.clone_hardness.value(),
+                "source_x": source_x, "source_y": source_y,
+            })
             self._session.apply()
-            self.metrics.setText("Traçado aplicado — use Desfazer para revertê-lo.")
-            self.status.setText("Clonagem aplicada em memória. Alt + clique para trocar origem.")
-        self.after.replace_image(array_to_image(self._session.current))
+            self._refresh_clone_highlight()
+            self.preview_origin.setText("Pincel de clonagem — traçado aplicado")
+            self.metrics.setText("Use Ctrl+Z para desfazer o traçado.")
+            self.status.setText("Traçado aplicado em memória.")
+        else:
+            self.status.setText("O traçado não alterou pixels.")
         self._render_mask()
         self._update_history_buttons()
 
@@ -2209,7 +2275,8 @@ class RestorationDialog(QDialog):
                 self._clone_stroke.break_segment()
                 self._clone_stroke.add_point((x0,y0))
             self._clone_stroke.add_point((x1,y1))
-            self.after.replace_image(array_to_image(self._clone_stroke.result))
+            if not self._clone_preview_timer.isActive():
+                self._clone_preview_timer.start()
             return
         if self._session is None or self._worker is not None or self._stroke_target is None:
             return
@@ -2633,10 +2700,15 @@ class RestorationDialog(QDialog):
             self.preview_origin.setText(f"PRÉVIA — {name}")
 
     def _display_current(self, message):
+        if self.filter.currentText() == "Pincel de clonagem":
+            self._invalidate_pending()
+            self._refresh_clone_highlight()
+            self._render_mask()
+        else:
+            self._clear_mask()
+            self._reset_clone_source()
+            self._mask_mode_changed()
         self.preview_origin.setText("Estado aplicado — sem prévia ativa")
-        self._clear_mask()
-        self._reset_clone_source()
-        self._mask_mode_changed()
         self.after.replace_image(array_to_image(self._session.current))
         self.metrics.setText("Estado aplicado em memória — métricas serão recalculadas na próxima prévia.")
         self.status.setText(message)
@@ -2790,6 +2862,7 @@ class RestorationDialog(QDialog):
             setattr(self, key, masks[key])
         self._mask_histories = histories
         session.pending = pending
+        self._refresh_clone_highlight()
         self.after.replace_image(array_to_image(self._visible_result()))
         self._render_mask()
         self._saved_project_digest = self._project_signature()

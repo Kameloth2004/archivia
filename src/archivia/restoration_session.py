@@ -17,6 +17,10 @@ class RestorationSession:
         return self._states[self._index][0]
 
     @property
+    def previous(self):
+        return self._states[self._index - 1][0] if self.can_undo else None
+
+    @property
     def can_undo(self):
         return self._index > 0
 
