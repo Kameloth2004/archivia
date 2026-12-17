@@ -28,6 +28,7 @@ from .gui_restoration_layout import DARK_STYLE, ToolNavigator, heading, scroll_p
 from .restoration_session import RestorationSession
 from .restoration_preview import PreviewRequests
 from .gui_restoration_ai_settings import RestorationAiOverview
+from .gui_restoration_ai_progress import RestorationAiProgress
 from .restoration_ai import AiJobRequest, ImageData, ModelRegistry, AiJobRunner
 from .restoration_ai_preferences import load_preference
 from .restoration_ai_kandinsky_provider import KandinskyProvider
@@ -35,7 +36,7 @@ from .restoration_ai_blend import blend_ai_result
 from .restoration_ai_lama_provider import LamaProvider
 from .restoration_ai_lama_masks import prepare_mask, compose_inpainting
 from .restoration_ai_harmonize import harmonize_local
-from .restoration_ai_trace import AiRunTrace, STAGES, TERMINAL, last_trace_path
+from .restoration_ai_trace import AiRunTrace, TERMINAL, last_trace_path
 from .restoration_ai import JobCancelled, MAX_OUTPUT_PIXELS
 from .restoration_ai_upscale import prepare_upscale
 from .restoration_clone import CloneStroke
@@ -384,6 +385,9 @@ class RestorationDialog(QDialog):
         self.preview_origin.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Minimum)
         self.preview_origin.setStyleSheet("QLabel { color: #e5f2f7; background: #174654; border: 1px solid #41b6ca; padding: 6px; font-weight: bold; }")
         canvas_layout.addWidget(self.preview_origin)
+        self.ai_progress = RestorationAiProgress()
+        self.ai_progress.hide()
+        canvas_layout.addWidget(self.ai_progress)
         self.ai_intensity_panel = QWidget()
         intensity_row = QHBoxLayout(self.ai_intensity_panel)
         intensity_row.setContentsMargins(4, 0, 4, 0)
@@ -830,7 +834,7 @@ class RestorationDialog(QDialog):
             if self._ai_trace is not None:
                 self._ai_trace.mark('cancel')
             self._ai_runner.cancel()
-            self.preview_origin.setText("IA LOCAL — cancelamento solicitado…")
+            self._refresh_ai_trace()
             self.status.setText('Cancelamento solicitado.')
 
     def _open_ai_overview(self):
@@ -1088,7 +1092,6 @@ class RestorationDialog(QDialog):
             finally:
                 runner.close()
         self._start(operation,self._show_ai_result if factor == 1 else self._accept_upscale_result)
-        self.preview_origin.setText(f"IA LOCAL — Kandinsky {factor}x | criatividade {creativity} | processando…")
         self._ai_clock.start()
         self._refresh_ai_trace()
 
@@ -1097,15 +1100,19 @@ class RestorationDialog(QDialog):
             return
         stage, elapsed, stage_elapsed, log_ok = self._ai_trace.snapshot()
         if stage in TERMINAL:
-            self._ai_clock.stop()
+            self._hide_ai_progress()
             return
-        def clock(seconds):
-            minutes, seconds = divmod(int(seconds), 60)
-            hours, minutes = divmod(minutes, 60)
-            return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
-        model = "LaMa" if self._ai_model == "lama" else f"Kandinsky {self._ai_factor}x"
-        self.preview_origin.setText(f"IA LOCAL — {model} | {STAGES[stage]} | total {clock(elapsed)} | etapa {clock(stage_elapsed)}")
-        self.status.setText(f"Log: {self._ai_trace.path}" if log_ok else "Registro em memória — não foi possível gravar o log.")
+        model = "LaMa" if self._ai_model == "lama" else f"Kandinsky ImageSR {self._ai_factor}x"
+        self.ai_progress.update_run(model, stage, elapsed, stage_elapsed)
+        self.preview_origin.hide()
+        self.ai_progress.show()
+        if stage not in ("cancel", "stopping"):
+            self.status.setText(f"Log: {self._ai_trace.path}" if log_ok else "Registro em memória — não foi possível gravar o log.")
+
+    def _hide_ai_progress(self):
+        self._ai_clock.stop()
+        self.ai_progress.hide()
+        self.preview_origin.show()
 
     def _accept_upscale_result(self, payload):
         if self._ai_cancel_requested:
@@ -1113,6 +1120,7 @@ class RestorationDialog(QDialog):
             return
         self._upscale_result = payload
         self._ai_trace.mark("render")
+        self._refresh_ai_trace()
         self._ai_clock.stop()
 
     def _open_upscale_result(self):
@@ -1129,6 +1137,7 @@ class RestorationDialog(QDialog):
             dialog.exec()
         except Exception as exc:
             self._ai_trace.mark("failed", detail=type(exc).__name__)
+            self.preview_origin.setText("IA LOCAL — falha ao abrir a prévia ampliada")
             self.status.setText(f"{type(exc).__name__}: {str(exc)[:250]}")
 
     def _clear_ai_cache(self):
@@ -1162,7 +1171,7 @@ class RestorationDialog(QDialog):
             self.harmony_enabled.setChecked(False)
             self.harmony_panel.setVisible(params.get("model") == "lama")
             trace.mark("done")
-            self._ai_clock.stop()
+            self._hide_ai_progress()
         except Exception as exc:
             self._invalidate_pending()
             self._worker_failed(f"{type(exc).__name__}: {str(exc)[:250]}")
@@ -2472,7 +2481,7 @@ class RestorationDialog(QDialog):
         if self._preview_stale:
             self._invalidate_pending()
         if self._ai_runner is not None:
-            self._ai_clock.stop()
+            self._hide_ai_progress()
             cancelled = self._ai_cancel_requested or error.startswith("JobCancelled:")
             if self._ai_trace is not None:
                 self._ai_trace.mark("cancelled" if cancelled else "failed", detail=error.split(":",1)[0])
@@ -2482,7 +2491,7 @@ class RestorationDialog(QDialog):
     def _finished(self):
         worker, self._worker = self._worker, None
         if self._ai_runner is not None:
-            self._ai_clock.stop()
+            self._hide_ai_progress()
             if self._upscale_result is None and self._ai_trace is not None and self._ai_trace.snapshot()[0] not in TERMINAL:
                 self._ai_trace.mark('failed', detail='MissingTerminalResult')
                 self.preview_origin.setText('IA LOCAL — execução encerrada sem prévia confirmada')
